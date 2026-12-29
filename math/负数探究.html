@@ -1,0 +1,2332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>负数·探究 | 初中数学概念深度解构</title>
+<meta name="description" content="一个面向初中数学的负数概念探究演示：从概念本质、历史发生、运算结构、表征认知到教学探究方向的多维度交互式探索。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;700;900&family=Noto+Sans+SC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* ============ 设计令牌 ============ */
+:root {
+  --bg: #fbf8f1;
+  --bg-card: #ffffff;
+  --fg: #2a2520;
+  --fg-muted: #6b6258;
+  --fg-soft: #918478;
+  --border: #e8e0d2;
+  --border-strong: #d4c8b3;
+  --accent: #f5ecd9;
+  --primary: #4a3a2a;
+  --pos: #c8392c;       /* 朱砂红 */
+  --pos-soft: #fbe5e0;
+  --neg: #2a2520;       /* 玄墨 */
+  --neg-soft: #ebe6df;
+  --amber: #c8941a;     /* 琥珀 */
+  --amber-soft: #faedcf;
+  --jade: #4a8a6a;      /* 玉绿 */
+  --jade-soft: #e0efe5;
+  --radius: 12px;
+  --shadow-sm: 0 1px 3px rgba(74,58,42,.06), 0 1px 2px rgba(74,58,42,.04);
+  --shadow-md: 0 4px 12px rgba(74,58,42,.08), 0 2px 4px rgba(74,58,42,.04);
+  --font-serif: 'Noto Serif SC', 'Songti SC', serif;
+  --font-sans: 'Noto Sans SC', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1a1612;
+    --bg-card: #221d18;
+    --fg: #f0e8d8;
+    --fg-muted: #a89e8e;
+    --fg-soft: #80766a;
+    --border: #3a3228;
+    --border-strong: #4a3f33;
+    --accent: #2a2520;
+    --primary: #f0e8d8;
+    --pos: #e85a4a;
+    --pos-soft: #3a221c;
+    --neg: #e0d8c8;
+    --neg-soft: #2a2520;
+    --amber: #e8b53a;
+    --amber-soft: #3a2f15;
+    --jade: #6ab089;
+    --jade-soft: #1f3528;
+  }
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--fg);
+  line-height: 1.6;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ============ 工具类 ============ */
+.container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+.text-pos { color: var(--pos); }
+.text-neg { color: var(--neg); }
+.text-amber { color: var(--amber); }
+.text-jade { color: var(--jade); }
+.text-muted { color: var(--fg-muted); }
+.text-soft { color: var(--fg-soft); }
+.font-serif { font-family: var(--font-serif); }
+.font-mono { font-family: var(--font-mono); }
+.font-bold { font-weight: 700; }
+.font-black { font-weight: 900; }
+.text-xs { font-size: 12px; }
+.text-sm { font-size: 14px; }
+.text-lg { font-size: 18px; }
+.text-xl { font-size: 20px; }
+.text-2xl { font-size: 24px; }
+.text-3xl { font-size: 30px; }
+.text-5xl { font-size: 48px; }
+.text-7xl { font-size: 72px; }
+.mt-1 { margin-top: 4px; } .mt-2 { margin-top: 8px; } .mt-3 { margin-top: 12px; } .mt-4 { margin-top: 16px; } .mt-6 { margin-top: 24px; } .mt-8 { margin-top: 32px; } .mt-10 { margin-top: 40px; } .mt-12 { margin-top: 48px; }
+.mb-2 { margin-bottom: 8px; } .mb-3 { margin-bottom: 12px; } .mb-4 { margin-bottom: 16px; } .mb-6 { margin-bottom: 24px; } .mb-8 { margin-bottom: 32px; }
+.flex { display: flex; }
+.inline-flex { display: inline-flex; }
+.flex-col { flex-direction: column; }
+.flex-wrap { flex-wrap: wrap; }
+.flex-1 { flex: 1 1 0%; }
+.items-center { align-items: center; }
+.items-start { align-items: flex-start; }
+.items-end { align-items: flex-end; }
+.items-baseline { align-items: baseline; }
+.justify-center { justify-content: center; }
+.justify-between { justify-content: space-between; }
+.justify-end { justify-content: flex-end; }
+.gap-1 { gap: 4px; } .gap-2 { gap: 8px; } .gap-3 { gap: 12px; } .gap-4 { gap: 16px; } .gap-5 { gap: 20px; } .gap-6 { gap: 24px; } .gap-8 { gap: 32px; }
+.grid { display: grid; }
+.grid-cols-2 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+.grid-cols-3 { grid-template-columns: repeat(3, minmax(0,1fr)); }
+.grid-cols-4 { grid-template-columns: repeat(4, minmax(0,1fr)); }
+.text-center { text-align: center; }
+.text-right { text-align: right; }
+.rounded { border-radius: var(--radius); }
+.rounded-sm { border-radius: 6px; }
+.rounded-full { border-radius: 9999px; }
+.border { border: 1px solid var(--border); }
+.border-l-4 { border-left: 4px solid; }
+.p-2 { padding: 8px; } .p-3 { padding: 12px; } .p-4 { padding: 16px; } .p-5 { padding: 20px; } .p-6 { padding: 24px; } .px-3 { padding-left: 12px; padding-right: 12px; } .px-4 { padding-left: 16px; padding-right: 16px; } .px-5 { padding-left: 20px; padding-right: 20px; } .px-6 { padding-left: 24px; padding-right: 24px; } .py-2 { padding-top: 8px; padding-bottom: 8px; } .py-3 { padding-top: 12px; padding-bottom: 12px; } .py-4 { padding-top: 16px; padding-bottom: 16px; } .py-6 { padding-top: 24px; padding-bottom: 24px; }
+.hidden { display: none; }
+.w-full { width: 100%; }
+.max-w-3xl { max-width: 768px; }
+.max-w-md { max-width: 448px; }
+.relative { position: relative; }
+.absolute { position: absolute; }
+.overflow-x-auto { overflow-x: auto; }
+.cursor-pointer { cursor: pointer; }
+
+/* ============ Hero ============ */
+.hero {
+  position: relative;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(to bottom, var(--accent), var(--bg));
+}
+.hero-inner { padding: 80px 0 100px; position: relative; z-index: 1; }
+.hero-deco {
+  position: absolute; inset: 0; opacity: 0.06; pointer-events: none;
+  display: flex; justify-content: space-between; padding: 40px;
+}
+.hero-deco .col { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.hero-deco .stick {
+  width: 6px; height: 48px; border-radius: 3px;
+  transform: rotate(8deg);
+}
+.hero-deco .stick.pos { background: var(--pos); }
+.hero-deco .stick.neg { background: var(--neg); }
+.hero-tag { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--fg-muted); }
+.hero-title {
+  font-family: var(--font-serif);
+  font-size: clamp(56px, 10vw, 96px);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  margin-top: 16px;
+}
+.hero-title .sep { color: var(--fg-muted); margin: 0 8px; font-weight: 400; }
+.hero-intro {
+  margin-top: 24px;
+  max-width: 768px;
+  font-size: clamp(18px, 2vw, 24px);
+  line-height: 1.6;
+  color: rgba(42,37,32,0.8);
+}
+.hero-nav { margin-top: 40px; display: flex; flex-wrap: wrap; gap: 12px; }
+.hero-nav a {
+  display: inline-block;
+  padding: 8px 20px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  border-radius: 9999px;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  color: var(--fg);
+  transition: all 0.2s;
+}
+.hero-nav a:hover { border-color: var(--amber); box-shadow: var(--shadow-sm); }
+.hero-nav a .num { color: var(--fg-soft); margin-right: 8px; font-family: var(--font-mono); }
+.hero-scroll-hint {
+  margin-top: 80px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--fg-muted);
+}
+.hero-scroll-hint .arrow { animation: bounce 1.6s infinite; }
+@keyframes bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(6px); }
+}
+
+/* ============ Section Nav ============ */
+.section-nav {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(251, 248, 241, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+}
+.section-nav-inner {
+  display: flex; align-items: center; gap: 4px;
+  padding: 10px 24px; max-width: 1200px; margin: 0 auto;
+}
+.section-nav .logo {
+  display: flex; gap: 4px; margin-right: 8px;
+  text-decoration: none;
+}
+.section-nav .logo .pos, .section-nav .logo .neg {
+  width: 28px; height: 28px;
+  display: grid; place-items: center;
+  border-radius: 6px;
+  color: white; font-weight: 700;
+}
+.section-nav .logo .pos { background: var(--pos); }
+.section-nav .logo .neg { background: var(--neg); }
+.section-nav .links { display: flex; gap: 4px; overflow-x: auto; flex: 1; }
+.section-nav .links a {
+  position: relative;
+  padding: 6px 12px;
+  font-size: 14px;
+  text-decoration: none;
+  color: var(--fg-muted);
+  white-space: nowrap;
+  border-radius: 6px;
+  transition: color 0.2s;
+}
+.section-nav .links a:hover, .section-nav .links a.active { color: var(--fg); }
+.section-nav .links a .num { font-family: var(--font-mono); font-size: 12px; opacity: 0.6; margin-right: 4px; }
+.section-nav .links a.active::after {
+  content: '';
+  position: absolute;
+  bottom: -10px; left: 12px; right: 12px;
+  height: 2px;
+  background: var(--amber);
+  border-radius: 9999px;
+}
+
+/* ============ Section Shell ============ */
+.section {
+  padding: 80px 0;
+  border-bottom: 1px solid var(--border);
+}
+.section-head { margin-bottom: 40px; }
+.section-head .row { display: flex; align-items: baseline; gap: 12px; }
+.section-head .num {
+  font-family: var(--font-mono);
+  font-size: clamp(48px, 7vw, 72px);
+  font-weight: 900;
+  color: rgba(200,148,26,0.3);
+  line-height: 1;
+}
+.section-head h2 {
+  font-family: var(--font-serif);
+  font-size: clamp(30px, 4.5vw, 48px);
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+.section-head .subtitle { font-size: 14px; color: var(--fg-muted); margin-top: 4px; }
+.section-head .intro {
+  margin-top: 24px;
+  max-width: 768px;
+  font-size: 18px;
+  line-height: 1.6;
+  color: rgba(42,37,32,0.75);
+}
+
+/* ============ Card ============ */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.2s;
+}
+.card:hover { box-shadow: var(--shadow-md); }
+.card-header { padding: 20px 20px 0; }
+.card-title { font-size: 18px; font-weight: 700; }
+.card-desc { font-size: 14px; color: var(--fg-muted); margin-top: 4px; }
+.card-body { padding: 20px; }
+.card-body.tight { padding-top: 0; }
+
+/* ============ Badge ============ */
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  font-size: 12px;
+  background: var(--bg-card);
+}
+.badge-secondary { background: var(--accent); border-color: transparent; }
+.badge-outline { background: transparent; }
+
+/* ============ Button ============ */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--fg);
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.btn:hover { background: var(--accent); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-primary { background: var(--primary); color: var(--bg); border-color: var(--primary); }
+.btn-primary:hover { background: var(--fg); }
+.btn-sm { padding: 4px 10px; font-size: 12px; }
+.btn-icon { padding: 0; width: 32px; height: 32px; justify-content: center; }
+
+/* ============ Switch ============ */
+.switch { position: relative; display: inline-block; width: 36px; height: 20px; }
+.switch input { display: none; }
+.switch .slider {
+  position: absolute; cursor: pointer; inset: 0;
+  background: var(--border-strong);
+  border-radius: 9999px;
+  transition: 0.2s;
+}
+.switch .slider::before {
+  content: ''; position: absolute;
+  width: 16px; height: 16px;
+  left: 2px; top: 2px;
+  background: white;
+  border-radius: 50%;
+  transition: 0.2s;
+}
+.switch input:checked + .slider { background: var(--amber); }
+.switch input:checked + .slider::before { transform: translateX(16px); }
+
+/* ============ Input ============ */
+.input {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--fg);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  width: 80px;
+  text-align: center;
+}
+.input:focus { outline: 2px solid var(--amber); outline-offset: -1px; }
+
+/* ============ Tabs ============ */
+.tabs-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  background: var(--accent);
+  padding: 4px;
+  border-radius: 10px;
+  gap: 2px;
+}
+@media (min-width: 768px) {
+  .tabs-list { grid-template-columns: repeat(4, 1fr); }
+}
+.tabs-list .tab {
+  padding: 8px 12px;
+  border: none;
+  background: transparent;
+  color: var(--fg-muted);
+  border-radius: 8px;
+  font-size: 14px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.15s;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.tabs-list .tab.active {
+  background: var(--bg-card);
+  color: var(--fg);
+  box-shadow: var(--shadow-sm);
+}
+.tab-panel { display: none; padding-top: 16px; }
+.tab-panel.active { display: block; animation: fadeIn 0.3s ease-out; }
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ============ Slider ============ */
+.slider {
+  -webkit-appearance: none; appearance: none;
+  width: 100%;
+  height: 6px;
+  background: var(--border-strong);
+  border-radius: 9999px;
+  outline: none;
+}
+.slider::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 20px; height: 20px;
+  background: var(--amber);
+  border: 3px solid var(--bg-card);
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+}
+.slider::-moz-range-thumb {
+  width: 20px; height: 20px;
+  background: var(--amber);
+  border: 3px solid var(--bg-card);
+  border-radius: 50%;
+  cursor: pointer;
+  border: none;
+}
+
+/* ============ Number Line ============ */
+.numline-wrap { background: var(--accent); padding: 16px; border-radius: var(--radius); overflow-x: auto; }
+.numline-svg { width: 100%; min-width: 640px; display: block; }
+
+/* ============ Timeline ============ */
+.timeline { position: relative; }
+.timeline-axis {
+  position: absolute;
+  left: 16px; top: 0; bottom: 0;
+  width: 2px;
+  background: linear-gradient(to bottom, var(--pos), var(--amber), var(--jade));
+}
+@media (min-width: 768px) {
+  .timeline-axis { left: 50%; }
+}
+.timeline-item {
+  position: relative;
+  padding-left: 48px;
+  margin-bottom: 32px;
+}
+@media (min-width: 768px) {
+  .timeline-item { padding-left: 0; width: calc(50% - 16px); }
+  .timeline-item.left { margin-right: auto; padding-right: 32px; text-align: right; }
+  .timeline-item.right { margin-left: auto; padding-left: 32px; }
+}
+.timeline-node {
+  position: absolute;
+  left: 16px; top: 24px;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  border: 3px solid var(--bg);
+  transform: translateX(-50%);
+  z-index: 2;
+}
+@media (min-width: 768px) {
+  .timeline-node { left: 50%; }
+}
+.timeline-card { padding: 20px; }
+.timeline-meta {
+  display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+}
+.timeline-item.left .timeline-meta { justify-content: flex-end; }
+.timeline-region {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 9999px;
+}
+.timeline-status { font-size: 12px; font-weight: 500; display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
+.timeline-item.left .timeline-status { margin-left: 0; margin-right: auto; }
+.timeline-title { font-size: 18px; font-weight: 700; margin-top: 12px; }
+.timeline-desc { font-size: 14px; line-height: 1.6; color: rgba(42,37,32,0.8); margin-top: 8px; }
+.timeline-quote {
+  margin-top: 12px;
+  background: var(--accent);
+  padding: 12px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-style: italic;
+  color: rgba(42,37,32,0.75);
+  display: flex; gap: 8px; align-items: flex-start;
+}
+.timeline-item.left .timeline-quote { flex-direction: row-reverse; }
+
+/* ============ Insight Card ============ */
+.insight {
+  border-left: 4px solid var(--amber);
+  background: var(--amber-soft);
+  padding: 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* ============ Pitfall Card ============ */
+.pitfall { padding: 20px; height: 100%; }
+.pitfall-header { padding-bottom: 12px; border-bottom: 1px dashed var(--border); margin-bottom: 12px; }
+.pitfall-title { font-size: 16px; font-weight: 700; margin-top: 8px; line-height: 1.4; }
+.pitfall-row { margin-bottom: 12px; }
+.pitfall-row .label {
+  font-size: 12px; font-weight: 600; color: var(--fg-muted);
+  display: inline-flex; align-items: center; gap: 4px; margin-bottom: 4px;
+}
+.pitfall-fix {
+  border-left: 2px solid var(--jade);
+  background: var(--jade-soft);
+  padding: 10px 12px;
+  font-size: 13px;
+  border-radius: 6px;
+}
+.pitfall-fix .label { color: var(--jade); }
+
+/* ============ Footer ============ */
+.footer {
+  margin-top: auto;
+  border-top: 1px solid var(--border);
+  background: var(--accent);
+  padding: 40px 0;
+}
+.footer-grid {
+  display: flex; flex-direction: column; gap: 24px;
+  justify-content: space-between;
+}
+@media (min-width: 768px) {
+  .footer-grid { flex-direction: row; }
+}
+.footer-brand { display: flex; align-items: center; gap: 8px; }
+.footer-brand .logo { display: flex; gap: 4px; }
+.footer-brand .logo .pos, .footer-brand .logo .neg {
+  width: 28px; height: 28px;
+  display: grid; place-items: center;
+  border-radius: 6px;
+  color: white; font-weight: 700;
+}
+.footer-brand .logo .pos { background: var(--pos); }
+.footer-brand .logo .neg { background: var(--neg); }
+.footer-desc { font-size: 14px; color: var(--fg-muted); margin-top: 12px; max-width: 448px; line-height: 1.6; }
+.footer-refs { font-size: 14px; color: var(--fg-muted); }
+.footer-refs .title { font-weight: 700; color: var(--fg); margin-bottom: 8px; }
+.footer-refs ul { list-style: none; }
+.footer-refs li { margin-bottom: 4px; }
+.footer-bottom {
+  margin-top: 32px; padding-top: 24px;
+  border-top: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 12px;
+  justify-content: space-between; align-items: center;
+  font-size: 12px; color: var(--fg-muted);
+}
+@media (min-width: 768px) {
+  .footer-bottom { flex-direction: row; }
+}
+.footer-bottom a { color: var(--fg-muted); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
+.footer-bottom a:hover { color: var(--fg); }
+
+/* ============ Result Box ============ */
+.result-box {
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  padding: 16px;
+  border-radius: 8px;
+}
+.result-box .label { font-size: 12px; color: var(--fg-muted); font-weight: 500; }
+.result-box .value {
+  font-family: var(--font-mono);
+  font-size: 30px;
+  font-weight: 700;
+  margin-top: 8px;
+}
+.result-box .hint { font-size: 12px; color: var(--fg-muted); margin-top: 4px; }
+
+/* ============ Step Card ============ */
+.step-card {
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  padding: 12px;
+  border-radius: 8px;
+  transition: all 0.2s;
+}
+.step-card.inactive { border-style: dashed; opacity: 0.5; background: var(--accent); }
+.step-card.highlight { border-color: var(--amber); background: var(--amber-soft); }
+.step-card .step-head {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12px; font-weight: 600; color: var(--fg-muted);
+  margin-bottom: 4px;
+}
+.step-card .step-num {
+  width: 20px; height: 20px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  font-size: 10px;
+  background: var(--border);
+}
+.step-card.highlight .step-num { background: var(--amber); color: white; }
+.step-card.active .step-num { background: var(--amber); color: white; }
+
+/* ============ Table ============ */
+.table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 14px; text-align: center; }
+.table th, .table td { border: 1px solid var(--border); padding: 8px; }
+.table th { background: var(--accent); font-weight: 600; }
+.table tr.highlight { background: var(--amber-soft); }
+
+/* ============ Sign Rule Card ============ */
+.sign-card {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  text-align: center;
+  transition: all 0.2s;
+}
+.sign-card.pos { border-color: rgba(200,57,44,0.3); background: var(--pos-soft); }
+.sign-card.neg { border-color: rgba(42,37,32,0.3); background: var(--neg-soft); }
+.sign-card .formula { font-family: var(--font-mono); font-size: 18px; display: flex; align-items: center; justify-content: center; gap: 4px; }
+.sign-card .example { font-family: var(--font-mono); font-size: 12px; color: var(--fg-muted); margin-top: 4px; }
+
+/* ============ Specific components ============ */
+.model-mini {
+  border: 1px solid var(--border);
+  padding: 12px;
+  border-radius: 8px;
+  text-align: center;
+}
+.model-mini .icon { margin: 0 auto 6px; }
+.model-mini .name { font-size: 12px; color: var(--fg-muted); }
+.model-mini .val { font-size: 14px; font-weight: 600; margin-top: 2px; }
+
+/* Section spacing helper */
+.grid-3 { display: grid; gap: 20px; grid-template-columns: 1fr; }
+.grid-2 { display: grid; gap: 16px; grid-template-columns: 1fr; }
+.grid-4 { display: grid; gap: 16px; grid-template-columns: repeat(2, 1fr); }
+@media (min-width: 768px) {
+  .grid-3 { grid-template-columns: repeat(3, 1fr); }
+  .grid-2 { grid-template-columns: repeat(2, 1fr); }
+  .grid-4 { grid-template-columns: repeat(4, 1fr); }
+}
+.grid-md-2 { display: grid; gap: 16px; grid-template-columns: 1fr; }
+@media (min-width: 768px) {
+  .grid-md-2 { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* Hero decoration visual */
+.hero-deco { display: none; }
+@media (min-width: 768px) {
+  .hero-deco { display: flex; }
+}
+
+/* Section padding for mobile */
+@media (max-width: 767px) {
+  .section { padding: 56px 0; }
+  .hero-inner { padding: 48px 0 64px; }
+}
+</style>
+</head>
+<body>
+<!-- ============ Hero ============ -->
+<header class="hero" id="top">
+  <div class="hero-deco">
+    <div class="col" id="deco-left"></div>
+    <div class="col" id="deco-right"></div>
+  </div>
+  <div class="container hero-inner">
+    <div class="hero-tag">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2"><path d="M12 2l3 7 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg>
+      <span>初中数学 · 概念深度探究</span>
+    </div>
+    <h1 class="hero-title">
+      <span class="text-pos">负</span><span class="sep">·</span><span class="text-neg">数</span>
+    </h1>
+    <p class="hero-intro">
+      从《九章算术》的「正负术」到 19 世纪的合法化，从「相反意义的量」到「负负得正」的算理之争。
+      这是一个跨越两千年、关乎数系扩张与运算一致性的概念探究。
+    </p>
+    <div class="hero-nav">
+      <a href="#sec-1"><span class="num">01</span>概念本质</a>
+      <a href="#sec-2"><span class="num">02</span>历史发生</a>
+      <a href="#sec-3"><span class="num">03</span>运算结构</a>
+      <a href="#sec-4"><span class="num">04</span>表征与认知</a>
+      <a href="#sec-5"><span class="num">05</span>教学探究</a>
+    </div>
+    <div class="hero-scroll-hint">
+      <span>滑动开始探究</span>
+      <svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+    </div>
+  </div>
+</header>
+
+<!-- ============ Section Nav ============ -->
+<nav class="section-nav" id="sectionNav">
+  <div class="section-nav-inner">
+    <a href="#top" class="logo">
+      <span class="pos">+</span>
+      <span class="neg">−</span>
+    </a>
+    <div class="links">
+      <a href="#sec-1" data-sec="1"><span class="num">01</span>概念本质</a>
+      <a href="#sec-2" data-sec="2"><span class="num">02</span>历史发生</a>
+      <a href="#sec-3" data-sec="3"><span class="num">03</span>运算结构</a>
+      <a href="#sec-4" data-sec="4"><span class="num">04</span>表征与认知</a>
+      <a href="#sec-5" data-sec="5"><span class="num">05</span>教学探究</a>
+    </div>
+  </div>
+</nav>
+
+<main>
+<!-- ============ Section 1: 概念本质 ============ -->
+<section class="section" id="sec-1" style="scroll-margin-top: 60px;">
+  <div class="container">
+    <div class="section-head">
+      <div class="row">
+        <span class="num">01</span>
+        <div>
+          <h2>概念本质</h2>
+          <div class="subtitle">负数是什么？三种互为补充的概念模型</div>
+        </div>
+      </div>
+      <p class="intro">负数并非自然语言中天然存在的对象，而是人类在数系演化中构造出的「新数」。理解负数，需要同时把握三种模型——它们各自揭示了负数的不同侧面，也各自存在解释边界。</p>
+    </div>
+
+    <!-- 三模型卡片 -->
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-header">
+          <div class="flex items-center justify-between">
+            <div style="width:44px;height:44px;background:var(--pos-soft);color:var(--pos);border-radius:8px;display:grid;place-items:center;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 7l-4 5 4 5M17 7l4 5-4 5M14 4l-4 16"/></svg>
+            </div>
+            <span class="badge">模型 1</span>
+          </div>
+          <div class="card-title mt-3">相反意义的量</div>
+          <div class="card-desc">生活语义模型</div>
+        </div>
+        <div class="card-body">
+          <p style="font-size:14px;line-height:1.6;">把"上升/下降、收入/支出、零上/零下"等成对、方向相反、同类的量，约定其中一方为正、另一方为负。</p>
+          <div style="background:var(--accent);padding:12px;border-radius:6px;margin-top:12px;">
+            <div style="font-size:12px;color:var(--fg-muted);margin-bottom:4px;">举例</div>
+            <div class="font-mono" style="font-size:13px;">+5 ℃ 表示零上 5 度；−5 ℃ 表示零下 5 度。</div>
+          </div>
+          <div style="border-left:2px solid var(--pos);padding-left:12px;margin-top:12px;font-size:12px;color:var(--fg-muted);">
+            <strong>解释边界：</strong>依赖情境，未触及"数"的内在结构；易使学生把负数当作"记号"而非真正的数。
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="flex items-center justify-between">
+            <div style="width:44px;height:44px;background:var(--neg-soft);color:var(--neg);border-radius:8px;display:grid;place-items:center;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+            </div>
+            <span class="badge">模型 2</span>
+          </div>
+          <div class="card-title mt-3">数轴上的相反方向</div>
+          <div class="card-desc">几何模型</div>
+        </div>
+        <div class="card-body">
+          <p style="font-size:14px;line-height:1.6;">以 0 为原点，规定一个方向为正方向（通常向右），则相反方向上的点表示负数。每个实数对应数轴上唯一的点。</p>
+          <div style="background:var(--accent);padding:12px;border-radius:6px;margin-top:12px;">
+            <div style="font-size:12px;color:var(--fg-muted);margin-bottom:4px;">举例</div>
+            <div class="font-mono" style="font-size:13px;">从原点向左走 3 个单位长度，所到达的点表示 −3。</div>
+          </div>
+          <div style="border-left:2px solid var(--neg);padding-left:12px;margin-top:12px;font-size:12px;color:var(--fg-muted);">
+            <strong>解释边界：</strong>将负数几何化，但需要先承认"数轴上 0 左侧的点也是数"这一前提。
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="flex items-center justify-between">
+            <div style="width:44px;height:44px;background:var(--amber-soft);color:var(--amber);border-radius:8px;display:grid;place-items:center;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4zM9 9h6v6H9z"/></svg>
+            </div>
+            <span class="badge">模型 3</span>
+          </div>
+          <div class="card-title mt-3">减法封闭化的产物</div>
+          <div class="card-desc">代数结构模型</div>
+        </div>
+        <div class="card-body">
+          <p style="font-size:14px;line-height:1.6;">在自然数集中，3 − 5 无解。为使减法运算封闭（任意两数相减仍在数集中），引入新元 −2 = 0 − 2，扩张数集。</p>
+          <div style="background:var(--accent);padding:12px;border-radius:6px;margin-top:12px;">
+            <div style="font-size:12px;color:var(--fg-muted);margin-bottom:4px;">举例</div>
+            <div class="font-mono" style="font-size:13px;">令 −2 满足 2 + (−2) = 0，则 3 − 5 = 3 + (−5) = −2。</div>
+          </div>
+          <div style="border-left:2px solid var(--amber);padding-left:12px;margin-top:12px;font-size:12px;color:var(--fg-muted);">
+            <strong>解释边界：</strong>抽象度最高，对初中生而言较难直接接受；适合作为概念合法化的最终论证。
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 交互式数轴探究器 -->
+    <div class="card mt-8">
+      <div class="card-header">
+        <div class="flex flex-wrap items-center justify-between" style="gap:12px;">
+          <div>
+            <div class="card-title flex items-center" style="gap:8px;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2"><path d="M12 2v8m0 0l-3-3m3 3l3-3M2 18h20M2 18l3-3m-3 3l3 3"/></svg>
+              数轴探究器
+            </div>
+            <div class="card-desc">点击数轴任意位置拾取一个整数，观察其相反数与绝对值的几何关系</div>
+          </div>
+          <div class="flex items-center" style="gap:16px;flex-wrap:wrap;">
+            <label class="flex items-center" style="gap:8px;font-size:12px;">
+              <span class="switch"><input type="checkbox" id="opp-toggle" checked><span class="slider"></span></span>
+              相反数
+            </label>
+            <label class="flex items-center" style="gap:8px;font-size:12px;">
+              <span class="switch"><input type="checkbox" id="abs-toggle" checked><span class="slider"></span></span>
+              绝对值
+            </label>
+            <button class="btn btn-sm" id="clear-pick">清除</button>
+          </div>
+        </div>
+      </div>
+      <div class="card-body" style="display:flex;flex-direction:column;gap:20px;">
+        <div class="numline-wrap">
+          <svg id="numline-1" class="numline-svg" viewBox="0 0 760 120"></svg>
+        </div>
+
+        <div class="grid grid-3" style="grid-template-columns:repeat(3,1fr);">
+          <div class="result-box">
+            <div class="flex items-center justify-between">
+              <span class="label">所选数</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--fg)" stroke-width="2"><path d="M4 4h16v16H4z"/></svg>
+            </div>
+            <div class="value" id="r-pick">—</div>
+            <div class="hint" id="r-pick-hint">点击数轴以选择</div>
+          </div>
+          <div class="result-box">
+            <div class="flex items-center justify-between">
+              <span class="label">相反数</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--jade)" stroke-width="2"><path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5"/></svg>
+            </div>
+            <div class="value" id="r-opp" style="color:var(--jade);">—</div>
+            <div class="hint">符号相反、到原点距离相等的数</div>
+          </div>
+          <div class="result-box">
+            <div class="flex items-center justify-between">
+              <span class="label">绝对值</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg>
+            </div>
+            <div class="value" id="r-abs" style="color:var(--amber);">—</div>
+            <div class="hint">到原点的距离（非负）</div>
+          </div>
+        </div>
+
+        <div class="grid-md-2">
+          <div class="insight">
+            <strong>0 — 不仅仅是「没有」</strong><br>
+            在负数概念中，0 不再是"无"或"空"，而是正数与负数的分界点：它既不是正数也不是负数，是数轴上的原点，也是相反数的对称中心。理解 0 的"分界"角色，是理解负数的关键。
+          </div>
+          <div class="insight" style="border-color:var(--jade);background:var(--jade-soft);">
+            <strong>负数作为「数」的合法性</strong><br>
+            负数不是简单的"减号 + 数"的记号，而是与正数并列、参与四则运算、满足交换/结合/分配律的真正"数"。其合法性来源于：① 在数轴上有唯一点与之对应；② 与已有运算系统兼容，不破坏运算律。
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- ============ Section 2: 历史发生 ============ -->
+<section class="section" id="sec-2" style="scroll-margin-top: 60px;">
+  <div class="container">
+    <div class="section-head">
+      <div class="row">
+        <span class="num">02</span>
+        <div>
+          <h2>历史发生</h2>
+          <div class="subtitle">负数合法化的两千年历程</div>
+        </div>
+      </div>
+      <p class="intro">负数从被中国与印度早期接受，到在欧洲历经千年的拒斥，最终于 19 世纪合法化——这段历史并非线性进步，而是两种"合法性标准"的较量：直觉实在性 vs 运算一致性。</p>
+    </div>
+
+    <div class="timeline">
+      <div class="timeline-axis"></div>
+
+      <div class="timeline-item left">
+        <div class="timeline-node" style="background:var(--pos);"></div>
+        <div class="card timeline-card">
+          <div class="timeline-meta">
+            <span class="badge font-mono">公元前 1 世纪</span>
+            <span class="badge" style="background:var(--pos-soft);color:var(--pos);">中国 · 西汉</span>
+            <span class="timeline-status text-jade">● 接受</span>
+          </div>
+          <div class="timeline-title">《九章算术》「正负术」</div>
+          <p class="timeline-desc">中国最早系统处理正负数运算的文献。书中以"正算赤，负算黑"区分正负，用算筹不同颜色表示。这是世界上最早的负数概念与运算法则记载。</p>
+          <div class="timeline-quote">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2"><path d="M3 5h18v14H3zM3 9h18"/></svg>
+            <span>"正负术曰：同名相除，异名相益。正无入负之，负无入正之。"</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="timeline-item right">
+        <div class="timeline-node" style="background:var(--pos);"></div>
+        <div class="card timeline-card">
+          <div class="timeline-meta">
+            <span class="badge font-mono">公元 3 世纪</span>
+            <span class="badge" style="background:var(--pos-soft);color:var(--pos);">中国 · 魏晋</span>
+            <span class="timeline-status text-jade">● 接受</span>
+          </div>
+          <div class="timeline-title">刘徽《九章算术注》</div>
+          <p class="timeline-desc">刘徽对正负数给出更明确的定义："今两算得失相反，要令正负以名之"。把正负数作为"相反意义的量"加以命名，是中国对负数概念的早期理论化。</p>
+        </div>
+      </div>
+
+      <div class="timeline-item left">
+        <div class="timeline-node" style="background:var(--amber);"></div>
+        <div class="card timeline-card">
+          <div class="timeline-meta">
+            <span class="badge font-mono">公元 7 世纪</span>
+            <span class="badge" style="background:var(--amber-soft);color:var(--amber);">印度 · 笈多王朝</span>
+            <span class="timeline-status text-jade">● 接受</span>
+          </div>
+          <div class="timeline-title">婆罗摩笈多（Brahmagupta）</div>
+          <p class="timeline-desc">首次明确给出正负数运算法则，包括"负负得正"。他将负数称为"债务"，正数称为"财富"，用财产-债务模型解释加减法，奠定了代数化处理的基础。</p>
+          <div class="timeline-quote">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2"><path d="M3 5h18v14H3zM3 9h18"/></svg>
+            <span>"负负得正，正负得负，负减正得负，正减负得正。"</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="timeline-item right">
+        <div class="timeline-node" style="background:var(--pos);"></div>
+        <div class="card timeline-card">
+          <div class="timeline-meta">
+            <span class="badge font-mono">9 — 15 世纪</span>
+            <span class="badge" style="background:var(--pos-soft);color:var(--pos);">欧洲 · 中世纪</span>
+            <span class="timeline-status text-pos">● 拒斥</span>
+          </div>
+          <div class="timeline-title">长期拒斥的"荒谬之数"</div>
+          <p class="timeline-desc">欧洲数学界长期不接受负数为真正的数。Diophantus 视负数解为"荒谬"；Cardano 称负根为"虚构"；甚至到 18 世纪，Euler 仍认为负数大于无穷大。拒斥的核心是：少于无的量在直觉上无法接受。</p>
+        </div>
+      </div>
+
+      <div class="timeline-item left">
+        <div class="timeline-node" style="background:var(--amber);"></div>
+        <div class="card timeline-card">
+          <div class="timeline-meta">
+            <span class="badge font-mono">17 — 18 世纪</span>
+            <span class="badge" style="background:var(--amber-soft);color:var(--amber);">欧洲 · 近代</span>
+            <span class="timeline-status text-amber">● 过渡</span>
+          </div>
+          <div class="timeline-title">解析几何与代数合法化</div>
+          <p class="timeline-desc">Descartes 引入坐标系后，负数在数轴上获得几何对应；Wallis、Newton 等逐步将负数纳入运算体系。但严格意义上的"数"地位仍存争议，直至 19 世纪 Hankel、Weierstrass 等以形式化公理确立负数为"形式符号"的合法地位。</p>
+        </div>
+      </div>
+
+      <div class="timeline-item right">
+        <div class="timeline-node" style="background:var(--jade);"></div>
+        <div class="card timeline-card">
+          <div class="timeline-meta">
+            <span class="badge font-mono">19 世纪后期</span>
+            <span class="badge" style="background:var(--jade-soft);color:var(--jade);">全球 · 现代</span>
+            <span class="timeline-status text-jade">● 接受</span>
+          </div>
+          <div class="timeline-title">运算一致性的最终胜利</div>
+          <p class="timeline-desc">Hankel 形式运算法则：保持已有运算律（交换、结合、分配）的最大延拓，唯一确定 −1 的运算规则。负数正式作为「数」被纳入实数系，其合法性的根基是"运算一致性"，而非"实在意义"。</p>
+          <div class="timeline-quote">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2"><path d="M3 5h18v14H3zM3 9h18"/></svg>
+            <span>"负数的合法性，不在于它对应某个实物，而在于它使运算律得以保持。"</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-md-2 mt-8">
+      <div class="card" style="border-left:4px solid var(--pos);background:var(--pos-soft);">
+        <div class="card-body">
+          <div class="flex items-center" style="gap:8px;font-size:14px;font-weight:600;margin-bottom:8px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--pos)" stroke-width="2"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/></svg>
+            中国与印度：实用驱动
+          </div>
+          <p style="font-size:14px;line-height:1.6;color:rgba(42,37,32,0.8);">
+            中国与印度早期接受负数，源于其数学传统重"算法实用"而非"逻辑严密"——《九章算术》以解决实际问题为目标，算筹有红黑之分即可操作；印度则以财产-债务模型直观解释。但二者均未对"负数是否是真正的数"作严格论证。
+          </p>
+        </div>
+      </div>
+      <div class="card" style="border-left:4px solid var(--jade);background:var(--jade-soft);">
+        <div class="card-body">
+          <div class="flex items-center" style="gap:8px;font-size:14px;font-weight:600;margin-bottom:8px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--jade)" stroke-width="2"><path d="M9 12l2 2 4-4M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></svg>
+            欧洲：合法化的真正标准
+          </div>
+          <p style="font-size:14px;line-height:1.6;color:rgba(42,37,32,0.8);">
+            欧洲对负数的拒斥反而推动了对"什么是数"的深刻反思。19 世纪形式主义最终确立的标准——"运算一致性"——成为现代数系扩张的通用准则：负数、虚数乃至四元数的合法性，都建立在"不破坏已有运算律"之上。
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- ============ Section 3: 运算结构 ============ -->
+<section class="section" id="sec-3" style="scroll-margin-top: 60px;">
+  <div class="container">
+    <div class="section-head">
+      <div class="row">
+        <span class="num">03</span>
+        <div>
+          <h2>运算结构</h2>
+          <div class="subtitle">负数如何参与运算？法则背后的算理</div>
+        </div>
+      </div>
+      <p class="intro">负数的四则运算法则不是凭空规定的，而是从"保持运算律不变"这一约束下被唯一决定的。本节通过数轴模型直观展示加减法，并通过四种路径解释"负负得正"。</p>
+    </div>
+
+    <!-- 加法动画器 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title flex items-center" style="gap:8px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--pos)" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          加法 · 数轴移动模型
+        </div>
+        <div class="card-desc">规定：从起点出发，加正数向右移动，加负数向左移动。两次移动的合成即 a + b 的结果。</div>
+      </div>
+      <div class="card-body" style="display:flex;flex-direction:column;gap:20px;">
+        <div class="flex flex-wrap items-end" style="gap:24px;">
+          <div>
+            <div style="font-size:12px;color:var(--fg-muted);margin-bottom:6px;">第一个数 a</div>
+            <div class="flex items-center" style="gap:8px;">
+              <button class="btn btn-icon" id="a-dec">−</button>
+              <input type="number" id="a-input" class="input" value="3">
+              <button class="btn btn-icon" id="a-inc">+</button>
+            </div>
+          </div>
+          <div style="font-size:20px;color:var(--fg-muted);padding-bottom:8px;">+</div>
+          <div>
+            <div style="font-size:12px;color:var(--fg-muted);margin-bottom:6px;">第二个数 b</div>
+            <div class="flex items-center" style="gap:8px;">
+              <button class="btn btn-icon" id="b-dec">−</button>
+              <input type="number" id="b-input" class="input" value="-5">
+              <button class="btn btn-icon" id="b-inc">+</button>
+            </div>
+          </div>
+          <button class="btn btn-primary" id="play-add" style="margin-left:auto;">▶ 开始演示</button>
+          <button class="btn" id="reset-add">↻ 重置</button>
+        </div>
+
+        <div class="numline-wrap">
+          <svg id="numline-add" class="numline-svg" viewBox="0 0 760 280"></svg>
+        </div>
+
+        <div class="grid grid-3" style="grid-template-columns:repeat(3,1fr);">
+          <div class="step-card inactive" id="step-1">
+            <div class="step-head"><span class="step-num">1</span>步骤 1</div>
+            <p id="step-1-text" style="font-size:14px;line-height:1.5;">从原点 0 出发移动。</p>
+          </div>
+          <div class="step-card inactive" id="step-2">
+            <div class="step-head"><span class="step-num">2</span>步骤 2</div>
+            <p id="step-2-text" style="font-size:14px;line-height:1.5;">从 a 出发再移动 b。</p>
+          </div>
+          <div class="step-card inactive" id="step-3">
+            <div class="step-head"><span class="step-num">3</span>步骤 3</div>
+            <p id="step-3-text" style="font-size:14px;line-height:1.5;">得出结果。</p>
+          </div>
+        </div>
+
+        <div style="border:1px dashed var(--border);background:var(--bg-card);padding:16px;border-radius:8px;">
+          <div class="flex items-center" style="gap:8px;font-size:14px;font-weight:600;margin-bottom:8px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2"><path d="M12 2l3 7 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg>
+            同步解释：收支模型
+          </div>
+          <p id="income-expense-text" style="font-size:14px;line-height:1.6;color:rgba(42,37,32,0.8);">
+            设"收入"为正、"支出"为负。
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 减法转加法 -->
+    <div class="card mt-8">
+      <div class="card-header">
+        <div class="card-title flex items-center" style="gap:8px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--jade)" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+          减法转化为加法 · a − b = a + (−b)
+        </div>
+        <div class="card-desc">减去一个数，等于加上这个数的相反数。这一转化使减法与加法统一为同一运算，是数系扩张的核心收益之一。</div>
+      </div>
+      <div class="card-body" style="display:flex;flex-direction:column;gap:20px;">
+        <div class="flex flex-wrap items-end" style="gap:12px;">
+          <div>
+            <div style="font-size:12px;color:var(--fg-muted);margin-bottom:4px;">a</div>
+            <input type="number" id="sub-a" class="input" value="5">
+          </div>
+          <div style="font-size:20px;color:var(--fg-muted);padding-bottom:8px;">−</div>
+          <div>
+            <div style="font-size:12px;color:var(--fg-muted);margin-bottom:4px;">b</div>
+            <input type="number" id="sub-b" class="input" value="3">
+          </div>
+          <div style="font-size:20px;color:var(--amber);padding-bottom:8px;">→</div>
+          <div>
+            <div style="font-size:12px;color:var(--fg-muted);margin-bottom:4px;">a</div>
+            <div class="input" style="background:var(--accent);border-style:dashed;" id="sub-a2">5</div>
+          </div>
+          <div style="font-size:20px;color:var(--fg-muted);padding-bottom:8px;">+</div>
+          <div>
+            <div style="font-size:12px;color:var(--fg-muted);margin-bottom:4px;">−b</div>
+            <div class="input" style="background:var(--accent);border-style:dashed;" id="sub-nb">−3</div>
+          </div>
+        </div>
+
+        <div class="grid grid-2" style="grid-template-columns:repeat(2,1fr);">
+          <div style="background:var(--accent);padding:16px;border-radius:8px;">
+            <div style="font-size:14px;font-weight:600;margin-bottom:8px;">左边：减法（直接）</div>
+            <div class="font-mono" style="font-size:24px;font-weight:700;" id="sub-left">5 − 3 = <span class="text-pos">2</span></div>
+            <p style="font-size:12px;color:var(--fg-muted);margin-top:8px;" id="sub-left-desc">从 5 中"拿走"3：在数轴上从 5 出发向左移动 3 个单位。</p>
+          </div>
+          <div style="background:var(--accent);padding:16px;border-radius:8px;">
+            <div style="font-size:14px;font-weight:600;margin-bottom:8px;">右边：加法（转化后）</div>
+            <div class="font-mono" style="font-size:24px;font-weight:700;" id="sub-right">5 + (−3) = <span class="text-pos">2</span></div>
+            <p style="font-size:12px;color:var(--fg-muted);margin-top:8px;" id="sub-right-desc">把 −3 视为"向左 3 个单位"的位移：与直接减法在数轴上的移动完全一致。</p>
+          </div>
+        </div>
+
+        <div class="insight">
+          <strong>算理要点：</strong>
+          相反数的定义是 a + (−a) = 0，由此可得 b = −(−b)。所以 a − b = a − b + 0 = a − b + (−b + b) = a + (−b)。这一推导不依赖任何"具体情境"，仅靠相反数定义与加法结合律，因此具有完全的普遍性。
+        </div>
+      </div>
+    </div>
+
+    <!-- 负负得正：四种解释路径 -->
+    <div class="card mt-8">
+      <div class="card-header">
+        <div class="card-title flex items-center" style="gap:8px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2"><path d="M12 2l3 7 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg>
+          「负负得正」的四种解释路径
+        </div>
+        <div class="card-desc">(−1) × (−1) = 1 是负数教学中认知冲突最强的法则。没有单一"证明"能让所有学生信服，但多条路径相互印证，可建立稳健的理解。</div>
+      </div>
+      <div class="card-body">
+        <div class="tabs-list" id="nneg-tabs">
+          <button class="tab active" data-tab="pattern">模式延续</button>
+          <button class="tab" data-tab="rotation">数轴旋转</button>
+          <button class="tab" data-tab="distrib">分配律</button>
+          <button class="tab" data-tab="geometry">几何模型</button>
+        </div>
+
+        <div class="tab-panel active" id="tab-pattern">
+          <div class="insight" style="margin-bottom:16px;">
+            <strong>模式延续法（Pattern Continuation）</strong><br>
+            核心原则：保持运算规律不变，让数列自然延拓
+          </div>
+          <div class="overflow-x-auto">
+            <table class="table">
+              <thead><tr><th>乘数</th><th>× (−2)</th><th>观察</th></tr></thead>
+              <tbody>
+                <tr><td>3</td><td>−6</td><td>正 × 负 = 负</td></tr>
+                <tr><td>2</td><td>−4</td><td>↓ 每次加 2</td></tr>
+                <tr><td>1</td><td>−2</td><td>↓ 每次加 2</td></tr>
+                <tr><td>0</td><td>0</td><td>↓ 每次加 2</td></tr>
+                <tr class="highlight"><td>−1</td><td>+2</td><td>若延续规律，得 +2</td></tr>
+                <tr class="highlight"><td>−2</td><td>+4</td><td>继续 +2</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="font-size:14px;line-height:1.6;margin-top:16px;color:rgba(42,37,32,0.8);">
+            左侧乘数从 3 递减 1 到 −2，右侧结果每次"加 2"（即从 −6 到 4 保持线性递增）。为了让"乘数每减 1，结果加 2"这一规律不被破坏，(−1) × (−2) 必须 = +2，即 (−1) × (−1) = +1。这是"运算一致性"驱动下的必然延拓。
+          </p>
+        </div>
+
+        <div class="tab-panel" id="tab-rotation">
+          <div class="insight" style="margin-bottom:16px;">
+            <strong>数轴旋转法（Geometric Rotation）</strong><br>
+            核心原则：乘以 −1 = 绕原点旋转 180°
+          </div>
+          <div class="flex flex-wrap items-center" style="gap:24px;justify-content:center;">
+            <svg id="rotation-svg" width="200" height="220" viewBox="0 0 200 220"></svg>
+            <div style="max-width:448px;font-size:14px;line-height:1.6;">
+              <p style="margin-bottom:8px;">在数轴上，乘以 <span class="font-mono">+1</span> 表示"保持方向"，乘以 <span class="font-mono">−1</span> 表示"反转方向"——即绕原点旋转 180°。</p>
+              <p style="margin-bottom:8px;">那么 (−1) × (−1) 就是连续反转两次：</p>
+              <ol style="margin-left:20px;list-style:decimal;">
+                <li>起点：从原点向左（负方向）</li>
+                <li>第一次 × (−1)：旋转 180° → 现在朝向右（正方向）</li>
+                <li>第二次 × (−1)：再旋转 180° → 旋转 360° 回到原方向</li>
+              </ol>
+              <p style="margin-top:8px;font-weight:700;color:var(--amber);">两个负方向叠加 = 两个 180° = 360° = 恢复原方向 → +1</p>
+            </div>
+          </div>
+          <div class="flex justify-center" style="margin-top:16px;">
+            <button class="btn btn-sm" id="replay-rotation">↻ 重新播放</button>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="tab-distrib">
+          <div class="insight" style="margin-bottom:16px;">
+            <strong>分配律法（Distributive Law）</strong><br>
+            核心原则：假定分配律对负数成立，唯一可推出 (−1)(−1)=+1
+          </div>
+          <div style="background:var(--accent);padding:20px;border-radius:8px;font-family:var(--font-mono);font-size:14px;line-height:1.8;">
+            <div style="color:var(--fg-muted);margin-bottom:12px;">关键恒等式：1 + (−1) = 0</div>
+            <div style="margin-bottom:8px;">两边同乘以 (−1)：</div>
+            <div style="padding-left:24px;">(−1) × [1 + (−1)] = (−1) × 0</div>
+            <div style="padding-left:24px;">(−1) × 1 + (−1) × (−1) = 0 <span style="color:var(--fg-muted);font-size:12px;margin-left:8px;">[分配律]</span></div>
+            <div style="padding-left:24px;">−1 + (−1) × (−1) = 0 <span style="color:var(--fg-muted);font-size:12px;margin-left:8px;">[正负得负]</span></div>
+            <div style="padding-left:24px;color:var(--amber);">(−1) × (−1) = +1 <span style="color:var(--fg);font-size:12px;margin-left:8px;">✓ 必然结果</span></div>
+          </div>
+          <p style="font-size:14px;line-height:1.6;margin-top:16px;color:rgba(42,37,32,0.8);">
+            这是唯一不依赖"具体意义"的纯代数论证：只要承认分配律在扩展后的数集中仍然成立，负负得正就被唯一确定。任何"打破此法则"的数系扩张，都会破坏分配律，使整个代数系统崩溃。这正是 Hankel 形式法则的核心思想。
+          </p>
+        </div>
+
+        <div class="tab-panel" id="tab-geometry">
+          <div class="insight" style="margin-bottom:16px;">
+            <strong>几何模型法（Rectangle Model）</strong><br>
+            核心原则：用矩形面积直观显示正负乘法
+          </div>
+          <div class="grid grid-2" style="grid-template-columns:repeat(2,1fr);">
+            <div style="background:var(--accent);padding:16px;border-radius:8px;">
+              <div style="font-size:14px;font-weight:600;margin-bottom:8px;">正 × 正 = 正</div>
+              <svg viewBox="0 0 200 120" width="100%" height="120">
+                <line x1="10" y1="60" x2="190" y2="60" stroke="var(--fg)" stroke-width="1"/>
+                <line x1="100" y1="10" x2="100" y2="110" stroke="var(--fg)" stroke-width="1"/>
+                <rect x="100" y="20" width="80" height="40" fill="var(--pos)" fill-opacity="0.25" stroke="var(--pos)" stroke-width="2" rx="2"/>
+                <text x="140" y="44" text-anchor="middle" font-size="12" font-weight="bold" fill="var(--pos)">+3 × +4 = +12</text>
+              </svg>
+              <p style="font-size:12px;color:var(--fg-muted);margin-top:8px;">边长 3 × 4 的矩形，面积 = +12</p>
+            </div>
+            <div style="background:var(--accent);padding:16px;border-radius:8px;">
+              <div style="font-size:14px;font-weight:600;margin-bottom:8px;">负 × 负 = 正</div>
+              <svg viewBox="0 0 200 120" width="100%" height="120">
+                <line x1="10" y1="60" x2="190" y2="60" stroke="var(--fg)" stroke-width="1"/>
+                <line x1="100" y1="10" x2="100" y2="110" stroke="var(--fg)" stroke-width="1"/>
+                <rect x="20" y="60" width="80" height="40" fill="var(--pos)" fill-opacity="0.25" stroke="var(--pos)" stroke-width="2" rx="2"/>
+                <text x="60" y="84" text-anchor="middle" font-size="12" font-weight="bold" fill="var(--pos)">−3 × −4 = +12</text>
+              </svg>
+              <p style="font-size:12px;color:var(--fg-muted);margin-top:8px;">两边方向都反转 180°，矩形"翻转两次"回到原象限，面积仍为 +12</p>
+            </div>
+          </div>
+          <p style="font-size:14px;line-height:1.6;margin-top:16px;color:rgba(42,37,32,0.8);">
+            把矩形放在坐标系中：第一象限（+，+）面积为正；第三象限（−，−）相当于沿两个轴各翻转一次，翻转两次 = 旋转 180°，回到与第一象限同向的位置，故面积为正。这与"旋转法"在数学上等价，但提供了更直观的空间感。
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 乘除法符号法则表 -->
+    <div class="card mt-8">
+      <div class="card-header">
+        <div class="card-title flex items-center" style="gap:8px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--jade)" stroke-width="2"><path d="M5 5l14 14M19 5L5 19"/></svg>
+          乘除法符号法则
+        </div>
+        <div class="card-desc">口诀：同号得正，异号得负。绝对值相乘/除作为结果的绝对值。</div>
+      </div>
+      <div class="card-body">
+        <div class="grid grid-4" style="grid-template-columns:repeat(2,1fr);">
+          <div class="sign-card pos"><div class="formula"><span class="text-pos">+</span><span class="text-muted">×</span><span class="text-pos">+</span><span class="text-muted">=</span><span class="text-pos font-bold">+</span></div><div class="example">3 × 4 = 12</div></div>
+          <div class="sign-card neg"><div class="formula"><span class="text-pos">+</span><span class="text-muted">×</span><span class="text-neg">−</span><span class="text-muted">=</span><span class="text-neg font-bold">−</span></div><div class="example">3 × (−4) = −12</div></div>
+          <div class="sign-card neg"><div class="formula"><span class="text-neg">−</span><span class="text-muted">×</span><span class="text-pos">+</span><span class="text-muted">=</span><span class="text-neg font-bold">−</span></div><div class="example">(−3) × 4 = −12</div></div>
+          <div class="sign-card pos"><div class="formula"><span class="text-neg">−</span><span class="text-muted">×</span><span class="text-neg">−</span><span class="text-muted">=</span><span class="text-pos font-bold">+</span></div><div class="example">(−3) × (−4) = 12</div></div>
+          <div class="sign-card pos"><div class="formula"><span class="text-pos">+</span><span class="text-muted">÷</span><span class="text-pos">+</span><span class="text-muted">=</span><span class="text-pos font-bold">+</span></div><div class="example">12 ÷ 4 = 3</div></div>
+          <div class="sign-card neg"><div class="formula"><span class="text-pos">+</span><span class="text-muted">÷</span><span class="text-neg">−</span><span class="text-muted">=</span><span class="text-neg font-bold">−</span></div><div class="example">12 ÷ (−4) = −3</div></div>
+          <div class="sign-card neg"><div class="formula"><span class="text-neg">−</span><span class="text-muted">÷</span><span class="text-pos">+</span><span class="text-muted">=</span><span class="text-neg font-bold">−</span></div><div class="example">(−12) ÷ 4 = −3</div></div>
+          <div class="sign-card pos"><div class="formula"><span class="text-neg">−</span><span class="text-muted">÷</span><span class="text-neg">−</span><span class="text-muted">=</span><span class="text-pos font-bold">+</span></div><div class="example">(−12) ÷ (−4) = 3</div></div>
+        </div>
+        <div class="grid-md-2 mt-4">
+          <div style="border-left:4px solid var(--pos);background:var(--pos-soft);padding:16px;border-radius:8px;font-size:14px;line-height:1.6;">
+            <strong>记忆要点：</strong>不要死记口诀，而要回到"运算一致性"——(−a) × b = −(a × b) 是因为分配律；而 (−a) × (−b) = a × b 是为了让分配律继续成立。口诀只是结果，不是原因。
+          </div>
+          <div style="border-left:4px solid var(--jade);background:var(--jade-soft);padding:16px;border-radius:8px;font-size:14px;line-height:1.6;">
+            <strong>除法：</strong>除以一个数 = 乘以它的倒数。倒数保留符号：1/(−b) = −(1/b)。所以除法符号法则与乘法完全一致。
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- ============ Section 4: 表征与认知 ============ -->
+<section class="section" id="sec-4" style="scroll-margin-top: 60px;">
+  <div class="container">
+    <div class="section-head">
+      <div class="row">
+        <span class="num">04</span>
+        <div>
+          <h2>表征与认知</h2>
+          <div class="subtitle">同一负数，多种表征；同一概念，多种障碍</div>
+        </div>
+      </div>
+      <p class="intro">负数可在多种情境中被表征：温度、海拔、收支、方向。不同表征揭示不同侧面，也带来不同认知障碍。理解学生的困难，需从表征本身的局限入手。</p>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">多模型表征联动器</div>
+        <div class="card-desc">调节下方的数值，观察同一负数在四种情境中的不同含义。注意：数值相同，"语义"完全不同。</div>
+      </div>
+      <div class="card-body" style="display:flex;flex-direction:column;gap:20px;">
+        <div class="flex items-center" style="gap:16px;">
+          <span style="font-size:14px;color:var(--fg-muted);">数值</span>
+          <div class="flex-1">
+            <input type="range" class="slider" id="rep-slider" min="-10" max="10" step="1" value="-3">
+          </div>
+          <div id="rep-value" class="font-mono font-bold" style="font-size:24px;min-width:80px;text-align:center;padding:6px 12px;border-radius:6px;background:var(--neg-soft);color:var(--neg);">−3</div>
+        </div>
+
+        <div class="tabs-list" id="rep-tabs">
+          <button class="tab active" data-tab="temp">🌡 温度</button>
+          <button class="tab" data-tab="altitude">⛰ 海拔</button>
+          <button class="tab" data-tab="money">💰 收支</button>
+          <button class="tab" data-tab="direction">🧭 方向</button>
+        </div>
+
+        <div class="tab-panel active" id="tab-temp">
+          <div style="border:1px solid var(--border);background:var(--bg-card);padding:24px;border-radius:var(--radius);">
+            <div class="flex items-center" style="gap:12px;margin-bottom:16px;">
+              <div style="width:48px;height:48px;background:var(--pos-soft);color:var(--pos);border-radius:8px;display:grid;place-items:center;">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 14V4a2 2 0 0 0-4 0v10a4 4 0 1 0 4 0z"/></svg>
+              </div>
+              <div>
+                <div style="font-size:18px;font-weight:700;">温度模型</div>
+                <div style="font-size:12px;color:var(--fg-muted);">单位：℃</div>
+              </div>
+            </div>
+            <div id="temp-content" style="display:flex;flex-direction:column;gap:12px;font-size:14px;"></div>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="tab-altitude">
+          <div style="border:1px solid var(--border);background:var(--bg-card);padding:24px;border-radius:var(--radius);">
+            <div class="flex items-center" style="gap:12px;margin-bottom:16px;">
+              <div style="width:48px;height:48px;background:var(--jade-soft);color:var(--jade);border-radius:8px;display:grid;place-items:center;">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20l6-10 4 6 3-4 5 8H3z"/></svg>
+              </div>
+              <div>
+                <div style="font-size:18px;font-weight:700;">海拔模型</div>
+                <div style="font-size:12px;color:var(--fg-muted);">单位：m</div>
+              </div>
+            </div>
+            <div id="altitude-content" style="display:flex;flex-direction:column;gap:12px;font-size:14px;"></div>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="tab-money">
+          <div style="border:1px solid var(--border);background:var(--bg-card);padding:24px;border-radius:var(--radius);">
+            <div class="flex items-center" style="gap:12px;margin-bottom:16px;">
+              <div style="width:48px;height:48px;background:var(--amber-soft);color:var(--amber);border-radius:8px;display:grid;place-items:center;">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10h18M3 6h18M3 14h18M3 18h18"/></svg>
+              </div>
+              <div>
+                <div style="font-size:18px;font-weight:700;">收支模型</div>
+                <div style="font-size:12px;color:var(--fg-muted);">单位：元</div>
+              </div>
+            </div>
+            <div id="money-content" style="display:flex;flex-direction:column;gap:12px;font-size:14px;"></div>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="tab-direction">
+          <div style="border:1px solid var(--border);background:var(--bg-card);padding:24px;border-radius:var(--radius);">
+            <div class="flex items-center" style="gap:12px;margin-bottom:16px;">
+              <div style="width:48px;height:48px;background:var(--neg-soft);color:var(--neg);border-radius:8px;display:grid;place-items:center;">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></svg>
+              </div>
+              <div>
+                <div style="font-size:18px;font-weight:700;">方向模型</div>
+                <div style="font-size:12px;color:var(--fg-muted);">单位：步</div>
+              </div>
+            </div>
+            <div id="direction-content" style="display:flex;flex-direction:column;gap:12px;font-size:14px;"></div>
+          </div>
+        </div>
+
+        <div style="background:var(--accent);padding:16px;border-radius:var(--radius);">
+          <div style="font-size:14px;font-weight:600;margin-bottom:12px;">四模型同步对照</div>
+          <div class="grid grid-4" style="grid-template-columns:repeat(4,1fr);" id="model-mini-grid"></div>
+          <p style="font-size:12px;line-height:1.6;color:var(--fg-muted);margin-top:12px;">
+            同一个数 <span id="sync-num">−3</span>，在不同情境中具有完全不同的"物理意义"，但作为"数"它们是同一个对象。这正是抽象化的力量，也是初学者最易困惑之处。
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="flex items-center" style="gap:8px;font-size:20px;font-weight:700;margin-top:40px;margin-bottom:16px;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--pos)" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01"/></svg>
+      常见认知难点
+    </h3>
+    <div class="grid-3">
+      <div class="card pitfall">
+        <div class="pitfall-header">
+          <span class="badge" style="border-color:rgba(200,57,44,0.4);color:var(--pos);">直觉冲突</span>
+          <div class="pitfall-title">负数大小比较：−5 &lt; −2 ？</div>
+        </div>
+        <div class="pitfall-row">
+          <div class="label">⚠️ 表现</div>
+          <p style="font-size:14px;line-height:1.6;">学生常将"绝对值大"误认为"数本身大"，得出 −5 &gt; −2 的错误结论。</p>
+        </div>
+        <div class="pitfall-row">
+          <div class="label">成因</div>
+          <p style="font-size:14px;line-height:1.6;">"5 比 2 大"的强先验，迁移到 −5、−2 时忽略了"距离原点越远，负数越小"这一规律。</p>
+        </div>
+        <div class="pitfall-fix">
+          <div class="label">应对</div>
+          <p style="font-size:13px;line-height:1.6;">回到数轴：左边的点表示的数更小。−5 在 −2 的左边，所以 −5 &lt; −2。或用温度：−5℃ 比 −2℃ 更冷，所以更小。</p>
+        </div>
+      </div>
+
+      <div class="card pitfall">
+        <div class="pitfall-header">
+          <span class="badge" style="border-color:rgba(200,57,44,0.4);color:var(--pos);">概念混淆</span>
+          <div class="pitfall-title">绝对值与相反数混淆</div>
+        </div>
+        <div class="pitfall-row">
+          <div class="label">⚠️ 表现</div>
+          <p style="font-size:14px;line-height:1.6;">学生把"相反数"当作"绝对值"，或反之。如认为 |−3| = −3 或 −(−3) = |−3| 的语义错位。</p>
+        </div>
+        <div class="pitfall-row">
+          <div class="label">成因</div>
+          <p style="font-size:14px;line-height:1.6;">两者都"去掉负号"，但相反数改变符号（可正可负），绝对值恒非负。其运算结果虽常相同，但语义不同。</p>
+        </div>
+        <div class="pitfall-fix">
+          <div class="label">应对</div>
+          <p style="font-size:13px;line-height:1.6;">强调定义：相反数是"关于原点的对称点"（一个数），绝对值是"到原点的距离"（一个非负量）。前者可正可负，后者恒为非负。</p>
+        </div>
+      </div>
+
+      <div class="card pitfall">
+        <div class="pitfall-header">
+          <span class="badge" style="border-color:rgba(200,57,44,0.4);color:var(--pos);">算理拒斥</span>
+          <div class="pitfall-title">「负负得正」的直觉冲突</div>
+        </div>
+        <div class="pitfall-row">
+          <div class="label">⚠️ 表现</div>
+          <p style="font-size:14px;line-height:1.6;">学生质疑：两个"减/欠/反向"怎么就变成"加/正"了？缺乏可类比的实物经验。</p>
+        </div>
+        <div class="pitfall-row">
+          <div class="label">成因</div>
+          <p style="font-size:14px;line-height:1.6;">日常经验中，"反 + 反"通常还是"反"（如两次否认仍是否认），无法直接对应到乘法运算。</p>
+        </div>
+        <div class="pitfall-fix">
+          <div class="label">应对</div>
+          <p style="font-size:13px;line-height:1.6;">避免用"日常类比"硬解。推荐用：① 数轴旋转 180°×2=360° 回到原向；② 分配律的唯一延拓；③ 模式延续法。多路径印证比单一类比更可靠。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- ============ Section 5: 教学探究 ============ -->
+<section class="section" id="sec-5" style="scroll-margin-top: 60px;">
+  <div class="container">
+    <div class="section-head">
+      <div class="row">
+        <span class="num">05</span>
+        <div>
+          <h2>教学探究</h2>
+          <div class="subtitle">概念引入路径、算理教学策略、认知障碍研究</div>
+        </div>
+      </div>
+      <p class="intro">负数教学的研究既是数学教育学的经典议题，也是认知心理学关注的概念形成范例。本节梳理三条主线：概念引入的情境选择、"负负得正"的算理路径、以及学生认知障碍的实证研究方向。</p>
+    </div>
+
+    <!-- 1. 概念引入情境对比 -->
+    <h3 class="flex items-center" style="gap:8px;font-size:20px;font-weight:700;margin-bottom:16px;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V18h6v-1.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>
+      一、负数概念引入的情境类型与有效性
+    </h3>
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-header">
+          <div class="flex items-center justify-between">
+            <div style="width:40px;height:40px;background:var(--amber-soft);color:var(--amber);border-radius:8px;display:grid;place-items:center;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V18h6v-1.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>
+            </div>
+            <span class="badge">路径 1</span>
+          </div>
+          <div class="card-title mt-2" style="font-size:16px;">生活情境引入</div>
+          <div style="font-size:12px;color:var(--fg-muted);">代表：温度计 / 海拔 / 收支</div>
+        </div>
+        <div class="card-body" style="display:flex;flex-direction:column;gap:12px;font-size:14px;">
+          <div>
+            <div class="flex items-center" style="gap:4px;font-size:12px;font-weight:600;color:var(--jade);margin-bottom:4px;">✓ 优势</div>
+            <p style="line-height:1.6;color:rgba(42,37,32,0.8);">贴近经验，激发兴趣，学生易于"接受"负数的存在</p>
+          </div>
+          <div>
+            <div class="flex items-center" style="gap:4px;font-size:12px;font-weight:600;color:var(--pos);margin-bottom:4px;">✗ 局限</div>
+            <p style="line-height:1.6;color:rgba(42,37,32,0.8);">易使学生把负数当作"记号"而非"数"；无法解释 −5 &lt; −2 的真正原因</p>
+          </div>
+          <div style="background:var(--accent);padding:10px;border-radius:6px;">
+            <div style="font-size:12px;color:var(--fg-muted);">有效性</div>
+            <div class="font-mono" style="font-size:12px;margin-top:2px;">概念接受度 ★★★★☆ | 算理理解 ★★☆☆☆</div>
+          </div>
+          <div style="border-left:2px solid var(--amber);padding-left:12px;font-size:12px;color:var(--fg-muted);">
+            <strong style="color:var(--fg);">适用：</strong>负数概念的初次接触、负数读写与简单比较
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="flex items-center justify-between">
+            <div style="width:40px;height:40px;background:var(--jade-soft);color:var(--jade);border-radius:8px;display:grid;place-items:center;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8M14 7h7v7"/></svg>
+            </div>
+            <span class="badge">路径 2</span>
+          </div>
+          <div class="card-title mt-2" style="font-size:16px;">数轴模型引入</div>
+          <div style="font-size:12px;color:var(--fg-muted);">代表：直线上左右移动 / 对称翻转</div>
+        </div>
+        <div class="card-body" style="display:flex;flex-direction:column;gap:12px;font-size:14px;">
+          <div>
+            <div class="flex items-center" style="gap:4px;font-size:12px;font-weight:600;color:var(--jade);margin-bottom:4px;">✓ 优势</div>
+            <p style="line-height:1.6;color:rgba(42,37,32,0.8);">几何直观，统一处理"相反数""大小比较""加减法"；为后续代数奠基</p>
+          </div>
+          <div>
+            <div class="flex items-center" style="gap:4px;font-size:12px;font-weight:600;color:var(--pos);margin-bottom:4px;">✗ 局限</div>
+            <p style="line-height:1.6;color:rgba(42,37,32,0.8);">需要承认数轴的几何约定；初次接触可能抽象</p>
+          </div>
+          <div style="background:var(--accent);padding:10px;border-radius:6px;">
+            <div style="font-size:12px;color:var(--fg-muted);">有效性</div>
+            <div class="font-mono" style="font-size:12px;margin-top:2px;">概念接受度 ★★★☆☆ | 算理理解 ★★★★★</div>
+          </div>
+          <div style="border-left:2px solid var(--amber);padding-left:12px;font-size:12px;color:var(--fg-muted);">
+            <strong style="color:var(--fg);">适用：</strong>运算教学、相反数与绝对值的几何化理解
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="flex items-center justify-between">
+            <div style="width:40px;height:40px;background:var(--pos-soft);color:var(--pos);border-radius:8px;display:grid;place-items:center;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            </div>
+            <span class="badge">路径 3</span>
+          </div>
+          <div class="card-title mt-2" style="font-size:16px;">历史故事引入</div>
+          <div style="font-size:12px;color:var(--fg-muted);">代表：《九章算术》正负术 / 婆罗摩笈多</div>
+        </div>
+        <div class="card-body" style="display:flex;flex-direction:column;gap:12px;font-size:14px;">
+          <div>
+            <div class="flex items-center" style="gap:4px;font-size:12px;font-weight:600;color:var(--jade);margin-bottom:4px;">✓ 优势</div>
+            <p style="line-height:1.6;color:rgba(42,37,32,0.8);">展示数学概念的文化与历史脉络；让学生看到"拒斥 → 合法化"的辩证过程</p>
+          </div>
+          <div>
+            <div class="flex items-center" style="gap:4px;font-size:12px;font-weight:600;color:var(--pos);margin-bottom:4px;">✗ 局限</div>
+            <p style="line-height:1.6;color:rgba(42,37,32,0.8);">故事性强但概念密度低；课时紧张时难展开</p>
+          </div>
+          <div style="background:var(--accent);padding:10px;border-radius:6px;">
+            <div style="font-size:12px;color:var(--fg-muted);">有效性</div>
+            <div class="font-mono" style="font-size:12px;margin-top:2px;">兴趣激发 ★★★★★ | 算理迁移 ★★☆☆☆</div>
+          </div>
+          <div style="border-left:2px solid var(--amber);padding-left:12px;font-size:12px;color:var(--fg-muted);">
+            <strong style="color:var(--fg);">适用：</strong>概念文化背景、数学史渗透、跨学科融合
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="insight mt-4">
+      <strong>研究建议：</strong>
+      不同情境不应被视为"互斥选项"，而应作为"互补阶段"——以生活情境引入概念存在性，以数轴模型建立几何结构与运算一致性，以历史故事深化文化理解。单一路径的研究需控制学生原有认知基础、教师讲解质量等变量。
+    </div>
+
+    <!-- 2. 负负得正算理路径 -->
+    <h3 class="flex items-center" style="gap:8px;font-size:20px;font-weight:700;margin-top:48px;margin-bottom:16px;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2"><path d="M12 22s8-4 8-12V5l-8-3-8 3v5c0 8 8 12 8 12z"/></svg>
+      二、「负负得正」算理教学路径比较
+    </h3>
+    <div class="grid-md-2">
+      <div class="card">
+        <div class="card-body">
+          <div class="flex items-center justify-between" style="margin-bottom:12px;">
+            <h4 style="font-size:16px;font-weight:700;">模式延续法</h4>
+            <span class="font-mono text-xs text-soft">路径 1</span>
+          </div>
+          <div style="font-size:14px;margin-bottom:8px;">
+            <span style="color:var(--fg-muted);font-weight:600;">原理：</span>观察数列规律，唯一延拓
+          </div>
+          <div style="background:var(--accent);padding:10px;border-radius:6px;font-family:var(--font-mono);font-size:12px;line-height:1.6;margin-bottom:12px;">
+            3×(−2)=−6 → 2×(−2)=−4 → 1×(−2)=−2 → 0×(−2)=0 → (−1)×(−2)=+2
+          </div>
+          <div class="flex items-start" style="gap:8px;font-size:13px;">
+            <span style="color:var(--pos);">🔍</span>
+            <p style="line-height:1.6;color:rgba(42,37,32,0.8);">低门槛、可操作；但学生可能认为"规律假设"本身是任意的</p>
+          </div>
+          <div style="border-left:2px solid var(--jade);padding-left:12px;font-size:13px;color:var(--fg-muted);margin-top:8px;">
+            <strong style="color:var(--fg);">教学建议：</strong>推荐作为引入，配合"为何选择此规律"的讨论
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <div class="flex items-center justify-between" style="margin-bottom:12px;">
+            <h4 style="font-size:16px;font-weight:700;">数轴旋转法</h4>
+            <span class="font-mono text-xs text-soft">路径 2</span>
+          </div>
+          <div style="font-size:14px;margin-bottom:8px;">
+            <span style="color:var(--fg-muted);font-weight:600;">原理：</span>×(−1) = 旋转 180°
+          </div>
+          <div style="background:var(--accent);padding:10px;border-radius:6px;font-family:var(--font-mono);font-size:12px;line-height:1.6;margin-bottom:12px;">
+            两次旋转 180° = 360° = 回到原向
+          </div>
+          <div class="flex items-start" style="gap:8px;font-size:13px;">
+            <span style="color:var(--pos);">🔍</span>
+            <p style="line-height:1.6;color:rgba(42,37,32,0.8);">几何直观强；但要求学生具备"乘法 = 变换"的视角，对初中生较新</p>
+          </div>
+          <div style="border-left:2px solid var(--jade);padding-left:12px;font-size:13px;color:var(--fg-muted);margin-top:8px;">
+            <strong style="color:var(--fg);">教学建议：</strong>推荐给具备一定几何思维基础的学生
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <div class="flex items-center justify-between" style="margin-bottom:12px;">
+            <h4 style="font-size:16px;font-weight:700;">分配律法</h4>
+            <span class="font-mono text-xs text-soft">路径 3</span>
+          </div>
+          <div style="font-size:14px;margin-bottom:8px;">
+            <span style="color:var(--fg-muted);font-weight:600;">原理：</span>保持分配律 → 唯一确定
+          </div>
+          <div style="background:var(--accent);padding:10px;border-radius:6px;font-family:var(--font-mono);font-size:12px;line-height:1.6;margin-bottom:12px;">
+            (−1)·(1+(−1)) = (−1)·0 → −1 + (−1)(−1) = 0 → (−1)(−1) = +1
+          </div>
+          <div class="flex items-start" style="gap:8px;font-size:13px;">
+            <span style="color:var(--pos);">🔍</span>
+            <p style="line-height:1.6;color:rgba(42,37,32,0.8);">严格、普遍；但对初中生而言，分配律本身尚未充分内化</p>
+          </div>
+          <div style="border-left:2px solid var(--jade);padding-left:12px;font-size:13px;color:var(--fg-muted);margin-top:8px;">
+            <strong style="color:var(--fg);">教学建议：</strong>推荐作为"算理合法性"的最终论证，需先夯实分配律
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <div class="flex items-center justify-between" style="margin-bottom:12px;">
+            <h4 style="font-size:16px;font-weight:700;">财产-债务模型</h4>
+            <span class="font-mono text-xs text-soft">路径 4</span>
+          </div>
+          <div style="font-size:14px;margin-bottom:8px;">
+            <span style="color:var(--fg-muted);font-weight:600;">原理：</span>负 × 负 = 减少债务 = 增加财产
+          </div>
+          <div style="background:var(--accent);padding:10px;border-radius:6px;font-family:var(--font-mono);font-size:12px;line-height:1.6;margin-bottom:12px;">
+            若每次"减少 5 元债务"重复 3 次，相当于资产增加 15 元：3 × (−5) = −15 反向
+          </div>
+          <div class="flex items-start" style="gap:8px;font-size:13px;">
+            <span style="color:var(--pos);">🔍</span>
+            <p style="line-height:1.6;color:rgba(42,37,32,0.8);">生活化类比；但"减少债务"作为负量的类比，认知跳跃较大，易引发混淆</p>
+          </div>
+          <div style="border-left:2px solid var(--jade);padding-left:12px;font-size:13px;color:var(--fg-muted);margin-top:8px;">
+            <strong style="color:var(--fg);">教学建议：</strong>可作为辅助类比，不宜作为唯一解释路径
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. 学生认知障碍实证研究 -->
+    <h3 class="flex items-center" style="gap:8px;font-size:20px;font-weight:700;margin-top:48px;margin-bottom:16px;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2"><path d="M9 2h6v6l4 6v8H5v-8l4-6V2zM9 18h6"/></svg>
+      三、学生负数认知障碍的实证研究方向
+    </h3>
+    <div class="grid-md-2">
+      <div class="card">
+        <div class="card-body">
+          <div class="flex items-start" style="gap:12px;margin-bottom:12px;">
+            <div style="width:40px;height:40px;background:var(--amber-soft);color:var(--amber);border-radius:8px;display:grid;place-items:center;flex-shrink:0;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 2h6v6l4 6v8H5v-8l4-6V2zM9 18h6"/></svg>
+            </div>
+            <h4 style="font-weight:700;line-height:1.3;">负数概念引入情境有效性比较</h4>
+          </div>
+          <p style="font-size:14px;line-height:1.6;color:rgba(42,37,32,0.8);margin-bottom:12px;">实证研究：生活情境 / 数轴模型 / 历史故事 三种引入方式对学生概念接受度、算理理解、迁移能力的影响差异。常用工具包括前测-后测、概念访谈、错误类型分析。</p>
+          <div class="flex flex-wrap items-center" style="gap:6px;">
+            <span style="font-size:12px;color:var(--fg-muted);">关键指标：</span>
+            <span class="badge badge-secondary">概念接受度</span>
+            <span class="badge badge-secondary">迁移正确率</span>
+            <span class="badge badge-secondary">错误类型分布</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <div class="flex items-start" style="gap:12px;margin-bottom:12px;">
+            <div style="width:40px;height:40px;background:var(--amber-soft);color:var(--amber);border-radius:8px;display:grid;place-items:center;flex-shrink:0;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-12V5l-8-3-8 3v5c0 8 8 12 8 12z"/></svg>
+            </div>
+            <h4 style="font-weight:700;line-height:1.3;">「负负得正」算理教学路径比较</h4>
+          </div>
+          <p style="font-size:14px;line-height:1.6;color:rgba(42,37,32,0.8);margin-bottom:12px;">比较模式延续 / 数轴旋转 / 分配律 / 类比模型四种路径在初中课堂中的教学效果。重点考察：哪种路径能让学生在 3 个月后仍正确迁移到新情境。</p>
+          <div class="flex flex-wrap items-center" style="gap:6px;">
+            <span style="font-size:12px;color:var(--fg-muted);">关键指标：</span>
+            <span class="badge badge-secondary">即时正确率</span>
+            <span class="badge badge-secondary">保持率</span>
+            <span class="badge badge-secondary">迁移正确率</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <div class="flex items-start" style="gap:12px;margin-bottom:12px;">
+            <div style="width:40px;height:40px;background:var(--amber-soft);color:var(--amber);border-radius:8px;display:grid;place-items:center;flex-shrink:0;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8M14 7h7v7"/></svg>
+            </div>
+            <h4 style="font-weight:700;line-height:1.3;">数轴模型在负数运算中的作用</h4>
+          </div>
+          <p style="font-size:14px;line-height:1.6;color:rgba(42,37,32,0.8);margin-bottom:12px;">数轴模型是否真正起到"统一表征"作用？研究学生在加减法、绝对值、大小比较中是否能自发调用数轴表征，以及教师讲解对数轴使用频率的影响。</p>
+          <div class="flex flex-wrap items-center" style="gap:6px;">
+            <span style="font-size:12px;color:var(--fg-muted);">关键指标：</span>
+            <span class="badge badge-secondary">自发调用率</span>
+            <span class="badge badge-secondary">表征一致性</span>
+            <span class="badge badge-secondary">错误率下降</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <div class="flex items-start" style="gap:12px;margin-bottom:12px;">
+            <div style="width:40px;height:40px;background:var(--amber-soft);color:var(--amber);border-radius:8px;display:grid;place-items:center;flex-shrink:0;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/></svg>
+            </div>
+            <h4 style="font-weight:700;line-height:1.3;">学生负数认知障碍的实证研究</h4>
+          </div>
+          <p style="font-size:14px;line-height:1.6;color:rgba(42,37,32,0.8);margin-bottom:12px;">通过访谈、出声思考、眼动追踪等方法，刻画学生在 −5 &lt; −2、绝对值/相反数混淆、"负负得正"等难点上的具体思维过程，为针对性教学提供依据。</p>
+          <div class="flex flex-wrap items-center" style="gap:6px;">
+            <span style="font-size:12px;color:var(--fg-muted);">关键指标：</span>
+            <span class="badge badge-secondary">错误分类</span>
+            <span class="badge badge-secondary">思维过程描述</span>
+            <span class="badge badge-secondary">障碍持续期</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 经典研究引述 -->
+    <div class="card mt-8" style="background:var(--accent);">
+      <div class="card-body">
+        <div class="flex items-center" style="gap:8px;margin-bottom:12px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/></svg>
+          <span style="font-size:14px;font-weight:600;">研究范式参考</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px;font-size:14px;line-height:1.6;color:rgba(42,37,32,0.8);">
+          <p>
+            <strong>Gallardo (2002)</strong> 提出"负数认知的五个层级"：subtrahend（被减数） → signed number（带符号数） → relative number（相对量） → isolated negative number（孤立负数） → formal negative number（形式负数）。学生往往停留在前两层级，难以达到形式化理解。
+          </p>
+          <p>
+            <strong>Linchevski &amp; Williams (1999)</strong> 通过"缺口算术"任务（如 3 + □ = 1）发现，学生在解决需用负数的问题时，倾向回避负数解而使用"减法重排"，反映其负数概念未真正内化。
+          </p>
+          <p>
+            <strong>Vlassis (2004, 2008)</strong> 的研究表明：数轴作为"外部表征"在符号运算中起到关键中介作用，但若仅作为"画图工具"而不内化为"思维工具"，则对迁移无显著帮助。
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<!-- ============ Footer ============ -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-brand">
+          <div class="logo">
+            <span class="pos">+</span>
+            <span class="neg">−</span>
+          </div>
+          <span class="font-serif" style="font-size:18px;font-weight:700;">负数·探究</span>
+        </div>
+        <p class="footer-desc">
+          一个面向初中数学的负数概念深度探究演示。从概念本质、历史发生、运算结构、表征认知到教学探究方向，通过数轴交互、多模型联动、历史时间线等可视化方式，呈现负数作为「数」的合法性与教学复杂度。
+        </p>
+      </div>
+
+      <div class="footer-refs">
+        <div class="title">参考资料</div>
+        <ul>
+          <li>《九章算术》· 刘徽注</li>
+          <li>Brahmagupta, <em>Brahmasphutasiddhanta</em> (628)</li>
+          <li>Gallardo (2002), <em>Pythagoras</em> 54</li>
+          <li>Linchevski &amp; Williams (1999)</li>
+          <li>Vlassis (2004, 2008)</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <div>© 2026 数学探究工坊 · 仅供教学探究使用 · 本文件为离线自包含 HTML，双击即可打开</div>
+      <a href="#top">
+        返回顶部
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+      </a>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* ============ 工具函数 ============ */
+function $(sel) { return document.querySelector(sel); }
+function $$(sel) { return document.querySelectorAll(sel); }
+function svgEl(name, attrs) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', name);
+  if (attrs) for (const k in attrs) el.setAttribute(k, attrs[k]);
+  return el;
+}
+
+/* ============ Hero 装饰：算筹 ============ */
+(function() {
+  const left = $('#deco-left');
+  const right = $('#deco-right');
+  if (!left || !right) return;
+  for (let i = 0; i < 36; i++) {
+    const stick = document.createElement('div');
+    stick.className = 'stick ' + (i % 3 === 0 ? 'neg' : 'pos');
+    stick.style.transform = `rotate(${(i % 2) * 8}deg)`;
+    left.appendChild(stick);
+  }
+  for (let i = 0; i < 36; i++) {
+    const stick = document.createElement('div');
+    stick.className = 'stick ' + (i % 4 === 0 ? 'pos' : 'neg');
+    stick.style.transform = `rotate(${(i % 2) * -8}deg)`;
+    right.appendChild(stick);
+  }
+})();
+
+/* ============ Section Nav 滚动激活 ============ */
+(function() {
+  const links = $$('.section-nav .links a');
+  const sections = [1,2,3,4,5].map(n => $('#sec-' + n));
+  const nav = $('#sectionNav');
+  function update() {
+    if (window.scrollY < window.innerHeight * 0.5) {
+      nav.style.transform = 'translateY(-100%)';
+      nav.style.opacity = '0';
+    } else {
+      nav.style.transform = '';
+      nav.style.opacity = '';
+    }
+    let active = 1;
+    sections.forEach((sec, i) => {
+      if (sec && sec.getBoundingClientRect().top <= 140) active = i + 1;
+    });
+    links.forEach((a, i) => a.classList.toggle('active', (i+1) === active));
+  }
+  nav.style.transition = 'transform 0.3s, opacity 0.3s';
+  window.addEventListener('scroll', update, { passive: true });
+  update();
+})();
+
+/* ============ Section 1: 数轴探究器 ============ */
+(function() {
+  const svg = $('#numline-1');
+  if (!svg) return;
+  const W = 760, H = 120;
+  const padX = 40;
+  const axisY = H / 2 + 12;
+  const min = -8, max = 8;
+  const xOf = n => padX + ((n - min) / (max - min)) * (W - 2 * padX);
+
+  let picked = 3;
+  let showOpp = true, showAbs = true;
+
+  function render() {
+    svg.innerHTML = '';
+    // 正/负区域标识
+    const posLabel = svgEl('text', { x: (xOf(0)+W-padX)/2, y: axisY - 38, 'text-anchor': 'middle', 'font-size': 12, fill: 'var(--pos)', 'font-weight': 600 });
+    posLabel.textContent = '正数区域 →';
+    svg.appendChild(posLabel);
+    const negLabel = svgEl('text', { x: (padX+xOf(0))/2, y: axisY - 38, 'text-anchor': 'middle', 'font-size': 12, fill: 'var(--neg)', 'font-weight': 600 });
+    negLabel.textContent = '← 负数区域';
+    svg.appendChild(negLabel);
+
+    // 主轴
+    svg.appendChild(svgEl('line', { x1: padX-12, y1: axisY, x2: W-padX+12, y2: axisY, stroke: 'var(--fg)', 'stroke-width': 2 }));
+    svg.appendChild(svgEl('polygon', { points: `${W-padX+12},${axisY} ${W-padX+2},${axisY-6} ${W-padX+2},${axisY+6}`, fill: 'var(--fg)' }));
+
+    // 0 分界
+    svg.appendChild(svgEl('line', { x1: xOf(0), y1: axisY-40, x2: xOf(0), y2: axisY+40, stroke: 'var(--pos)', 'stroke-width': 1.5, 'stroke-dasharray': '4 4', opacity: 0.5 }));
+
+    // 刻度
+    for (let n = min; n <= max; n++) {
+      const x = xOf(n);
+      const isZero = n === 0;
+      svg.appendChild(svgEl('line', { x1: x, y1: axisY - (isZero?14:7), x2: x, y2: axisY + (isZero?14:7), stroke: 'var(--fg)', 'stroke-width': isZero?2.5:1.2 }));
+      const t = svgEl('text', { x, y: axisY + 28, 'text-anchor': 'middle', 'font-size': 13, fill: isZero?'var(--pos)':'var(--fg-muted)', 'font-weight': isZero?700:400 });
+      t.style.fontFamily = 'var(--font-mono)';
+      t.textContent = n;
+      svg.appendChild(t);
+
+      if (n > 0) svg.appendChild(svgEl('rect', { x: xOf(n-1)+1, y: axisY-30, width: x-xOf(n-1)-2, height: 4, fill: 'var(--pos)', opacity: 0.5 }));
+      if (n < 0) svg.appendChild(svgEl('rect', { x: x+1, y: axisY-30, width: xOf(n-1)-x-2, height: 4, fill: 'var(--neg)', opacity: 0.5 }));
+    }
+
+    const opposite = -picked;
+    const absolute = Math.abs(picked);
+
+    // 相反数标记
+    if (showOpp && opposite !== picked) {
+      svg.appendChild(svgEl('circle', { cx: xOf(opposite), cy: axisY, r: 8, fill: 'var(--jade)' }));
+      const t = svgEl('text', { x: xOf(opposite), y: axisY+4, 'text-anchor': 'middle', 'font-size': 11, fill: 'white', 'font-weight': 700 });
+      t.textContent = '−' + picked;
+      svg.appendChild(t);
+    }
+    // 绝对值标记
+    if (showAbs && picked !== 0) {
+      svg.appendChild(svgEl('circle', { cx: xOf(absolute), cy: axisY, r: 8, fill: 'var(--amber)' }));
+      const t = svgEl('text', { x: xOf(absolute), y: axisY+4, 'text-anchor': 'middle', 'font-size': 11, fill: 'white', 'font-weight': 700 });
+      t.textContent = '|' + picked + '|';
+      svg.appendChild(t);
+    }
+    // 当前选中的数
+    if (picked !== null) {
+      svg.appendChild(svgEl('circle', { cx: xOf(picked), cy: axisY, r: 10, fill: picked >= 0 ? 'var(--pos)' : 'var(--neg)', stroke: 'white', 'stroke-width': 2 }));
+      const t = svgEl('text', { x: xOf(picked), y: axisY+4, 'text-anchor': 'middle', 'font-size': 12, fill: 'white', 'font-weight': 700 });
+      t.textContent = picked;
+      svg.appendChild(t);
+    }
+
+    // 更新结果框
+    $('#r-pick').textContent = picked;
+    $('#r-pick').style.color = picked === 0 ? 'var(--fg)' : (picked > 0 ? 'var(--pos)' : 'var(--neg)');
+    const hint = $('#r-pick-hint');
+    if (picked === 0) hint.textContent = '零 — 正负分界';
+    else if (picked > 0) hint.textContent = '正数';
+    else hint.textContent = '负数';
+    $('#r-opp').textContent = opposite;
+    $('#r-abs').textContent = absolute;
+  }
+
+  svg.style.cursor = 'pointer';
+  svg.addEventListener('click', (e) => {
+    const rect = svg.getBoundingClientRect();
+    const scaleX = W / rect.width;
+    const px = (e.clientX - rect.left) * scaleX;
+    const ratio = (px - padX) / (W - 2 * padX);
+    const raw = min + ratio * (max - min);
+    const snapped = Math.round(raw);
+    if (snapped >= min && snapped <= max) {
+      picked = snapped;
+      render();
+    }
+  });
+
+  $('#opp-toggle').addEventListener('change', e => { showOpp = e.target.checked; render(); });
+  $('#abs-toggle').addEventListener('change', e => { showAbs = e.target.checked; render(); });
+  $('#clear-pick').addEventListener('click', () => { picked = null; render(); $('#r-pick').textContent = '—'; $('#r-opp').textContent = '—'; $('#r-abs').textContent = '—'; $('#r-pick-hint').textContent = '点击数轴以选择'; });
+
+  render();
+})();
+
+/* ============ Section 3: 加法动画器 ============ */
+(function() {
+  const svg = $('#numline-add');
+  if (!svg) return;
+  const W = 760;
+  const padX = 40;
+  const axis1Y = 60, axis2Y = 200;
+  const aInput = $('#a-input'), bInput = $('#b-input');
+  const step1 = $('#step-1'), step2 = $('#step-2'), step3 = $('#step-3');
+  const step1Text = $('#step-1-text'), step2Text = $('#step-2-text'), step3Text = $('#step-3-text');
+  const incomeText = $('#income-expense-text');
+
+  let animTimer = null;
+
+  function xOf(n, min, max) {
+    return padX + ((n - min) / (max - min)) * (W - 2 * padX);
+  }
+
+  function renderAxis(axisY, min, max, opts) {
+    const g = svgEl('g', {});
+    g.appendChild(svgEl('line', { x1: padX-12, y1: axisY, x2: W-padX+12, y2: axisY, stroke: 'var(--fg)', 'stroke-width': 2 }));
+    g.appendChild(svgEl('polygon', { points: `${W-padX+12},${axisY} ${W-padX+2},${axisY-6} ${W-padX+2},${axisY+6}`, fill: 'var(--fg)' }));
+    for (let n = min; n <= max; n++) {
+      const x = xOf(n, min, max);
+      const isZero = n === 0;
+      g.appendChild(svgEl('line', { x1: x, y1: axisY - (isZero?14:7), x2: x, y2: axisY + (isZero?14:7), stroke: 'var(--fg)', 'stroke-width': isZero?2.5:1.2 }));
+      const t = svgEl('text', { x, y: axisY + 28, 'text-anchor': 'middle', 'font-size': 12, fill: isZero?'var(--pos)':'var(--fg-muted)', 'font-weight': isZero?700:400 });
+      t.style.fontFamily = 'var(--font-mono)';
+      t.textContent = n;
+      g.appendChild(t);
+      if (n > 0) g.appendChild(svgEl('rect', { x: xOf(n-1,min,max)+1, y: axisY-30, width: x-xOf(n-1,min,max)-2, height: 4, fill: 'var(--pos)', opacity: 0.5 }));
+      if (n < 0) g.appendChild(svgEl('rect', { x: x+1, y: axisY-30, width: xOf(n-1,min,max)-x-2, height: 4, fill: 'var(--neg)', opacity: 0.5 }));
+    }
+    if (opts.highlights) {
+      opts.highlights.forEach(n => {
+        g.appendChild(svgEl('circle', { cx: xOf(n,min,max), cy: axisY, r: 9, fill: 'var(--amber)' }));
+      });
+    }
+    if (opts.arrow) {
+      const { from, to, color, label } = opts.arrow;
+      const x1 = xOf(from, min, max), x2 = xOf(to, min, max);
+      const dir = x2 >= x1 ? 1 : -1;
+      const midY = axisY + 52;
+      const path = `M ${x1} ${axisY + 4} Q ${(x1+x2)/2} ${midY} ${x2} ${axisY + 4}`;
+      const p = svgEl('path', { d: path, fill: 'none', stroke: color, 'stroke-width': 3, 'stroke-linecap': 'round' });
+      try { p.style.transition = 'none'; } catch(e){}
+      g.appendChild(p);
+      // animate path drawing
+      const len = p.getTotalLength ? p.getTotalLength() : 1000;
+      p.style.strokeDasharray = len;
+      p.style.strokeDashoffset = len;
+      p.style.transition = 'stroke-dashoffset 1.2s ease-in-out';
+      // force reflow then animate
+      requestAnimationFrame(() => { p.style.strokeDashoffset = '0'; });
+
+      g.appendChild(svgEl('polygon', { points: `${x2},${axisY+4} ${x2-dir*8},${axisY+4-8} ${x2-dir*8},${axisY+4+8}`, fill: color }));
+      if (label) {
+        const t = svgEl('text', { x: (x1+x2)/2, y: midY+6, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 700, fill: color });
+        t.textContent = label;
+        g.appendChild(t);
+      }
+    }
+    if (opts.currentPoint) {
+      const x = xOf(opts.currentPoint, min, max);
+      g.appendChild(svgEl('circle', { cx: x, cy: axisY, r: 10, fill: opts.currentPoint >= 0 ? 'var(--pos)' : 'var(--neg)', stroke: 'white', 'stroke-width': 2 }));
+      const t = svgEl('text', { x, y: axisY+4, 'text-anchor': 'middle', 'font-size': 12, fill: 'white', 'font-weight': 700 });
+      t.textContent = opts.currentPoint;
+      g.appendChild(t);
+    }
+    return g;
+  }
+
+  function renderEmpty() {
+    const a = parseInt(aInput.value) || 0;
+    const b = parseInt(bInput.value) || 0;
+    const result = a + b;
+    const min = Math.min(-8, a, 0, a+b, result) - 1;
+    const max = Math.max(8, a, 0, a+b, result) + 1;
+    svg.setAttribute('viewBox', `0 0 ${W} 280`);
+    svg.innerHTML = '';
+    svg.appendChild(renderAxis(axis1Y, min, max, { highlights: [0, a], currentPoint: a }));
+    step1.className = 'step-card inactive';
+    step2.className = 'step-card inactive';
+    step3.className = 'step-card inactive';
+    step1Text.textContent = '点击"开始演示"启动动画';
+    step2Text.textContent = '等待第 1 步完成';
+    step3Text.textContent = '等待第 2 步完成';
+    incomeText.innerHTML = '设"收入"为正、"支出"为负。调整 a、b 后点击「开始演示」。';
+  }
+
+  function runAnimation() {
+    if (animTimer) return;
+    const a = parseInt(aInput.value) || 0;
+    const b = parseInt(bInput.value) || 0;
+    const result = a + b;
+    const min = Math.min(-8, a, 0, a+b, result) - 1;
+    const max = Math.max(8, a, 0, a+b, result) + 1;
+
+    svg.setAttribute('viewBox', `0 0 ${W} 280`);
+    svg.innerHTML = '';
+    // 第一条数轴：0 → a
+    svg.appendChild(renderAxis(axis1Y, min, max, {
+      highlights: [0, a],
+      currentPoint: a,
+      arrow: { from: 0, to: a, color: 'var(--pos)', label: (a>=0?'+':'') + a }
+    }));
+    // 步骤 1
+    step1.className = 'step-card active';
+    step1Text.textContent = `从原点 0 出发，向 ${a >= 0 ? '右' : '左'}移动 ${Math.abs(a)} 个单位，到达 ${a}。`;
+
+    // 第一段动画完成后
+    animTimer = setTimeout(() => {
+      // 第二条数轴：a → a+b
+      svg.appendChild(renderAxis(axis2Y, min, max, {
+        highlights: [0, a, result],
+        currentPoint: result,
+        arrow: { from: a, to: result, color: b >= 0 ? 'var(--pos)' : 'var(--neg)', label: (b>=0?'+':'') + b }
+      }));
+      step2.className = 'step-card active';
+      step2Text.textContent = `从 ${a} 出发，向 ${b >= 0 ? '右' : '左'}移动 ${Math.abs(b)} 个单位，到达 ${result}。`;
+      animTimer = setTimeout(() => {
+        step3.className = 'step-card highlight';
+        step3Text.textContent = `所以 ${a} + (${b}) = ${result}。`;
+        // 收支模型
+        incomeText.innerHTML = `设"收入"为正、"支出"为负。${a >= 0 ? `先收入 ${a} 元` : `先支出 ${Math.abs(a)} 元`}，然后${b >= 0 ? `再收入 ${b} 元` : `再支出 ${Math.abs(b)} 元`}，净结果为 <span class="font-mono font-bold">${result >= 0 ? '+' + result : result}</span> 元${result > 0 ? '（净收入）' : result < 0 ? '（净支出）' : '（收支平衡）'}。`;
+        animTimer = null;
+      }, 1400);
+    }, 1400);
+  }
+
+  $('#play-add').addEventListener('click', runAnimation);
+  $('#reset-add').addEventListener('click', () => {
+    if (animTimer) { clearTimeout(animTimer); animTimer = null; }
+    renderEmpty();
+  });
+  $('#a-dec').addEventListener('click', () => { aInput.value = (parseInt(aInput.value)||0) - 1; renderEmpty(); });
+  $('#a-inc').addEventListener('click', () => { aInput.value = (parseInt(aInput.value)||0) + 1; renderEmpty(); });
+  $('#b-dec').addEventListener('click', () => { bInput.value = (parseInt(bInput.value)||0) - 1; renderEmpty(); });
+  $('#b-inc').addEventListener('click', () => { bInput.value = (parseInt(bInput.value)||0) + 1; renderEmpty(); });
+  aInput.addEventListener('input', renderEmpty);
+  bInput.addEventListener('input', renderEmpty);
+
+  renderEmpty();
+})();
+
+/* ============ Section 3: 减法转加法 ============ */
+(function() {
+  const a = $('#sub-a'), b = $('#sub-b');
+  const a2 = $('#sub-a2'), nb = $('#sub-nb');
+  const left = $('#sub-left'), right = $('#sub-right');
+  const leftDesc = $('#sub-left-desc'), rightDesc = $('#sub-right-desc');
+  if (!a || !b) return;
+  function update() {
+    const av = parseInt(a.value) || 0;
+    const bv = parseInt(b.value) || 0;
+    const res = av - bv;
+    a2.textContent = av;
+    nb.textContent = -bv;
+    left.innerHTML = `${av} − ${bv} = <span class="text-pos">${res}</span>`;
+    right.innerHTML = `${av} + (${-bv}) = <span class="text-pos">${res}</span>`;
+    leftDesc.textContent = `从 ${av} 中"拿走"${Math.abs(bv)}：在数轴上从 ${av} 出发向${bv >= 0 ? '左' : '右'}移动 ${Math.abs(bv)} 个单位。`;
+    rightDesc.textContent = `把 ${-bv} 视为"向${bv >= 0 ? '左' : '右'} ${Math.abs(bv)} 个单位"的位移：与直接减法在数轴上的移动完全一致。`;
+  }
+  a.addEventListener('input', update);
+  b.addEventListener('input', update);
+  update();
+})();
+
+/* ============ Section 3: 负负得正 Tab 切换 ============ */
+(function() {
+  const tabs = $$('#nneg-tabs .tab');
+  tabs.forEach(t => {
+    t.addEventListener('click', () => {
+      tabs.forEach(x => x.classList.remove('active'));
+      $$('#nneg-tabs ~ .tab-panel').forEach(p => p.classList.remove('active'));
+      t.classList.add('active');
+      const panel = $('#tab-' + t.dataset.tab);
+      if (panel) panel.classList.add('active');
+      if (t.dataset.tab === 'rotation') playRotation();
+    });
+  });
+})();
+
+/* ============ Section 3: 数轴旋转动画 ============ */
+function playRotation() {
+  const svg = $('#rotation-svg');
+  if (!svg) return;
+  svg.innerHTML = '';
+  // 坐标轴
+  svg.appendChild(svgEl('line', { x1: 100, y1: 20, x2: 100, y2: 180, stroke: 'var(--fg)', 'stroke-width': 1.5 }));
+  svg.appendChild(svgEl('line', { x1: 20, y1: 100, x2: 180, y2: 100, stroke: 'var(--fg)', 'stroke-width': 1.5 }));
+  const tPlus = svgEl('text', { x: 184, y: 96, 'font-size': 10, fill: 'var(--pos)' }); tPlus.textContent = '+'; svg.appendChild(tPlus);
+  const tMinus = svgEl('text', { x: 12, y: 96, 'font-size': 10, fill: 'var(--neg)' }); tMinus.textContent = '−'; svg.appendChild(tMinus);
+  const tUp = svgEl('text', { x: 96, y: 16, 'font-size': 10, fill: 'var(--pos)' }); tUp.textContent = '+'; svg.appendChild(tUp);
+  const tDown = svgEl('text', { x: 96, y: 196, 'font-size': 10, fill: 'var(--neg)' }); tDown.textContent = '−'; svg.appendChild(tDown);
+
+  // 原点
+  svg.appendChild(svgEl('circle', { cx: 100, cy: 100, r: 3, fill: 'var(--fg)' }));
+
+  // 箭头组（可旋转）
+  const g = svgEl('g', { transform: 'rotate(0 100 100)' });
+  g.style.transition = 'transform 1s ease-in-out';
+  g.appendChild(svgEl('line', { x1: 100, y1: 100, x2: 70, y2: 130, stroke: 'var(--neg)', 'stroke-width': 4, 'stroke-linecap': 'round' }));
+  g.appendChild(svgEl('circle', { cx: 70, cy: 130, r: 5, fill: 'var(--neg)' }));
+  svg.appendChild(g);
+
+  // 说明文字
+  const label = svgEl('text', { x: 100, y: 212, 'text-anchor': 'middle', 'font-size': 11, fill: 'var(--fg-muted)' });
+  label.textContent = '起点：负方向';
+  svg.appendChild(label);
+
+  let step = 0;
+  const steps = [
+    { angle: 0, color: 'var(--neg)', text: '起点：负方向' },
+    { angle: 180, color: 'var(--pos)', text: '×(−1) 第1次：旋转 180°' },
+    { angle: 360, color: 'var(--pos)', text: '×(−1) 第2次：旋转 180° → +1' },
+    { angle: 360, color: 'var(--pos)', text: '完成：(−1)×(−1) = +1' },
+  ];
+
+  function next() {
+    if (step >= steps.length) return;
+    const s = steps[step];
+    g.setAttribute('transform', `rotate(${s.angle} 100 100)`);
+    g.querySelectorAll('line').forEach(l => l.setAttribute('stroke', s.color));
+    g.querySelectorAll('circle').forEach(c => c.setAttribute('fill', s.color));
+    label.textContent = s.text;
+    step++;
+    if (step < steps.length) setTimeout(next, 1300);
+  }
+  setTimeout(next, 200);
+}
+
+(function() {
+  const btn = $('#replay-rotation');
+  if (btn) btn.addEventListener('click', playRotation);
+  // 自动播放（即使 tab 未切换到也预备）
+  setTimeout(() => { if ($('#tab-rotation').classList.contains('active')) playRotation(); }, 100);
+})();
+
+/* ============ Section 4: 多模型表征联动器 ============ */
+(function() {
+  const slider = $('#rep-slider');
+  const valDisplay = $('#rep-value');
+  const syncNum = $('#sync-num');
+  const tabs = $$('#rep-tabs .tab');
+  if (!slider) return;
+
+  function fmt(n) { return n > 0 ? '+' + n : (n === 0 ? '0' : '−' + Math.abs(n)); }
+
+  function renderTemp(v) {
+    const c = $('#temp-content');
+    const meaning = v > 0 ? `零上 ${v} 度` : v < 0 ? `零下 ${Math.abs(v)} 度` : '冰点（0℃）';
+    const state = v <= 0 ? '水开始结冰' : '液态水';
+    const feel = v <= -5 ? '严寒，需厚冬装' : v < 5 ? '寒冷' : v < 15 ? '凉爽' : v < 25 ? '舒适' : '炎热';
+    const pct = ((v + 10) / 20) * 100;
+    const barColor = v >= 0 ? 'var(--pos)' : 'var(--neg)';
+    c.innerHTML = `
+      <div><span style="color:var(--fg-muted);font-weight:600;">数值：</span>${fmt(v)} ℃</div>
+      <div><span style="color:var(--fg-muted);font-weight:600;">含义：</span>${meaning}</div>
+      <div><span style="color:var(--fg-muted);font-weight:600;">状态：</span>${state}</div>
+      <div><span style="color:var(--fg-muted);font-weight:600;">感受：</span>${feel}</div>
+      <div style="display:flex;justify-content:center;padding-top:8px;">
+        <div style="display:flex;flex-direction:column;align-items:center;height:160px;">
+          <div style="position:relative;width:24px;height:140px;background:var(--accent);border-radius:9999px;overflow:hidden;">
+            <div style="position:absolute;bottom:0;width:100%;height:${pct}%;background:${barColor};transition:height 0.6s ease-out;border-radius:9999px;"></div>
+            <div style="position:absolute;left:0;right:0;top:50%;border-top:1px dashed var(--fg-muted);"></div>
+          </div>
+          <div style="font-size:12px;color:var(--fg-muted);margin-top:4px;">0</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderAltitude(v) {
+    const c = $('#altitude-content');
+    const meaning = v > 0 ? `海拔 ${v} 米（高于海平面）` : v < 0 ? `海拔 ${v} 米（低于海平面）` : '海平面（基准）';
+    const ref = v > 8 ? '接近高山' : v > 0 ? '丘陵 / 高楼' : v < -8 ? '深海' : v < 0 ? '盆地 / 浅水' : '海岸线';
+    const yOf = (vv) => 90 - vv * 4;
+    c.innerHTML = `
+      <div><span style="color:var(--fg-muted);font-weight:600;">数值：</span>${fmt(v)} m</div>
+      <div><span style="color:var(--fg-muted);font-weight:600;">含义：</span>${meaning}</div>
+      <div><span style="color:var(--fg-muted);font-weight:600;">典型参照：</span>${ref}</div>
+      <svg viewBox="0 0 220 180" style="width:100%;max-width:448px;display:block;margin-top:8px;">
+        <line x1="20" y1="90" x2="200" y2="90" stroke="var(--jade)" stroke-width="2" stroke-dasharray="5 3"/>
+        <text x="200" y="86" font-size="10" fill="var(--jade)" text-anchor="end">海平面 0</text>
+        <path d="M 20 90 Q 60 70 90 80 L 110 78 Q 140 65 200 90 Z" fill="var(--amber)" fill-opacity="0.25" stroke="var(--amber)" stroke-width="1.5"/>
+        <path d="M 20 90 Q 50 110 90 105 L 120 115 Q 160 130 200 90 Z" fill="var(--jade)" fill-opacity="0.25" stroke="var(--jade)" stroke-width="1.5"/>
+        <line x1="110" y1="90" x2="110" y2="${yOf(v)}" stroke="${v >= 0 ? 'var(--amber)' : 'var(--jade)'}" stroke-width="2.5"/>
+        <circle cx="110" cy="${yOf(v)}" r="5" fill="${v >= 0 ? 'var(--amber)' : 'var(--jade)'}"/>
+        <text x="120" y="${yOf(v) + 4}" font-size="11" font-weight="bold" fill="${v >= 0 ? 'var(--amber)' : 'var(--jade)'}">${fmt(v)}</text>
+      </svg>
+    `;
+  }
+
+  function renderMoney(v) {
+    const c = $('#money-content');
+    const meaning = v > 0 ? `收入 ${v} 元` : v < 0 ? `支出 ${Math.abs(v)} 元` : '无收支';
+    const affect = v > 0 ? '余额增加' : v < 0 ? '余额减少' : '余额不变';
+    const analogy = v > 5 ? '大额收入（如工资）' : v > 0 ? '小额收入（如零钱）' : v < -5 ? '大额支出（如房租）' : v < 0 ? '小额支出（如咖啡）' : '持平';
+    const posH = v > 0 ? v * 8 : 4;
+    const negH = v < 0 ? Math.abs(v) * 8 : 4;
+    c.innerHTML = `
+      <div><span style="color:var(--fg-muted);font-weight:600;">数值：</span>${fmt(v)} 元</div>
+      <div><span style="color:var(--fg-muted);font-weight:600;">含义：</span>${meaning}</div>
+      <div><span style="color:var(--fg-muted);font-weight:600;">账户影响：</span>${affect}</div>
+      <div><span style="color:var(--fg-muted);font-weight:600;">日常类比：</span>${analogy}</div>
+      <div style="display:flex;justify-content:center;padding-top:8px;">
+        <div style="display:flex;align-items:flex-end;gap:16px;height:160px;">
+          <div style="display:flex;flex-direction:column;align-items:center;">
+            <div style="width:48px;height:${posH}px;background:var(--pos);border-radius:4px 4px 0 0;transition:height 0.6s;"></div>
+            <div style="font-size:12px;margin-top:4px;">收入</div>
+            <div class="font-mono" style="font-size:12px;">+${Math.max(0, v)}</div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;">
+            <div class="font-mono" style="font-size:12px;color:var(--fg-muted);">vs</div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:center;">
+            <div style="width:48px;height:${negH}px;background:var(--neg);border-radius:4px 4px 0 0;transition:height 0.6s;"></div>
+            <div style="font-size:12px;margin-top:4px;">支出</div>
+            <div class="font-mono" style="font-size:12px;">${Math.min(0, v)}</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderDirection(v) {
+    const c = $('#direction-content');
+    const meaning = v > 0 ? `向东走 ${v} 步` : v < 0 ? `向西走 ${Math.abs(v)} 步` : '原地不动';
+    const move = v > 0 ? `东 ${v}` : v < 0 ? `西 ${Math.abs(v)}` : '0';
+    const cx = 110, cy = 60, scale = 8;
+    const endX = cx + v * scale;
+    const color = v >= 0 ? 'var(--pos)' : 'var(--neg)';
+    const dir = v >= 0 ? 1 : -1;
+    c.innerHTML = `
+      <div><span style="color:var(--fg-muted);font-weight:600;">数值：</span>${fmt(v)} 步</div>
+      <div><span style="color:var(--fg-muted);font-weight:600;">含义：</span>${meaning}</div>
+      <div><span style="color:var(--fg-muted);font-weight:600;">位移：</span>${move}</div>
+      <svg viewBox="0 0 220 120" style="width:100%;max-width:448px;display:block;margin-top:8px;">
+        <line x1="20" y1="${cy}" x2="200" y2="${cy}" stroke="var(--fg)" stroke-width="1.5"/>
+        <text x="20" y="${cy - 8}" font-size="11" fill="var(--neg)" text-anchor="start">西 ←</text>
+        <text x="200" y="${cy - 8}" font-size="11" fill="var(--pos)" text-anchor="end">→ 东</text>
+        <circle cx="${cx}" cy="${cy}" r="5" fill="var(--fg)"/>
+        <text x="${cx}" y="${cy + 22}" font-size="10" text-anchor="middle" fill="var(--fg-muted)">起点 0</text>
+        <line x1="${cx}" y1="${cy}" x2="${endX}" y2="${cy}" stroke="${color}" stroke-width="3" stroke-linecap="round"/>
+        <polygon points="${endX},${cy} ${endX - dir*8},${cy-5} ${endX - dir*8},${cy+5}" fill="${color}"/>
+        <text x="${endX}" y="${cy - 12}" font-size="11" font-weight="bold" fill="${color}" text-anchor="middle">${fmt(v)}</text>
+      </svg>
+    `;
+  }
+
+  function renderMini(v) {
+    const grid = $('#model-mini-grid');
+    const models = [
+      { name: '温度', color: 'var(--pos)', bg: 'var(--pos-soft)', text: v > 0 ? `零上${v}℃` : v < 0 ? `零下${Math.abs(v)}℃` : '冰点' },
+      { name: '海拔', color: 'var(--jade)', bg: 'var(--jade-soft)', text: v > 0 ? `海拔+${v}m` : v < 0 ? `海拔${v}m` : '海平面' },
+      { name: '收支', color: 'var(--amber)', bg: 'var(--amber-soft)', text: v > 0 ? `收入${v}元` : v < 0 ? `支出${Math.abs(v)}元` : '持平' },
+      { name: '方向', color: 'var(--neg)', bg: 'var(--neg-soft)', text: v > 0 ? `东${v}步` : v < 0 ? `西${Math.abs(v)}步` : '原地' },
+    ];
+    grid.innerHTML = models.map(m => `
+      <div class="model-mini" style="border-color:${m.color}30;background:${m.bg};">
+        <div class="name">${m.name}</div>
+        <div class="val" style="color:${m.color};">${m.text}</div>
+      </div>
+    `).join('');
+  }
+
+  function updateAll() {
+    const v = parseInt(slider.value);
+    valDisplay.textContent = fmt(v);
+    valDisplay.style.background = v >= 0 ? 'var(--pos-soft)' : 'var(--neg-soft)';
+    valDisplay.style.color = v >= 0 ? 'var(--pos)' : 'var(--neg)';
+    if (syncNum) syncNum.textContent = fmt(v);
+    renderTemp(v);
+    renderAltitude(v);
+    renderMoney(v);
+    renderDirection(v);
+    renderMini(v);
+  }
+
+  tabs.forEach(t => {
+    t.addEventListener('click', () => {
+      tabs.forEach(x => x.classList.remove('active'));
+      $$('#rep-tabs ~ .tab-panel').forEach(p => p.classList.remove('active'));
+      t.classList.add('active');
+      $('#tab-' + t.dataset.tab).classList.add('active');
+    });
+  });
+
+  slider.addEventListener('input', updateAll);
+  updateAll();
+})();
+</script>
+</body>
+</html>
+

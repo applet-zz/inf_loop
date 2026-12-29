@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>三环魔方 · 平面关系实验室</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{
+  --bg1:#f8f9ff;--bg2:#e9efff;--bg3:#eef4ff;
+  --card:#ffffff;--ink:#252a45;--ink2:#666d8c;--ink3:#9aa2bd;
+  --line:#e7eaf7;--violet:#7c5cf6;--blue:#4a7cf7;--amber:#ef9426;
+  --shadow:0 10px 34px rgba(72,84,158,.10);
+}
+html,body{margin:0;height:100%}
+body{
+  font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
+  color:var(--ink);background:linear-gradient(135deg,var(--bg1) 0%,var(--bg2) 48%,var(--bg3) 100%);
+  background-attachment:fixed;-webkit-font-smoothing:antialiased;
+}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(760px 460px at 8% 0%,rgba(124,92,246,.10),transparent 70%),
+             radial-gradient(700px 500px at 96% 100%,rgba(74,124,247,.11),transparent 70%);}
+.app{position:relative;z-index:1;width:100%;height:100vh;margin:0 auto;padding:10px 14px;
+     display:flex;flex-direction:column;overflow:hidden}
+/* 16:9 放映画幅：任意屏幕上都锁成 16:9，中间舞台吃满剩余高度 */
+body.frame169{display:flex;align-items:center;justify-content:center;overflow:hidden}
+body.frame169 .app{height:min(100vh,56.25vw);width:min(100vw,177.78vh);max-width:none;
+  border-radius:18px;outline:1px solid rgba(255,255,255,.85);
+  box-shadow:0 24px 70px rgba(45,52,100,.18)}
+
+/* ---------- 顶栏 ---------- */
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:7px;flex:none}
+.brand{display:flex;align-items:center;gap:11px}
+.logo{width:42px;height:42px;flex:none;border-radius:14px;display:grid;place-items:center;
+  background:linear-gradient(135deg,#8b6cf8,#4a7cf7);color:#fff;font-size:21px;font-weight:800;
+  box-shadow:0 8px 18px rgba(108,90,236,.30)}
+h1{font-size:19px;margin:0 0 2px;letter-spacing:.5px;font-weight:800}
+h1 span{font-weight:600;color:var(--ink2);font-size:13px}
+.brand p{margin:0;color:var(--ink2);font-size:11.5px}
+.stats{display:flex;gap:8px}
+.stat{min-width:72px;text-align:center;padding:5px 11px;border-radius:13px;background:rgba(255,255,255,.8);
+  border:1px solid rgba(255,255,255,.9);box-shadow:0 4px 12px rgba(72,84,158,.07)}
+.stat b{display:block;font-size:16px;line-height:1.15;font-variant-numeric:tabular-nums;
+  background:linear-gradient(135deg,#7c5cf6,#4a7cf7);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat span{font-size:11px;color:var(--ink3);letter-spacing:1px}
+
+/* ---------- 同步条 ---------- */
+.syncbar{display:flex;align-items:center;gap:10px;padding:5px 12px;margin-bottom:7px;border-radius:12px;
+  background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.9);box-shadow:0 3px 10px rgba(72,84,158,.05);
+  font-size:12px;color:var(--ink2);overflow:hidden;flex:none}
+.sync-dot{width:9px;height:9px;border-radius:50%;background:#3ecb9a;box-shadow:0 0 0 4px rgba(62,203,154,.16);flex:none}
+.sync-txt b{color:var(--ink);font-weight:700}
+.sync-flow{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--ink3);font-size:12px;white-space:nowrap}
+.sync-flow i{font-style:normal;padding:3px 9px;border-radius:8px;background:#f1f3fc;color:var(--ink2)}
+.sync-flow em{font-style:normal;color:var(--violet);font-weight:800}
+.syncbar.flash{animation:flash .55s ease}
+@keyframes flash{0%{background:rgba(124,92,246,.18)}100%{background:rgba(255,255,255,.72)}}
+
+/* ---------- 主舞台 ---------- */
+.stage{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch;flex:1;min-height:0}
+.panel{background:var(--card);border:1px solid rgba(255,255,255,.95);border-radius:20px;
+  box-shadow:var(--shadow);padding:10px 12px 9px;display:flex;flex-direction:column;min-width:0;min-height:0}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;flex:none}
+.panel-head>div:first-child{display:flex;align-items:center;gap:9px}
+.panel-head h2{font-size:16px;margin:0;font-weight:800}
+.tag{font-size:11px;font-weight:800;letter-spacing:.6px;color:#fff;padding:4px 8px;border-radius:8px}
+.tag-a{background:linear-gradient(135deg,#8b6cf8,#6d5cf0)}
+.tag-b{background:linear-gradient(135deg,#4a7cf7,#38a9e8)}
+.hint{font-size:11.5px;color:var(--ink3);background:#f5f6fd;padding:5px 10px;border-radius:9px}
+
+.canvas-wrap,.svg-wrap{position:relative;width:100%;flex:1;min-height:0;height:auto;border-radius:16px;overflow:hidden;
+  background:radial-gradient(circle at 50% 38%,#c9ced8 0%,#b6bcc8 58%,#a4abb9 100%);
+  border:1px solid #a4abb9}
+#cubeCanvas,#ringSvg{display:block;width:100%;height:100%;touch-action:none}
+#cubeCanvas{cursor:grab}
+#cubeCanvas.grabbing{cursor:grabbing}
+.view-badge{position:absolute;left:12px;bottom:12px;font-size:11px;color:var(--ink3);
+  background:rgba(255,255,255,.86);padding:5px 10px;border-radius:9px;pointer-events:none}
+.corner-tip{position:absolute;right:12px;bottom:12px;font-size:11px;color:#3d4560;pointer-events:none}
+
+/* 层按钮 */
+.layer-bar{margin-top:6px;display:grid;grid-template-columns:repeat(9,1fr);gap:5px;flex:none}
+.layer-btn{border:1.5px solid var(--line);background:#fbfcff;border-radius:10px;padding:5px 2px;
+  cursor:pointer;text-align:center;transition:.2s cubic-bezier(.2,.8,.2,1);font-family:inherit}
+.layer-btn:hover{transform:translateY(-3px) scale(1.03);border-color:#c9c4fb;
+  box-shadow:0 9px 18px rgba(90,90,190,.15);background:#fff}
+.layer-btn.active{border-color:var(--violet);background:#f4f1ff;box-shadow:0 0 0 3px rgba(124,92,246,.10)}
+.layer-btn .l1{display:block;font-size:12.5px;font-weight:800;color:var(--ink);line-height:1.2}
+.layer-btn .l2{display:block;font-size:9.5px;color:var(--ink3);margin-top:1px}
+.layer-btn .arw{color:var(--violet);font-weight:800}
+
+/* 图例 */
+.ring-legend{margin-top:6px;display:flex;flex-wrap:wrap;gap:3px 10px;font-size:10.5px;color:var(--ink2);align-items:center;min-height:38px;flex:none}
+.lg{display:inline-flex;align-items:center;gap:5px}
+.lg i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.lg-line{width:20px;height:0;border-top:2px dashed #cfd5ea}
+
+/* ---------- 工具栏 ---------- */
+.toolbar{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:7px;flex:none}
+.fab{border:1px solid rgba(226,230,246,.9);background:#fff;color:var(--ink);font-family:inherit;
+  font-size:12.5px;font-weight:700;padding:8px 13px;border-radius:13px;cursor:pointer;
+  box-shadow:0 6px 16px rgba(72,84,158,.12);transition:.23s cubic-bezier(.2,.8,.2,1);white-space:nowrap}
+.fab:hover{transform:translateY(-4px) scale(1.055);box-shadow:0 15px 28px rgba(72,84,158,.24)}
+.fab:active{transform:translateY(-1px) scale(1.01)}
+.fab:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:0 4px 10px rgba(72,84,158,.08)}
+.fab .ic{font-size:15px;margin-right:5px;font-weight:800}
+.fab.primary{background:linear-gradient(135deg,#8b6cf8,#4a7cf7);color:#fff;border-color:transparent;
+  box-shadow:0 9px 22px rgba(101,90,236,.32)}
+.fab.primary:hover{box-shadow:0 16px 30px rgba(101,90,236,.42)}
+.fab.on{background:linear-gradient(135deg,#f6a83c,#ef7a26);color:#fff;border-color:transparent}
+.fab.framefill{background:linear-gradient(135deg,#eceefb,#dfe3f6);color:#5b3fd0;border-color:#cbc6f2}
+.fab.ghost{background:rgba(255,255,255,.66)}
+
+/* ---------- 说明 ---------- */
+/* 说明改成浮层：展开时不挤压 16:9 舞台 */
+.explain{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:min(940px,92vw);max-height:86vh;overflow:auto;z-index:55;
+  border-radius:22px;background:#fff;border:1px solid #fff;
+  box-shadow:0 26px 70px rgba(30,34,62,.30);padding:22px 26px}
+.exp-close{position:absolute;right:16px;top:14px;width:30px;height:30px;border:0;border-radius:10px;
+  background:#f1f3fc;color:var(--ink2);font-size:19px;line-height:1;cursor:pointer;transition:.2s}
+.exp-close:hover{background:#e4e7fa;transform:scale(1.08)}
+.explain h3{margin:0 0 12px;font-size:16px}
+.exp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.exp-card{border-radius:15px;background:#f7f8fe;border:1px solid #edf0fb;padding:13px 15px}
+.exp-card b{display:block;font-size:13px;margin-bottom:6px;color:var(--violet)}
+.exp-card p{margin:0;font-size:12.2px;line-height:1.75;color:var(--ink2)}
+.exp-card code{background:#eceafc;color:#5b46c9;padding:1px 5px;border-radius:5px;font-size:11.5px}
+.exp-note{margin-top:12px;font-size:12px;color:var(--ink3);line-height:1.7}
+
+/* ---------- 提示 / 胜利 ---------- */
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);opacity:0;pointer-events:none;
+  background:rgba(36,40,68,.94);color:#fff;padding:11px 20px;border-radius:14px;font-size:13px;
+  box-shadow:0 12px 30px rgba(20,24,50,.28);transition:.28s;z-index:60;max-width:88vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.win{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:rgba(30,34,62,.42);
+  backdrop-filter:blur(5px);padding:20px}
+.win-card{background:#fff;border-radius:26px;padding:32px 38px;text-align:center;max-width:380px;width:100%;
+  box-shadow:0 26px 60px rgba(30,34,62,.28);position:relative;overflow:hidden}
+.win-card .star{font-size:40px;color:var(--violet);line-height:1}
+.win-card h3{margin:12px 0 6px;font-size:23px}
+.win-card p{margin:0 0 20px;color:var(--ink2);font-size:13px;line-height:1.7}
+.confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.confetti i{position:absolute;top:-18px;width:8px;height:13px;border-radius:2px;opacity:.9;
+  animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(420px) rotate(620deg);opacity:0}}
+
+/* ---------- SVG ---------- */
+#ringSvg .track-line{fill:none;transition:stroke-width .2s,stroke .2s}
+#ringSvg .track-hit{fill:none;stroke:transparent;stroke-width:18;pointer-events:stroke;cursor:grab}
+#ringSvg .track-hit.grabbing{cursor:grabbing}
+#ringSvg .dot{stroke:#fff;stroke-width:1.5;transition:fill .32s ease,r .2s ease,stroke .2s ease,stroke-width .2s ease}
+#ringSvg .dot.minor{display:none}
+#ringSvg .dot.hl{stroke:#ffcf4d;stroke-width:2.8;opacity:1}
+#ringSvg .dot.minor.hl{display:inline}
+#ringSvg .track-dots{transform-origin:0 0}
+#ringSvg .hub-txt{font-size:15px;font-weight:800;text-anchor:middle;dominant-baseline:middle;opacity:.78}
+#ringSvg.no-anim .dot,#ringSvg.no-anim .track-dots,#ringSvg.no-anim .track-line{transition:none!important}
+
+@media (max-aspect-ratio:1/1), (max-width:680px){
+  /* 竖屏 / 手机回到流式布局，取消 16:9 画幅锁定；横屏一律走放映舞台 */
+  html,body{height:auto}
+  body.frame169{display:block;overflow:visible}
+  body.frame169 .app{width:100%;height:auto;border-radius:0;box-shadow:none;outline:none}
+  .app{height:auto;min-height:100vh;display:block;overflow:visible;padding:16px 14px 34px}
+  .stage{display:grid;grid-template-columns:1fr;gap:14px;flex:none}
+  .panel{min-height:auto}
+  .canvas-wrap,.svg-wrap{flex:none;height:370px}
+  .layer-bar{grid-template-columns:repeat(3,1fr)}
+  h1{font-size:20px}
+  .brand p{font-size:12px}
+  .stats{gap:6px}
+  .stat{min-width:70px;padding:7px 10px}
+  .stat b{font-size:16px}
+  .sync-flow{display:none}
+}
+@media(max-width:430px){
+  .app{padding:12px 10px 28px}
+  .canvas-wrap,.svg-wrap{height:300px}
+  .layer-bar{gap:5px}
+  .layer-btn{padding:7px 3px}
+  .layer-btn .l1{font-size:12px}
+  .layer-btn .l2{font-size:9px}
+  .fab{font-size:12px;padding:10px 12px}
+  .hint{display:none}
+}
+</style>
+</head>
+<body class="frame169">
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">◈</div>
+      <div>
+        <h1>三环魔方 <span>· 平面关系实验室</span></h1>
+        <p>把立体魔方的一次旋转，摊平成三个相交圆环交点上的彩点流动</p>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="statMoves">0</b><span>步数</span></div>
+      <div class="stat"><b id="statTime">00:00</b><span>用时</span></div>
+      <div class="stat"><b id="statBest">—</b><span>最少步</span></div>
+    </div>
+  </header>
+
+  <div class="syncbar" id="syncbar">
+    <span class="sync-dot"></span>
+    <span class="sync-txt" id="syncTxt">双视图已同步 · <b>等待操作</b></span>
+    <span class="sync-flow"><i>立体魔方</i><em>⇄</em><i>三环平面图</i></span>
+  </div>
+
+  <main class="stage">
+    <section class="panel">
+      <div class="panel-head">
+        <div><span class="tag tag-a">01</span><h2>立体魔方</h2></div>
+        <div class="hint">拖拽空白转视角 · 拖动色块转层 · 滚轮缩放</div>
+      </div>
+      <div class="canvas-wrap" id="cubeWrap">
+        <canvas id="cubeCanvas"></canvas>
+        <div class="view-badge" id="viewBadge">等轴测视角</div>
+        <div class="corner-tip">54 个色块</div>
+      </div>
+      <div class="layer-bar" id="layerBar"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div><span class="tag tag-b">02</span><h2>三环平面图</h2></div>
+        <div class="hint">点击任意一层圈转动 · 彩点滑向下一个交叉区</div>
+      </div>
+      <div class="svg-wrap" id="ringWrap">
+        <svg id="ringSvg" viewBox="-6 -6 632 594" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+      <div class="ring-legend">
+        <span class="lg"><i style="background:#8b6cf8"></i>X 轴环 · 左右层</span>
+        <span class="lg"><i style="background:#4a7cf7"></i>Y 轴环 · 上下层</span>
+        <span class="lg"><i style="background:#ef9426"></i>Z 轴环 · 前后层</span>
+        <span class="lg-line"></span>
+        <span>每个圆 3 层圈 = 三层 · 彩点只落在 6 个交叉区</span>
+      </div>
+    </section>
+  </main>
+
+  <div class="toolbar">
+    <button class="fab primary" id="btnScramble"><span class="ic">⟳</span>打乱魔方</button>
+    <button class="fab" id="btnUndo"><span class="ic">↶</span>撤销一步</button>
+    <button class="fab" id="btnReplay"><span class="ic">⇤</span>逐步回放</button>
+    <button class="fab" id="btnReset"><span class="ic">◎</span>一键还原</button>
+    <button class="fab" id="btnDir"><span class="ic">⇄</span><span id="dirTxt">正向 ↻</span></button>
+    <button class="fab" id="btnView"><span class="ic">⊹</span>复位视角</button>
+    <button class="fab" id="btnAuto"><span class="ic">∞</span><span id="autoTxt">自动旋转</span></button>
+    <button class="fab ghost" id="btnHelp"><span class="ic">?</span>原理说明</button>
+    <button class="fab ghost" id="btnFrame"><span class="ic">⛶</span><span id="frameTxt">铺满屏幕</span></button>
+  </div>
+
+</div>
+
+  <section class="explain" id="explain" hidden>
+    <button class="exp-close" id="expClose" aria-label="关闭说明">×</button>
+    <h3>为什么三个圆环能表示魔方？</h3>
+    <div class="exp-grid">
+      <div class="exp-card"><b>① 三个环 = 三条旋转轴</b>
+        <p>魔方所有转动都绕 <code>X / Y / Z</code> 三个轴。紫环管左右层，蓝环管上下层，橙环管前后层。环与环相套，是因为一个小方块同时受两个轴的转动影响。</p></div>
+      <div class="exp-card"><b>② 每个圆 3 层圈 = 三层</b>
+        <p>每个环只有由内到外的三层同心圈，对应 <code>−1 / 0 / +1</code> 三层（负侧层、中间层、正侧层）。点击某层圈，就转动立体魔方对应的那一层。</p></div>
+      <div class="exp-card"><b>③ 彩点 = 圆与圆的真实交点</b>
+        <p>3 组 × 3 条 = <code>9 个圆</code>，用标准两圆求交公式 <code>x=(r₁²−r₂²+d²)/2d</code> 算出全部 <code>54 个真实交点</code>，自然聚成 6 个交叉区、每区 3×3 共 9 点。每个点都精确落在两条圆弧的相交处，不是近似摆位；圆周其余部分是空细线。</p></div>
+      <div class="exp-card"><b>④ 54 个彩点 = 6 面 × 9</b>
+        <p>画面只显示 6 簇、每簇 9 个彩点，和参考图一致。内部仍按 <code>108 个槽位</code> 运算：一个色块同时属于两个环，另一环上的对应点平时隐藏，悬停或高亮时才出现。角块分属 3 环、棱块分属 2 环。</p></div>
+      <div class="exp-card"><b>⑤ 两侧为什么能同步</b>
+        <p>左右视图共用同一份魔方状态。转动时，左侧把该层色块绕轴插值旋转 90°；右侧把对应轨道的 12 个点沿圆环<strong>滑向下一个交叉区</strong>（槽位 +3），其余环上的点重新落位、颜色平滑过渡。</p></div>
+      <div class="exp-card"><b>⑥ 怎么玩</b>
+        <p>先「打乱魔方」，再用右侧圆环、左侧色块拖拽或下方 9 个层按钮把它复原。Shift + 点击层按钮 = 反向；「⇄ 反向」开关可全局切换方向；「∞ 自动旋转」每秒随机转一层，再点即停；「⛶」可在 16:9 放映画幅与铺满屏幕之间切换。</p></div>
+    </div>
+    <p class="exp-note">小提示：鼠标停在轨道上，左侧魔方对应层会金色高亮；鼠标停在左侧色块上，右侧对应的两个彩点会放大描金边 —— 这是看清「同一个色块在两个环上」的最快方式。</p>
+  </section>
+
+<div class="toast" id="toast"></div>
+<div class="win" id="win" hidden>
+  <div class="win-card">
+    <div class="confetti" id="confetti"></div>
+    <div class="star">✦</div>
+    <h3>六面复原！</h3>
+    <p id="winTxt">你已经用平面关系图把魔方还原了。</p>
+    <button class="fab primary" id="btnAgain">再来一局</button>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ================= 常量与工具 ================= */
+const SVGNS='http://www.w3.org/2000/svg';
+const COLORS={R:'#e4483f',L:'#f2912b',U:'#f2f4fa',D:'#f3cd3c',F:'#35a86a',B:'#3272d0'};
+const RING_COLORS=['#8b6cf8','#4a7cf7','#ef9426'];
+const RING_LIGHT=['#d9d0fd','#cfdefc','#fbe0bd'];
+const AX_NAME=['X','Y','Z'];
+const AX_DESC=['X 轴 · 左右','Y 轴 · 上下','Z 轴 · 前后'];
+const TRACK_NAME=['− 侧层','中间层','+ 侧层'];
+const CENTERS=[[310,200],[200,385],[420,385]];
+// 三层圈：每组 3 个同心圆，圈距 20；交点一律由标准两圆求交精确计算，不用近似方向
+const R=172, TRACK_GAP=20, TRACK_BASE=[R-TRACK_GAP,R,R+TRACK_GAP];
+// 三个圆等半径：每个圆只有 3 条同心圈，最外圈就是大圆轮廓
+function trackR(a,t){return TRACK_BASE[t];}
+/* ---- 交叉点：标准两圆求交，取 9 个圆两两相交的真实几何交点 ---- */
+// 参考实现：x=(r1²−r2²+d²)/2d，h=√(r1²−x²)，返回两个交点
+function twoCircleIntersections(c1,r1,c2,r2){
+  const dx=c2[0]-c1[0],dy=c2[1]-c1[1],d=Math.hypot(dx,dy);
+  if(d>r1+r2||d<Math.abs(r1-r2)||d===0)return[];
+  const x=(r1*r1-r2*r2+d*d)/(2*d),h=Math.sqrt(Math.max(0,r1*r1-x*x));
+  const xm=c1[0]+x*dx/d,ym=c1[1]+x*dy/d,rx=-dy*h/d,ry=dx*h/d;
+  return [[xm+rx,ym+ry],[xm-rx,ym-ry]];
+}
+const normDeg=v=>((v%360)+360)%360;
+const angleFrom=(a,p)=>normDeg(Math.atan2(p[1]-CENTERS[a][1],p[0]-CENTERS[a][0])*180/Math.PI);
+function circularMean(v){
+  let sx=0,sy=0;
+  for(const x of v){sx+=Math.cos(x*Math.PI/180);sy+=Math.sin(x*Math.PI/180);}
+  return normDeg(Math.atan2(sy,sx)*180/Math.PI);
+}
+// 圆(a,t) 与另外两个环各自的 3 条圆共产生 12 个真实交点 = 该轨道的 12 个槽位。
+// 按「对方环 + 交点侧」显式分成 4 组（避免按角度硬切会把不同环的交点混进一组），组内 3 点按对方半径排列。
+const SLOT_ANG=[[],[],[]],SLOT_OWNER=[[],[],[]];
+for(let a=0;a<3;a++)for(let t=0;t<3;t++){
+  const groups=[];
+  for(let b=0;b<3;b++){
+    if(b===a)continue;
+    for(const side of [0,1]){
+      const pts=[];
+      for(let s=0;s<3;s++){
+        const P=twoCircleIntersections(CENTERS[a],trackR(a,t),CENTERS[b],trackR(b,s));
+        if(P.length)pts.push({s,ang:angleFrom(a,P[side])});
+      }
+      if(pts.length)groups.push({b,pts,mean:circularMean(pts.map(q=>q.ang))});
+    }
+  }
+  groups.sort((u,v)=>u.mean-v.mean);       // 4 组按绕环角度顺序
+  SLOT_ANG[a][t]=[];SLOT_OWNER[a][t]=[];
+  for(const G of groups){
+    SLOT_OWNER[a][t].push(Math.min(a,G.b)+'-'+Math.max(a,G.b));
+    for(const q of G.pts.slice().sort((u,v)=>u.s-v.s))SLOT_ANG[a][t].push(q.ang);
+  }
+}
+// 同一个物理交点落在两个环上，只让其中一个显示主彩点，另一个降为淡小点（相当于参考实现的「交点去重」）
+// 六面各占一簇且 Y 环保留主点：0-1→红/橙褐(环1)，0-2→白/黄(环2)，1-2→绿/蓝(环1)
+// 这样六个交点颜色为 红/橙/白/黄/绿/蓝，不会像旧配置那样蓝绿重复、红橙被压成隐藏淡点。
+const MAIN_RING={'0-1':1,'0-2':2,'1-2':1};
+const MINOR_R=2.4;
+function isMain(a,t,j){return MAIN_RING[SLOT_OWNER[a][t][Math.floor(j/3)]]===a;}
+function dotSize(a,t,j){return isMain(a,t,j)?DOT_R:MINOR_R;}
+function baseAngle(a,t,j){return SLOT_ANG[a][t][j]*Math.PI/180;}
+// 槽位 j 走 steps 步（每步 3 格）后累计转过的角度；终点恰好等于目标槽位的静态角度
+function trackDelta(a,t,dir,steps,j){
+  let total=0,cur=j;
+  for(let i=0;i<steps;i++){
+    const nx=((cur+3*dir)%12+12)%12;
+    let d=SLOT_ANG[a][t][nx]-SLOT_ANG[a][t][cur];
+    if(dir>0){while(d<=0)d+=360;}else{while(d>=0)d-=360;}
+    total+=d;cur=nx;
+  }
+  return total;
+}
+const LAYERS=[
+  {axis:0,layer:-1,tag:'X₋',name:'左侧层',face:'橙面'},{axis:0,layer:0,tag:'X₀',name:'中间层',face:'M'},{axis:0,layer:1,tag:'X₊',name:'右侧层',face:'红面'},
+  {axis:1,layer:-1,tag:'Y₋',name:'底层',face:'黄面'},{axis:1,layer:0,tag:'Y₀',name:'中间层',face:'E'},{axis:1,layer:1,tag:'Y₊',name:'顶层',face:'白面'},
+  {axis:2,layer:-1,tag:'Z₋',name:'后层',face:'蓝面'},{axis:2,layer:0,tag:'Z₀',name:'中间层',face:'S'},{axis:2,layer:1,tag:'Z₊',name:'前层',face:'绿面'}
+];
+const $=id=>document.getElementById(id);
+const svg=$('ringSvg'), canvas=$('cubeCanvas'), ctx=canvas.getContext('2d');
+// file:// 下 localStorage 可能被禁用，读写全部兜底
+const store={
+  get(k){try{return localStorage.getItem(k);}catch(e){return null;}},
+  set(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function mk(tag,attrs,parent){
+  const e=document.createElementNS(SVGNS,tag);
+  for(const k in attrs) e.setAttribute(k,attrs[k]);
+  if(parent) parent.appendChild(e);
+  return e;
+}
+function toast(msg){
+  const t=$('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),1900);
+}
+function shade(hex,amt){
+  const n=parseInt(hex.slice(1),16);
+  const f=v=>clamp(Math.round(v+amt),0,255);
+  return `rgb(${f((n>>16)&255)},${f((n>>8)&255)},${f(n&255)})`;
+}
+
+/* ================= 魔方状态 ================= */
+// sticker: {c:[x,y,z], n:[nx,ny,nz], color}  坐标取 -1/0/1
+function sticker(c,n,color){return {c:c.slice(),n:n.slice(),color};}
+function solvedState(){
+  const st=[];
+  for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++){
+    const c=[x,y,z];
+    if(x=== 1) st.push(sticker(c,[ 1,0,0],COLORS.R));
+    if(x===-1) st.push(sticker(c,[-1,0,0],COLORS.L));
+    if(y=== 1) st.push(sticker(c,[0, 1,0],COLORS.U));
+    if(y===-1) st.push(sticker(c,[0,-1,0],COLORS.D));
+    if(z=== 1) st.push(sticker(c,[0,0, 1],COLORS.F));
+    if(z===-1) st.push(sticker(c,[0,0,-1],COLORS.B));
+  }
+  return st;
+}
+// 绕轴 a 的 ±90° 整数旋转；(a,b,c) 为右手系循环
+function rotVec(v,a,dir){
+  const b=(a+1)%3,c=(a+2)%3,o=v.slice();
+  if(dir>0){o[b]=-v[c];o[c]=v[b];}else{o[b]=v[c];o[c]=-v[b];}
+  return o;
+}
+// 连续角度旋转（动画用，弧度）
+function contRot(v,a,ang){
+  const b=(a+1)%3,c=(a+2)%3,o=v.slice();
+  const co=Math.cos(ang),si=Math.sin(ang);
+  o[b]=v[b]*co-v[c]*si;o[c]=v[b]*si+v[c]*co;
+  return o;
+}
+function applyRotation(st,a,layer,dir){
+  for(const s of st){
+    if(s.c[a]!==layer) continue;
+    s.c=rotVec(s.c,a,dir);s.n=rotVec(s.n,a,dir);
+  }
+}
+function cloneState(st){return st.map(s=>({c:s.c.slice(),n:s.n.slice(),color:s.color}));}
+function isSolved(st){
+  for(let a=0;a<3;a++)for(const sg of [1,-1]){
+    const arr=st.filter(s=>s.n[a]===sg);
+    if(arr.length!==9||arr.some(s=>s.color!==arr[0].color)) return false;
+  }
+  return true;
+}
+
+/* ================= 平面图映射 ================= */
+// 一个贴纸恰好出现在两个轴环上，返回 [{a,t,j}]
+function slotsOf(s){
+  const res=[];
+  for(let a=0;a<3;a++){
+    if(s.n[a]!==0) continue;
+    const b=(a+1)%3,c=(a+2)%3,t=s.c[a]+1;
+    let g,idx;
+    if(s.n[b]===1){g=0;idx=s.c[c]+1;}
+    else if(s.n[c]===1){g=1;idx=1-s.c[b];}
+    else if(s.n[b]===-1){g=2;idx=1-s.c[c];}
+    else {g=3;idx=s.c[b]+1;}
+    res.push({a,t,j:g*3+idx});
+  }
+  return res;
+}
+function ringTable(st){
+  const tab=[[],[],[]];
+  for(let a=0;a<3;a++)for(let t=0;t<3;t++)tab[a][t]=new Array(12).fill(null);
+  for(const s of st)for(const q of slotsOf(s))tab[q.a][q.t][q.j]=s.color;
+  return tab;
+}
+
+/* ================= 构建 SVG ================= */
+const ringG=[],trackGroups=[],trackLines=[],trackHits=[],dotEls=[[],[],[]];
+const DOT_R=4.9;
+function buildRings(){
+  svg.textContent='';
+  for(let a=0;a<3;a++){
+    const [cx,cy]=CENTERS[a];
+    const g=mk('g',{transform:`translate(${cx},${cy})`},svg);
+    ringG[a]=g;
+    trackGroups[a]=[];trackLines[a]=[];trackHits[a]=[];dotEls[a]=[[],[],[]];
+    // 每个圆只画 3 条同心圈：内 / 中 / 外，外圈即大圆轮廓
+    for(let t=0;t<3;t++){
+      const r=trackR(a,t);
+      trackLines[a][t]=mk('circle',{class:'track-line',r,stroke:RING_LIGHT[a],
+        'stroke-width':t===2?2.2:1.4,'data-a':a,'data-t':t},g);
+      const dg=mk('g',{class:'track-dots','data-a':a,'data-t':t},g);
+      trackGroups[a][t]=dg;
+      dotEls[a][t]=[];
+      for(let j=0;j<12;j++){
+        const ang=baseAngle(a,t,j),sz=dotSize(a,t,j),main=isMain(a,t,j);
+        dotEls[a][t][j]=mk('circle',{class:main?'dot':'dot minor','data-size':sz,
+          cx:(r*Math.cos(ang)).toFixed(2),cy:(r*Math.sin(ang)).toFixed(2),
+          r:sz,fill:'#ccc'},dg);
+      }
+      trackHits[a][t]=mk('circle',{class:'track-hit',r,'data-hit':1,'data-a':a,'data-t':t},g);
+    }
+    mk('text',{class:'hub-txt',x:0,y:0,fill:RING_COLORS[a]},g).textContent=AX_NAME[a];
+  }
+}
+// 点位置渲染：extraDeg 为槽位角度之外的附加角度（拖拽 / 动画）
+function placeDot(a,t,j,ang){
+  const r=trackR(a,t),el=dotEls[a][t][j];
+  el.setAttribute('cx',(r*Math.cos(ang)).toFixed(2));
+  el.setAttribute('cy',(r*Math.sin(ang)).toFixed(2));
+}
+function renderTrackAngle(a,t,extra){
+  for(let j=0;j<12;j++){
+    const d=Array.isArray(extra)?extra[j]:extra;
+    placeDot(a,t,j,baseAngle(a,t,j)+d*Math.PI/180);
+  }
+}
+function resetAllPositions(){
+  for(let a=0;a<3;a++)for(let t=0;t<3;t++)renderTrackAngle(a,t,0);
+}
+function paintDots(tab,skip){
+  for(let a=0;a<3;a++)for(let t=0;t<3;t++){
+    if(skip&&skip.a===a&&skip.t===t) continue;
+    for(let j=0;j<12;j++){
+      const col=tab[a][t][j]||'#d8dcea';
+      const el=dotEls[a][t][j];
+      if(el.getAttribute('fill')!==col) el.setAttribute('fill',col);
+    }
+  }
+}
+function paintAll(tab){paintDots(tab,null);}
+let hlKey=null,slotKey=null;
+function highlightSlots(list){
+  const key=list.map(q=>q.a+':'+q.t+':'+q.j).sort().join('|');
+  if(key===slotKey)return;
+  slotKey=key;
+  svg.querySelectorAll('.dot.hl').forEach(e=>{e.classList.remove('hl');e.setAttribute('r',e.dataset.size);});
+  for(const q of list){
+    const el=dotEls[q.a]&&dotEls[q.a][q.t]&&dotEls[q.a][q.t][q.j];
+    if(el){el.classList.add('hl');el.setAttribute('r',8);}
+  }
+}
+
+/* ================= 立体魔方渲染 ================= */
+let W=0,H=0,DPR=1,yaw=-0.785,pitch=0.6155,zoom=1,unit=70;
+const CAM_D=9;
+let hitRegions=[];
+let highlightLayer=null;
+function camRot(p){
+  const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+  const x1=p[0]*cy+p[2]*sy, z1=-p[0]*sy+p[2]*cy;
+  return [x1, p[1]*cp-z1*sp, p[1]*sp+z1*cp];
+}
+function project(p){
+  const q=camRot(p), depth=CAM_D-q[2];
+  const f=unit*CAM_D/depth;
+  return [W/2+q[0]*f, H/2-q[1]*f, q[2]];
+}
+function corners(s){
+  const n=s.n, ax=n[0]!==0?0:(n[1]!==0?1:2);
+  const u=ax===0?[0,1,0]:(ax===1?[0,0,1]:[1,0,0]);
+  const v=ax===0?[0,0,1]:(ax===1?[1,0,0]:[0,1,0]);
+  const ctr=[s.c[0]+n[0]*0.5,s.c[1]+n[1]*0.5,s.c[2]+n[2]*0.5];
+  const h=0.415, out=[];
+  for(const [su,sv] of [[1,1],[-1,1],[-1,-1],[1,-1]]){
+    out.push([ctr[0]+u[0]*h*su+v[0]*h*sv,
+              ctr[1]+u[1]*h*su+v[1]*h*sv,
+              ctr[2]+u[2]*h*su+v[2]*h*sv]);
+  }
+  return out;
+}
+function centerOf(s){return [s.c[0]+s.n[0]*0.5,s.c[1]+s.n[1]*0.5,s.c[2]+s.n[2]*0.5];}
+function expand(pts,k){
+  let cx=0,cy=0;for(const p of pts){cx+=p[0];cy+=p[1];}
+  cx/=pts.length;cy/=pts.length;
+  return pts.map(p=>[cx+(p[0]-cx)*k,cy+(p[1]-cy)*k]);
+}
+function dist(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1]);}
+function roundPoly(c,pts,r){
+  c.beginPath();
+  const n=pts.length;
+  for(let i=0;i<n;i++){
+    const prev=pts[(i-1+n)%n],cur=pts[i],next=pts[(i+1)%n];
+    const d1=dist(prev,cur)||1,d2=dist(cur,next)||1,rr=Math.min(r,d1*.4,d2*.4);
+    const A=[cur[0]+(prev[0]-cur[0])/d1*rr,cur[1]+(prev[1]-cur[1])/d1*rr];
+    const B=[cur[0]+(next[0]-cur[0])/d2*rr,cur[1]+(next[1]-cur[1])/d2*rr];
+    if(i===0)c.moveTo(A[0],A[1]);else c.lineTo(A[0],A[1]);
+    c.quadraticCurveTo(cur[0],cur[1],B[0],B[1]);
+  }
+  c.closePath();
+}
+function resizeCube(){
+  const r=$('cubeWrap').getBoundingClientRect();
+  W=r.width;H=r.height;DPR=Math.min(window.devicePixelRatio||1,2);
+  canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  unit=Math.min(W,H)*0.17*zoom;
+  drawCube();
+}
+function drawCube(rot){
+  ctx.clearRect(0,0,W,H);
+  // 地面投影
+  const sh=ctx.createRadialGradient(W/2,H*0.86,4,W/2,H*0.86,W*0.30);
+  sh.addColorStop(0,'rgba(88,96,160,.16)');sh.addColorStop(1,'rgba(88,96,160,0)');
+  ctx.fillStyle=sh;ctx.beginPath();ctx.ellipse(W/2,H*0.865,W*0.30,H*0.055,0,0,Math.PI*2);ctx.fill();
+
+  const items=[];hitRegions=[];
+  for(const s of state){
+    const isRot=rot&&s.c[rot.axis]===rot.layer;
+    let q3=corners(s), nn=s.n, cc=centerOf(s);
+    if(isRot){
+      q3=q3.map(p=>contRot(p,rot.axis,rot.ang));
+      nn=contRot(nn,rot.axis,rot.ang);
+      cc=contRot(cc,rot.axis,rot.ang);
+    }
+    const nc=camRot(nn);
+    if(nc[2]<=0.02) continue;                  // 背面剔除
+    const pts=q3.map(project);
+    items.push({pts,depth:camRot(cc)[2],s});
+  }
+  items.sort((a,b)=>a.depth-b.depth);          // 远 → 近
+  for(const it of items){
+    const base=expand(it.pts,1.115);
+    // 塑料底座
+    roundPoly(ctx,base,7);
+    ctx.fillStyle='#2b2e42';ctx.fill();
+    ctx.strokeStyle='rgba(18,20,34,.55)';ctx.lineWidth=1;ctx.stroke();
+    // 彩色贴纸
+    const p=it.pts;
+    const g=ctx.createLinearGradient(p[0][0],p[0][1],p[2][0],p[2][1]);
+    g.addColorStop(0,shade(it.s.color,26));
+    g.addColorStop(1,shade(it.s.color,-24));
+    roundPoly(ctx,p,Math.max(3,dist(p[0],p[1])*0.13));
+    ctx.fillStyle=g;ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.34)';ctx.lineWidth=1.2;ctx.stroke();
+    // 高光
+    ctx.save();roundPoly(ctx,p,Math.max(3,dist(p[0],p[1])*0.13));ctx.clip();
+    const hg=ctx.createLinearGradient(p[0][0],p[0][1],p[1][0],p[1][1]);
+    hg.addColorStop(0,'rgba(255,255,255,.24)');hg.addColorStop(.5,'rgba(255,255,255,0)');
+    ctx.fillStyle=hg;ctx.fillRect(0,0,W,H);ctx.restore();
+    // 层高亮
+    if(highlightLayer&&it.s.c[highlightLayer.axis]===highlightLayer.layer){
+      roundPoly(ctx,p,Math.max(3,dist(p[0],p[1])*0.13));
+      ctx.strokeStyle='rgba(255,193,60,.95)';ctx.lineWidth=3.2;ctx.stroke();
+    }
+    hitRegions.push({pts:p,s:it.s});
+  }
+}
+function pointInPoly(pt,poly){
+  let inside=false;
+  for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+    const a=poly[i],b=poly[j];
+    if(((a[1]>pt[1])!==(b[1]>pt[1]))&&(pt[0]<(b[0]-a[0])*(pt[1]-a[1])/(b[1]-a[1])+a[0])) inside=!inside;
+  }
+  return inside;
+}
+function pickSticker(x,y){
+  for(let i=hitRegions.length-1;i>=0;i--){
+    if(pointInPoly([x,y],hitRegions[i].pts)) return hitRegions[i].s;
+  }
+  return null;
+}
+// 试验法：找出最贴合拖拽方向的层转动
+function bestMoveForDrag(s,dx,dy){
+  const a0=s.n[0]!==0?0:(s.n[1]!==0?1:2);
+  const o0=project(centerOf(s));
+  let best=null;
+  for(let a=0;a<3;a++){
+    if(a===a0)continue;
+    for(const dir of [1,-1]){
+      const c2=rotVec(s.c,a,dir),n2=rotVec(s.n,a,dir);
+      const o1=project([c2[0]+n2[0]*0.5,c2[1]+n2[1]*0.5,c2[2]+n2[2]*0.5]);
+      const mv=[o1[0]-o0[0],o1[1]-o0[1]];
+      const len=Math.hypot(mv[0],mv[1])||1;
+      const score=(mv[0]*dx+mv[1]*dy)/len;
+      if(!best||score>best.score) best={axis:a,layer:s.c[a],dir,score};
+    }
+  }
+  return best;
+}
+
+/* ================= 动画与状态流转 ================= */
+let state=solvedState(), history=[], moves=0, busy=false, anim=null, won=false;
+let reverseMode=false, timer=null, tStart=0, elapsed=0, autoTimer=null;
+const DUR=360;
+function ease(t){return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;}
+function doMove(a,layer,dir,opts){
+  opts=opts||{};
+  return new Promise(resolve=>{
+    if(anim){resolve();return;}
+    const steps=opts.steps||1;
+    const fromDeg=opts.fromDeg||0;
+    const cubeTo=dir*steps*90;                 // 立体魔方固定转 90° 的整数倍
+    const dur=opts.dur||DUR, t=layer+1;
+    const preview=cloneState(state);
+    for(let i=0;i<steps;i++)applyRotation(preview,a,layer,dir);
+    // 其它环上的点：颜色提前平滑过渡到最终状态
+    paintDots(ringTable(preview),{a,t});
+    // 主动轨道 12 个点各自要滑到「下一个交叉区」的角度差
+    const delta=new Array(12);
+    for(let j=0;j<12;j++)delta[j]=trackDelta(a,t,dir,steps,j);
+    anim={a,layer,t,dir,steps,fromDeg,cubeTo,delta,dur,t0:performance.now(),preview,resolve};
+    requestAnimationFrame(tick);
+  });
+}
+function tick(now){
+  if(!anim)return;
+  const p=clamp((now-anim.t0)/anim.dur,0,1),e=ease(p);
+  const cubeAng=anim.fromDeg+(anim.cubeTo-anim.fromDeg)*e;
+  drawCube({axis:anim.a,layer:anim.layer,ang:cubeAng*Math.PI/180});
+  const arr=new Array(12);
+  for(let j=0;j<12;j++)arr[j]=anim.fromDeg+(anim.delta[j]-anim.fromDeg)*e;
+  renderTrackAngle(anim.a,anim.t,arr);
+  if(p<1){requestAnimationFrame(tick);return;}
+  state=anim.preview;
+  svg.classList.add('no-anim');
+  resetAllPositions();                 // 点回到静态交叉区位置
+  paintAll(ringTable(state));          // 颜色归位，位置与动画终点重合，无跳变
+  void svg.getBoundingClientRect();
+  svg.classList.remove('no-anim');
+  const done=anim.resolve;anim=null;
+  drawCube();
+  done();
+}
+function syncText(source,op){
+  const label=op?`${AX_NAME[op.axis]} 轴 · ${TRACK_NAME[op.layer+1]} · ${op.dir>0?'顺时针':'逆时针'} ${op.steps?op.steps*90:90}°`:'';
+  const from=source==='rings'?'右侧三环':(source==='cube'?'左侧魔方':(source==='auto'?'自动旋转':'层控制'));
+  $('syncTxt').innerHTML=`${from} → 双视图同步 · <b>${label}</b>`;
+  const b=$('syncbar');b.classList.remove('flash');void b.offsetWidth;b.classList.add('flash');
+}
+async function userMove(a,layer,dir,source,opts){
+  if(busy||anim)return;
+  const op={axis:a,layer,dir,steps:(opts&&opts.steps)||1};
+  syncText(source,op);
+  await doMove(a,layer,dir,opts);
+  history.push({axis:a,layer,dir});
+  moves++;updateStats();checkWin();
+}
+function updateStats(){
+  $('statMoves').textContent=moves;
+  const best=store.get('cubeRingsBest');
+  $('statBest').textContent=best?best:'—';
+  $('statTime').textContent=fmt(elapsed);
+}
+function fmt(ms){
+  const s=Math.floor(ms/1000);
+  return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+}
+function startTimer(){
+  stopTimer();tStart=performance.now()-elapsed;
+  timer=setInterval(()=>{elapsed=performance.now()-tStart;$('statTime').textContent=fmt(elapsed);},250);
+}
+function stopTimer(){if(timer)clearInterval(timer);timer=null;}
+function checkWin(){
+  if(autoTimer||won||moves<=0||!isSolved(state))return;
+  won=true;stopTimer();
+  let best=store.get('cubeRingsBest');
+  if(!best||moves<+best){store.set('cubeRingsBest',moves);best=moves;}
+  updateStats();
+  $('winTxt').textContent=`用 ${moves} 步、${fmt(elapsed)} 完成复原${moves==best?'，刷新了最少步记录！':''}。`;
+  const cf=$('confetti');cf.textContent='';
+  const cols=['#8b6cf8','#4a7cf7','#ef9426','#3ecb9a','#f06b8a'];
+  for(let i=0;i<28;i++){
+    const d=document.createElement('i');
+    d.style.left=(Math.random()*100)+'%';
+    d.style.background=cols[i%cols.length];
+    d.style.animationDuration=(1.5+Math.random()*1.4)+'s';
+    d.style.animationDelay=(Math.random()*.7)+'s';
+    cf.appendChild(d);
+  }
+  $('win').hidden=false;
+}
+function resetAll(silent){
+  state=solvedState();history=[];moves=0;won=false;elapsed=0;stopTimer();
+  resetAllPositions();paintAll(ringTable(state));drawCube();updateStats();
+  if(!silent)toast('已复位：六面同色');
+}
+
+/* ================= 层按钮 ================= */
+function buildLayerBar(){
+  const bar=$('layerBar');bar.textContent='';
+  LAYERS.forEach(L=>{
+    const b=document.createElement('button');
+    b.className='layer-btn';b.dataset.axis=L.axis;b.dataset.layer=L.layer;
+    b.innerHTML=`<span class="l1"><span class="arw">↻</span> ${L.tag}</span><span class="l2">${L.name} · ${L.face}</span>`;
+    b.addEventListener('click',e=>{
+      const dir=(e.shiftKey?-1:1)*(reverseMode?-1:1);
+      userMove(L.axis,L.layer,dir,'button');
+    });
+    b.addEventListener('mouseenter',()=>setHighLight(L.axis,L.layer));
+    b.addEventListener('mouseleave',()=>setHighLight(null));
+    bar.appendChild(b);
+  });
+}
+function setHighLight(a,layer){
+  const key=a===null?null:a+':'+layer;
+  if(key===hlKey)return;
+  hlKey=key;
+  if(a===null){highlightLayer=null;highlightSlots([]);syncBtns(null);}
+  else{highlightLayer={axis:a,layer};syncBtns(a,layer);}
+  drawCube();
+}
+function syncBtns(a,layer){
+  document.querySelectorAll('.layer-btn').forEach(b=>{
+    b.classList.toggle('active',a!==null&&+b.dataset.axis===a&&+b.dataset.layer===layer);
+  });
+  for(let x=0;x<3;x++){
+    for(let t=0;t<3;t++){
+      const line=trackLines[x][t];
+      const on=a===x&&layer===t-1;
+      line.setAttribute('stroke',on?RING_COLORS[x]:RING_LIGHT[x]);
+      line.setAttribute('stroke-width',on?3.4:(t===2?2.2:1.4));
+    }
+  }
+}
+function refreshArrows(){
+  const ar=reverseMode?'↺':'↻';
+  document.querySelectorAll('.layer-btn .arw').forEach(e=>e.textContent=ar);
+  $('dirTxt').textContent=reverseMode?'反向 ↺':'正向 ↻';
+  $('btnDir').classList.toggle('on',reverseMode);
+}
+
+/* ================= 右侧圆环交互 ================= */
+function svgPoint(e){
+  const m=svg.getScreenCTM();
+  if(!m)return {x:0,y:0};
+  return new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse());
+}
+let drag=null;
+svg.addEventListener('pointerdown',e=>{
+  const t=e.target;
+  if(!t.dataset||!t.dataset.hit||busy||anim)return;
+  const a=+t.dataset.a,tk=+t.dataset.t;
+  const p=svgPoint(e),[cx,cy]=CENTERS[a];
+  drag={kind:'track',a,t:tk,layer:tk-1,start:Math.atan2(p.y-cy,p.x-cx),deg:0,moved:false,hit:t};
+  t.classList.add('grabbing');
+  try{svg.setPointerCapture(e.pointerId);}catch(err){}
+  setHighLight(a,tk-1);
+  e.preventDefault();
+});
+svg.addEventListener('pointermove',e=>{
+  if(!drag){
+    const t=e.target;
+    if(t.dataset&&t.dataset.hit)setHighLight(+t.dataset.a,+t.dataset.t-1);
+    else{setHighLight(null);}
+    return;
+  }
+  const p=svgPoint(e),[cx,cy]=CENTERS[drag.a];
+  let ang=Math.atan2(p.y-cy,p.x-cx);
+  let d=ang-drag.start;
+  while(d>Math.PI)d-=2*Math.PI;
+  while(d<-Math.PI)d+=2*Math.PI;
+  drag.deg=d*180/Math.PI;
+  if(Math.abs(drag.deg)>3)drag.moved=true;
+  renderTrackAngle(drag.a,drag.t,drag.deg);
+  // 左侧魔方实时跟随，双视图同步拖拽
+  drawCube({axis:drag.a,layer:drag.layer,ang:drag.deg*Math.PI/180});
+});
+function finishRingDrag(e){
+  if(!drag)return;
+  const d=drag;drag=null;
+  d.hit.classList.remove('grabbing');
+  let steps=1,dir=reverseMode?-1:1,from=d.deg;
+  if(d.moved&&Math.abs(d.deg)>=18){
+    let n=Math.round(d.deg/90);
+    if(n===0)n=d.deg>0?1:-1;
+    n=clamp(n,-3,3);
+    dir=n>0?1:-1;steps=Math.abs(n);
+  }
+  if(busy||anim){resetAllPositions();return;}
+  setHighLight(null);
+  const dur=clamp(200+steps*90,220,460);
+  userMove(d.a,d.layer,dir,'rings',{steps,fromDeg:from,dur});
+}
+svg.addEventListener('pointerup',finishRingDrag);
+svg.addEventListener('pointercancel',finishRingDrag);
+svg.addEventListener('pointerleave',()=>{if(!drag)setHighLight(null);});
+
+/* ================= 左侧魔方交互 ================= */
+let cubeDrag=null;
+canvas.addEventListener('pointerdown',e=>{
+  if(busy||anim)return;
+  const r=canvas.getBoundingClientRect();
+  const x=e.clientX-r.left,y=e.clientY-r.top;
+  const s=pickSticker(x,y);
+  cubeDrag={x0:x,y0:y,lx:x,ly:y,s,kind:s?'sticker':'view',moved:false};
+  canvas.classList.add('grabbing');
+  try{canvas.setPointerCapture(e.pointerId);}catch(err){}
+});
+canvas.addEventListener('pointermove',e=>{
+  const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+  if(!cubeDrag){
+    const s=pickSticker(x,y);
+    if(s)highlightSlots(slotsOf(s));else highlightSlots([]);
+    return;
+  }
+  const dx=x-cubeDrag.lx,dy=y-cubeDrag.ly;
+  cubeDrag.lx=x;cubeDrag.ly=y;
+  if(cubeDrag.kind==='view'){
+    yaw+=dx*0.009;pitch=clamp(pitch+dy*0.009,-1.3,1.3);
+    drawCube();updateViewBadge();
+  }else if(Math.hypot(x-cubeDrag.x0,y-cubeDrag.y0)>7)cubeDrag.moved=true;
+});
+function endCubeDrag(e){
+  if(!cubeDrag)return;
+  const d=cubeDrag;cubeDrag=null;
+  canvas.classList.remove('grabbing');
+  if(d.kind==='sticker'&&d.moved){
+    const r=canvas.getBoundingClientRect();
+    const dx=e.clientX-r.left-d.x0,dy=e.clientY-r.top-d.y0;
+    const b=bestMoveForDrag(d.s,dx,dy);
+    if(b)userMove(b.axis,b.layer,b.dir,'cube');
+  }
+}
+canvas.addEventListener('pointerup',endCubeDrag);
+canvas.addEventListener('pointercancel',endCubeDrag);
+canvas.addEventListener('pointerleave',()=>{if(!cubeDrag)highlightSlots([]);});
+canvas.addEventListener('wheel',e=>{
+  e.preventDefault();
+  zoom=clamp(zoom*(e.deltaY>0?0.92:1.087),0.55,2.2);
+  unit=Math.min(W,H)*0.17*zoom;drawCube();updateViewBadge();
+},{passive:false});
+function updateViewBadge(){
+  $('viewBadge').textContent=`视角 ${Math.round(yaw*180/Math.PI)}° / ${Math.round(pitch*180/Math.PI)}° · ${Math.round(zoom*100)}%`;
+}
+
+/* ================= 按钮动作 ================= */
+function setBusy(v){
+  busy=v;
+  ['btnScramble','btnUndo','btnReplay','btnReset','btnAgain'].forEach(id=>{const b=$(id);if(b)b.disabled=v;});
+}
+$('btnScramble').addEventListener('click',async()=>{
+  if(busy||anim)return;
+  setBusy(true);resetAll(true);
+  let last=null;
+  for(let i=0;i<18;i++){
+    let a,layer,dir;
+    do{a=Math.floor(Math.random()*3);layer=[-1,0,1][Math.floor(Math.random()*3)];dir=Math.random()<.5?1:-1;}while(last&&last.a===a&&last.layer===layer);
+    last={a,layer};
+    await doMove(a,layer,dir,{dur:95});
+    history.push({axis:a,layer,dir});
+  }
+  moves=0;won=false;elapsed=0;updateStats();startTimer();
+  setBusy(false);$('win').hidden=true;
+  toast('打乱完成 · 开始还原吧');
+});
+$('btnUndo').addEventListener('click',async()=>{
+  if(busy||anim||!history.length)return;
+  const m=history.pop();
+  setBusy(true);
+  syncText('button',{axis:m.axis,layer:m.layer,dir:-m.dir});
+  await doMove(m.axis,m.layer,-m.dir,{dur:260});
+  setBusy(false);updateStats();
+});
+$('btnReplay').addEventListener('click',async()=>{
+  if(busy||anim||!history.length)return;
+  setBusy(true);
+  const n=history.length;
+  while(history.length){
+    const m=history.pop();
+    await doMove(m.axis,m.layer,-m.dir,{dur:150});
+  }
+  setBusy(false);
+  moves=0;won=false;elapsed=0;stopTimer();updateStats();
+  toast(`已按 ${n} 步逆向回放，回到初始状态`);
+});
+$('btnReset').addEventListener('click',()=>{if(!busy&&!anim)resetAll();});
+$('btnDir').addEventListener('click',()=>{reverseMode=!reverseMode;refreshArrows();toast(reverseMode?'已切换为逆时针 ↺':'已切换为顺时针 ↻');});
+$('btnView').addEventListener('click',()=>{yaw=-0.785;pitch=0.6155;zoom=1;unit=Math.min(W,H)*0.17;drawCube();updateViewBadge();});
+// 自动旋转：每秒随机选一层、一个方向转一次；再次点击停止
+function autoSpin(){
+  if(busy||anim)return;
+  const a=Math.floor(Math.random()*3);
+  const layer=[-1,0,1][Math.floor(Math.random()*3)];
+  const dir=Math.random()<.5?1:-1;
+  userMove(a,layer,dir,'auto');
+}
+function stopAuto(){
+  if(autoTimer){clearInterval(autoTimer);autoTimer=null;}
+  $('autoTxt').textContent='自动旋转';
+  $('btnAuto').classList.remove('on');
+}
+$('btnAuto').addEventListener('click',()=>{
+  if(autoTimer){stopAuto();toast('已停止自动旋转');return;}
+  $('autoTxt').textContent='停止旋转';
+  $('btnAuto').classList.add('on');
+  autoTimer=setInterval(autoSpin,1000);
+  autoSpin();
+  toast('自动旋转中 · 每秒随机转一层，再点按钮停止');
+});
+$('btnHelp').addEventListener('click',()=>{const ex=$('explain');ex.hidden=!ex.hidden;});
+$('expClose').addEventListener('click',()=>{$('explain').hidden=true;});
+// 16:9 放映画幅 / 铺满屏幕
+let frameOn=store.get('cubeRingsFrame')!=='0';
+function applyFrame(){
+  document.body.classList.toggle('frame169',frameOn);
+  $('frameTxt').textContent=frameOn?'铺满屏幕':'16:9 画幅';
+  $('btnFrame').classList.toggle('framefill',!frameOn);
+}
+$('btnFrame').addEventListener('click',()=>{
+  frameOn=!frameOn;store.set('cubeRingsFrame',frameOn?'1':'0');applyFrame();
+  requestAnimationFrame(()=>resizeCube());
+  toast(frameOn?'已锁定 16:9 放映画幅':'已切换为铺满屏幕');
+});
+applyFrame();
+$('btnAgain').addEventListener('click',()=>{$('win').hidden=true;resetAll(true);});
+
+/* ================= 初始化 ================= */
+buildRings();
+buildLayerBar();
+paintAll(ringTable(state));
+refreshArrows();
+updateStats();
+resizeCube();
+updateViewBadge();
+// 校验映射是否双射
+(function(){
+  const tab=ringTable(state);let holes=0;
+  for(let a=0;a<3;a++)for(let t=0;t<3;t++)for(let j=0;j<12;j++)if(!tab[a][t][j])holes++;
+  if(holes)console.warn('平面槽位空缺:',holes);
+})();
+if(window.ResizeObserver){
+  new ResizeObserver(()=>{resizeCube();}).observe($('cubeWrap'));
+}else{
+  window.addEventListener('resize',resizeCube);
+}
+window.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){$('win').hidden=true;$('explain').hidden=true;}
+  if(e.key==='r'||e.key==='R'){if(!busy&&!anim)$('btnUndo').click();}
+});
+})();
+</script>
+</body>
+</html>

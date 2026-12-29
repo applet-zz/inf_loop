@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>王者荣耀 × 算法 - 峡谷无形之手</title>
+    <style>
+        /* ====== 基础重置与炫酷背景 ====== */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: radial-gradient(circle at top center, #1f1c2c 0%, #050505 100%);
+            color: #e0e0e0;
+            font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+            overflow-x: hidden;
+            /* 科技感网格背景 */
+            background-image: 
+                linear-gradient(rgba(212, 175, 55, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(212, 175, 55, 0.04) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        /* ====== 头部标题区 ====== */
+        header {
+            text-align: center;
+            padding: 80px 20px 50px;
+            position: relative;
+        }
+        h1 {
+            font-size: 3.5rem;
+            background: linear-gradient(45deg, #D4AF37, #FF4500, #D4AF37);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px rgba(212, 175, 55, 0.3);
+            margin-bottom: 15px;
+            letter-spacing: 3px;
+            font-weight: 900;
+        }
+        .subtitle {
+            color: #a0a0a0;
+            font-size: 1.2rem;
+            letter-spacing: 2px;
+        }
+
+        /* ====== 卡片网格布局 ====== */
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 25px;
+        }
+
+        /* ====== 卡片样式与动画 ====== */
+        .card {
+            background: rgba(20, 20, 25, 0.85);
+            border: 1px solid rgba(212, 175, 55, 0.25);
+            border-top: 3px solid #D4AF37;
+            border-radius: 8px;
+            padding: 30px;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            cursor: pointer;
+            opacity: 0;
+            transform: translateY(40px);
+            backdrop-filter: blur(5px);
+        }
+        .card.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .card:hover {
+            border-color: #FF4500;
+            box-shadow: 0 10px 30px rgba(255, 69, 0, 0.15);
+            transform: translateY(-8px);
+            background: rgba(30, 25, 25, 0.95);
+        }
+        .card-icon {
+            font-size: 2.8rem;
+            margin-bottom: 15px;
+            filter: drop-shadow(0 0 10px rgba(255,255,255,0.2));
+        }
+        .card-title {
+            color: #D4AF37;
+            font-size: 1.5rem;
+            margin-bottom: 12px;
+            font-weight: bold;
+        }
+        .card-desc {
+            color: #bbb;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+        
+        /* 标签 */
+        .tag {
+            display: inline-block;
+            background: rgba(255, 69, 0, 0.15);
+            color: #FF6347;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            margin-right: 6px;
+            margin-bottom: 8px;
+            border: 1px solid rgba(255, 69, 0, 0.3);
+        }
+
+        /* 伪代码展示区 */
+        .card-detail {
+            display: none;
+            background: #000;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 15px;
+            border-left: 4px solid #FF4500;
+        }
+        .card.active .card-detail {
+            display: block;
+            animation: fadeIn 0.4s ease forwards;
+        }
+        .card-detail pre {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-family: 'Courier New', Courier, monospace;
+            color: #00FF7F;
+            font-size: 0.85rem;
+            line-height: 1.5;
+        }
+        .click-tip {
+            color: #D4AF37;
+            font-size: 0.85rem;
+            margin-top: 15px;
+            font-weight: bold;
+            opacity: 0.8;
+            transition: 0.3s;
+        }
+        .card:hover .click-tip {
+            opacity: 1;
+            text-shadow: 0 0 8px rgba(212, 175, 55, 0.5);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ====== 页脚 ====== */
+        footer {
+            text-align: center;
+            padding: 50px 20px;
+            color: #666;
+            font-size: 0.9rem;
+            border-top: 1px solid rgba(212, 175, 55, 0.1);
+            margin-top: 40px;
+            line-height: 1.8;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>王者荣耀 × 算法</h1>
+        <div class="subtitle">峡谷之中的无形之手：你以为拼的是操作，其实拼的是算力</div>
+    </header>
+
+    <div class="container" id="cardContainer">
+        <!-- 卡片由 JS 动态生成 -->
+    </div>
+
+    <footer>
+        <p>“你每一次五杀的辉煌，与每一次被翻盘的绝望，背后都有算法在默默运转。”</p>
+        <p>© 2023 峡谷底层逻辑研究院 (Demo Presentation)</p>
+    </footer>
+
+    <script>
+        // 核心算法数据映射
+        const algorithms = [
+            {
+                icon: "🎯",
+                title: "匹配算法 (ELO / MMR)",
+                tags: ["隐藏分", "动态平衡"],
+                desc: "为什么连胜之后必遇坑？系统通过隐藏分计算你的真实水平，并为你匹配势均力敌（或刻意制造劣势）的队友和对手，以维持约50%胜率，控制玩家游戏留存与付费生态。",
+                code: `// 匹配机制核心逻辑模拟
+if (player.winStreak >= 3) {
+    matchmaker.assign(AllySkill = player.skill - 15);
+    matchmaker.assign(EnemySkill = player.skill + 15);
+} else {
+    matchmaker.assign(AllySkill = player.skill);
+    matchmaker.assign(EnemySkill = player.skill);
+}`
+            },
+            {
+                icon: "🤖",
+                title: "绝悟 AI (深度强化学习)",
+                tags: ["DRL", "模仿学习"],
+                desc: "腾讯AI Lab的“绝悟”在王者荣耀中展现惊人实力。它结合了多智能体强化学习与模仿学习，通过海量模拟对局自我进化，学会了蹲草、绕后、卡视野等高端微操。",
+                code: `// 强化学习训练循环
+State s = env.getState();
+Action a = PolicyNetwork.predict(s); // 深度神经网络决策
+Reward r = calculateReward(win=+1, death=-1, assist=+0.5);
+Agent.update(a, r); // 反向传播优化参数`
+            },
+            {
+                icon: "🧭",
+                title: "寻路算法 (A* / NavMesh)",
+                tags: ["图论", "最优路径"],
+                desc: "小兵坚定推塔、英雄绕墙走位。游戏引擎将地图切分为导航网格（NavMesh），底层使用 A* 或 Dijkstra 算法实时计算最短路径，精准避开地形障碍物。",
+                code: `function A_Star(start, goal) {
+    openSet.add(start);
+    while(openSet is not empty) {
+        current = node with lowest f_score;
+        if (current == goal) return reconstruct_path;
+        // 遍历相邻节点，计算 G/H 代价...
+    }
+}`
+            },
+            {
+                icon: "📐",
+                title: "技能判定 (向量与碰撞检测)",
+                tags: ["射线检测", "SAT定理"],
+                desc: "后羿的大鸟、妲己的爱心并非凭空出现。系统每帧进行射线投射（Ray Casting）和包围盒碰撞检测，计算技能特效与英雄模型的相交体积和命中判定。",
+                code: `// 每帧执行的命中检测
+if (Raycast(skillOrigin, direction, out hit)) {
+    if (hit.collider.tag == "EnemyHero") {
+        ApplyDamage(hit.collider, skill.damage);
+    }
+}`
+            },
+            {
+                icon: "⏱",
+                title: "帧同步与延迟补偿",
+                tags: ["Lockstep", "插值"],
+                desc: "王者荣耀采用优化的帧同步机制，服务器只转发操作指令，客户端负责演算。为了掩盖网络波动，使用客户端预测与插值（Interpolation）算法保证丝滑体验。",
+                code: `while (gameRunning) {
+    Commands cmd = Network.Receive();
+    ClientSimulate(cmd); // 本地预测演算
+    Render(Interpolate(lastFrame, currentFrame)); // 补间动画
+}`
+            },
+            {
+                icon: "⚔",
+                title: "攻速阈值 (离散数学)",
+                tags: ["帧率量化", "数值策划"],
+                desc: "为什么出装攻速不是线性提升？底层逻辑基于游戏帧率（每秒固定帧数）。攻速被量化在特定的档位（阈值）上，这是典型的离散化建模与最优解计算。",
+                code: `// 攻速离散化计算
+AttackInterval = 1 / (BaseAS * (1 + BonusAS));
+FrameCost = round(AttackInterval * 60); // 锁定60帧
+ActualAS = 60 / FrameCost; // 实际攻速档位`
+            }
+        ];
+
+        const container = document.getElementById('cardContainer');
+        
+        // 渲染卡片
+        algorithms.forEach((algo, index) => {
+            const card = document.createElement('div');
+            card.className = 'card';
+            // 设置交错动画延迟
+            card.style.transitionDelay = `${index * 0.1}s`;
+            
+            const tagsHtml = algo.tags.map(t => `<span class="tag">${t}</span>`).join('');
+            
+            card.innerHTML = `
+                <div class="card-icon">${algo.icon}</div>
+                <div class="card-title">${algo.title}</div>
+                <div>${tagsHtml}</div>
+                <div class="card-desc">${algo.desc}</div>
+                <div class="card-detail"><pre>${algo.code}</pre></div>
+                <div class="click-tip">[ 点击解析底层算法逻辑 ] 👉</div>
+            `;
+            
+            // 点击交互：展开/收起伪代码
+            card.addEventListener('click', () => {
+                card.classList.toggle('active');
+                const tip = card.querySelector('.click-tip');
+                if(card.classList.contains('active')) {
+                    tip.innerText = "↑ [ 收起算法逻辑 ]";
+                } else {
+                    tip.innerText = "[ 点击解析底层算法逻辑 ] 👉";
+                }
+            });
+
+            container.appendChild(card);
+        });
+
+        // 滚动进入视口时的淡入动画 (Intersection Observer)
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('show');
+                    // 动画触发后取消观察，避免重复触发
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.1 });
+
+        document.querySelectorAll('.card').forEach(card => {
+            observer.observe(card);
+        });
+    </script>
+</body>
+</html>

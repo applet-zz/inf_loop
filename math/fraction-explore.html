@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>分数进阶探究 · 从分东西到黄金分割</title>
+<style>
+:root{
+  --indigo:#6366f1; --violet:#8b5cf6; --purple:#a855f7; --fuchsia:#d946ef;
+  --ink:#1e293b; --ink2:#475569; --ink3:#94a3b8;
+  --bg:#f4f6fc; --card:#ffffff; --line:#e2e8f0;
+  --green:#10b981; --blue:#3b82f6; --gold:#f59e0b; --pink:#ec4899; --rose:#e11d48;
+  --grad:linear-gradient(135deg,#6366f1 0%,#8b5cf6 55%,#a855f7 100%);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:"Avenir Next","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  background:var(--bg);color:var(--ink);line-height:1.7;-webkit-font-smoothing:antialiased}
+.math,.formula{font-family:"Cambria Math","Times New Roman",Georgia,serif}
+#progress{position:fixed;top:0;left:0;height:3px;width:0;background:var(--grad);z-index:99;transition:width .1s linear}
+
+/* ---------- Hero ---------- */
+.hero{position:relative;overflow:hidden;background:var(--grad);color:#fff;padding:62px 20px 76px;text-align:center}
+.hero::before,.hero::after{content:'';position:absolute;border-radius:50%;background:#fff;opacity:.13;animation:float 9s ease-in-out infinite}
+.hero::before{width:230px;height:230px;top:-80px;left:-50px}
+.hero::after{width:310px;height:310px;bottom:-160px;right:-60px;animation-delay:4s}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(26px)}}
+.hero .kick{position:relative;font-size:.78rem;letter-spacing:.3em;font-weight:800;opacity:.85}
+.hero h1{position:relative;font-size:clamp(1.65rem,4.2vw,2.55rem);font-weight:900;letter-spacing:.01em;margin-top:.5em;line-height:1.35}
+.hero h1 span{color:#fde68a}
+.hero p{position:relative;margin-top:.7em;font-size:1rem;opacity:.94}
+.badges{position:relative;display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin-top:1.4em}
+.badges span{font-size:.84rem;font-weight:700;padding:6px 15px;border-radius:999px;
+  background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.34)}
+.hero .back{position:relative;display:inline-flex;align-items:center;gap:6px;margin-top:1.5em;color:#fff;text-decoration:none;
+  font-size:.86rem;font-weight:800;padding:8px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.5);
+  background:rgba(255,255,255,.12);transition:.25s}
+.hero .back:hover{background:rgba(255,255,255,.26);transform:translateY(-2px)}
+
+/* ---------- 导航 ---------- */
+nav.sticky{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);display:flex;gap:4px;justify-content:center;padding:9px 10px;overflow-x:auto}
+nav.sticky a{flex:0 0 auto;color:var(--ink2);text-decoration:none;font-size:.88rem;font-weight:700;
+  padding:6px 13px;border-radius:999px;white-space:nowrap;transition:.22s}
+nav.sticky a:hover{background:#eef2ff;color:#4338ca;transform:translateY(-1px)}
+nav.sticky a.on{background:var(--grad);color:#fff}
+
+main{max-width:1060px;margin:0 auto;padding:24px 18px 76px}
+section.sec{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:30px 28px;margin-top:26px;
+  box-shadow:0 5px 20px rgba(30,45,80,.055);scroll-margin-top:70px}
+.sec-head{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.sec-no{flex:0 0 auto;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;color:#fff;
+  font-weight:900;font-size:1.05rem;background:var(--c,#6366f1);box-shadow:0 5px 14px rgba(60,70,120,.2)}
+.sec h2{font-size:1.42rem;font-weight:900;letter-spacing:-.01em}
+.lead{color:var(--ink2);font-size:.94rem;margin-bottom:18px;max-width:54em}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.panel{border:1px solid var(--line);border-radius:14px;padding:16px;background:#fbfcff}
+.panel h3{font-size:1rem;font-weight:900;color:var(--c,#4338ca);margin-bottom:10px;display:flex;align-items:center;gap:7px}
+.panel h4{font-size:.92rem;font-weight:900;margin:14px 0 6px;color:var(--ink)}
+.ctrl{display:flex;align-items:center;gap:10px;margin:9px 0;font-size:.9rem}
+.ctrl label{flex:0 0 8.6em;color:var(--ink2);font-weight:700}
+.ctrl input[type=range]{flex:1;min-width:0;accent-color:var(--c,#6366f1)}
+.val{flex:0 0 4.7em;text-align:center;font-family:Consolas,monospace;background:#eef2ff;border-radius:8px;
+  padding:2px 0;font-weight:800;color:#4338ca;font-size:.86rem}
+.ni{width:3.5em;padding:5px 4px;text-align:center;border:1.5px solid var(--line);border-radius:8px;
+  font-family:Consolas,monospace;font-weight:800;color:var(--ink);background:#fff;font-size:.92rem}
+.ni:focus{outline:none;border-color:var(--c,#6366f1)}
+.formula{font-size:1.03rem;text-align:center;background:#f5f7ff;border:1px dashed #c7d2fe;border-radius:10px;
+  padding:9px 12px;margin:10px 0;overflow-x:auto;white-space:nowrap}
+.formula b{color:#4338ca}
+.note{font-size:.86rem;color:var(--ink2);background:#f8fafc;border-left:3px solid var(--c,#6366f1);
+  border-radius:0 9px 9px 0;padding:9px 12px;margin-top:11px;line-height:1.65}
+.note b{color:var(--ink)}
+.readout{background:#f1f5f9;border-radius:10px;padding:9px 12px;font-size:.87rem;
+  font-family:Consolas,"Cambria Math",monospace;margin-top:9px;overflow-x:auto;white-space:nowrap}
+.readout b{color:#4338ca}
+.two .readout{font-size:.8rem;white-space:normal}
+.fbar{display:flex;gap:2px;height:26px;margin:6px 0}
+.fbar i{flex:1;min-width:0;border-radius:3px;background:#e8edfb;transition:background .2s}
+.fbar i.on{background:var(--green)}
+.fbar.alt i.on{background:var(--violet)}
+.bar-label{font-size:.8rem;font-weight:800;color:var(--ink2);margin-top:9px}
+.mini-bar{height:13px;background:#e8edfb;border-radius:8px;overflow:hidden;margin:5px 0}
+.mini-bar i{display:block;height:100%;background:var(--c,#6366f1);border-radius:8px;transition:width .3s}
+.grid100{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin:12px 0;max-width:262px}
+.grid100 i{aspect-ratio:1;border-radius:3px;background:#e8edfb;transition:background .18s}
+.grid100 i.on{background:var(--blue)}
+.grid100 i.half{background:linear-gradient(90deg,var(--blue) 50%,#e8edfb 50%)}
+.btn{border:0;cursor:pointer;color:#fff;font-family:inherit;font-weight:800;font-size:.87rem;
+  padding:8px 16px;border-radius:10px;background:var(--c,#6366f1);margin:6px 6px 2px 0;transition:.25s;
+  box-shadow:0 5px 14px rgba(80,90,160,.18)}
+.btn:hover{transform:translateY(-3px) scale(1.035);box-shadow:0 11px 22px rgba(80,90,160,.3)}
+.btn:active{transform:translateY(-1px) scale(.99)}
+.btn.ghost{background:#eef2ff;color:#4338ca;box-shadow:none}
+.tagrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tagrow span{font-size:.78rem;font-weight:800;padding:4px 11px;border-radius:999px;background:#eef2ff;color:#4338ca}
+.klist{font-size:.88rem;color:var(--ink2);padding-left:1.2em;margin-top:8px}
+.klist li{margin:5px 0}
+.klist b{color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:.86rem;margin-top:10px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:center}
+th{background:#f8fafc;font-weight:900;color:var(--ink2)}
+td.hi{color:#b45309;font-weight:900}
+svg{display:block;width:100%;height:auto}
+.hit{display:inline-block;margin-top:9px;padding:6px 14px;border-radius:999px;font-weight:900;font-size:.85rem;
+  background:#fef3c7;color:#92400e;opacity:.35;transition:.25s}
+.hit.on{opacity:1;transform:scale(1.03);box-shadow:0 5px 14px rgba(245,158,11,.3)}
+.chain{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px}
+.chain a{position:relative;text-decoration:none;background:#f8faff;border:1.5px solid var(--line);border-radius:14px;
+  padding:12px 14px;transition:.25s;color:var(--ink)}
+.chain a:hover{transform:translateY(-5px) scale(1.025);box-shadow:0 14px 26px rgba(80,90,160,.16);border-color:#c7d2fe}
+.chain a b{display:block;font-size:.94rem;font-weight:900;color:var(--c,#4338ca)}
+.chain a small{display:block;font-size:.76rem;color:var(--ink2);margin-top:3px;line-height:1.5}
+.stack{display:flex;height:34px;border-radius:9px;overflow:hidden;margin:11px 0 4px;background:#eef2ff}
+.stack i{display:block;height:100%;transition:width .3s;position:relative}
+.stack i:nth-child(1){background:#6366f1}.stack i:nth-child(2){background:#a855f7}.stack i:nth-child(3){background:#f472b6}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.8rem;color:var(--ink2);font-weight:700}
+.legend em{font-style:normal;display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+footer{text-align:center;color:var(--ink3);font-size:.84rem;padding:6px 20px 34px}
+footer a{color:#6366f1;text-decoration:none;font-weight:800}
+.fab{position:fixed;right:22px;bottom:22px;width:52px;height:52px;border-radius:50%;background:var(--grad);color:#fff;
+  display:grid;place-items:center;font-size:21px;text-decoration:none;z-index:60;
+  box-shadow:0 8px 20px rgba(99,102,241,.4);transition:.25s}
+.fab:hover{transform:translateY(-5px) scale(1.09);box-shadow:0 16px 30px rgba(99,102,241,.52)}
+.reveal{transition:opacity .6s ease,transform .6s ease}
+body.js-on .reveal{opacity:0;transform:translateY(22px)}
+body.js-on .reveal.vis{opacity:1;transform:none}
+@media(max-width:860px){
+  .cols,.two{grid-template-columns:1fr}
+  section.sec{padding:22px 16px;margin-top:18px}
+  nav.sticky{justify-content:flex-start}
+  .ctrl label{flex-basis:7em}
+  .hero{padding:48px 16px 60px}
+  .chain{grid-template-columns:1fr 1fr}
+  .fab{display:none}
+}
+@media(max-width:400px){.chain{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+
+<header class="hero">
+  <div class="kick">FRACTION · RATIO · GOLDEN RATIO</div>
+  <h1>分数的下半场：<span>从分东西到黄金分割</span></h1>
+  <p>分数不只是"半块披萨"。把它写成比值，一路可以走到百分数、比例、连比，最后撞上 0.618。</p>
+  <div class="badges">
+    <span>① 分数</span><span>② 百分数</span><span>③ 比和比例</span>
+    <span>④ 等比性质</span><span>⑤ 黄金分割</span><span>⑥ 连比</span>
+  </div>
+  <a class="back" href="number-evolution.html#lv2">← 回到《数的演进》· Lv.2 分数</a>
+</header>
+
+<nav class="sticky" id="nav">
+  <a href="#map">关系图</a><a href="#s1">① 分数</a><a href="#s2">② 百分数</a>
+  <a href="#s3">③ 比和比例</a><a href="#s4">④ 等比性质</a><a href="#s5">⑤ 黄金分割</a>
+  <a href="#s6">⑥ 连比</a><a href="#sum">一句话收束</a>
+</nav>
+
+<main>
+
+<!-- ========== 00 关系图 ========== -->
+<section class="sec reveal" id="map" style="--c:#6366f1">
+  <div class="sec-head"><span class="sec-no">00</span><h2>一张图看懂：六个概念其实是同一件事</h2></div>
+  <p class="lead">主线只有一句：<b>分数 = 两个量的比</b>。给分母定死 100，就是百分数；让两个比相等，就是比例。后面三章是从"比"分出的三条支线：把相等的比相加（等比性质）、让比值等于自己（黄金分割）、把比串成一串（连比）。点任一卡片可直接跳过去。</p>
+  <div class="chain">
+    <a href="#s1" style="--c:#10b981"><b>① 分数 a/b</b><small>一个量对另一个量的比值，写法最自由</small></a>
+    <a href="#s2" style="--c:#3b82f6"><b>② 百分数 p%</b><small>分母固定成 100 的分数，方便比较</small></a>
+    <a href="#s3" style="--c:#8b5cf6"><b>③ 比和比例</b><small>a:b = c:d，两个比值相等</small></a>
+    <a href="#s4" style="--c:#d946ef"><b>④ 等比性质</b><small>相等的比相加，比值居然不变</small></a>
+    <a href="#s5" style="--c:#f59e0b"><b>⑤ 黄金分割</b><small>让比值和自己相等的那个唯一数</small></a>
+    <a href="#s6" style="--c:#ec4899"><b>⑥ 连比 a:b:c</b><small>把多个比串起来，用于按份分配</small></a>
+  </div>
+  <div class="note">💡 <b>读法建议</b>：先动手拖一拖每章的滑块，再看公式。所有数字都是现场算出来的，改一个数就能看到结论怎么变。</div>
+</section>
+
+<!-- ========== 01 分数 ========== -->
+<section class="sec reveal" id="s1" style="--c:#10b981">
+  <div class="sec-head"><span class="sec-no">01</span><h2>分数进阶：等值、约分与比较大小</h2></div>
+  <p class="lead">分数的基本性质只有一条：分子分母同乘一个非零的数，值不变。这条性质撑起了约分、通分、扩分，也给了比较两个分数一个不用通分的办法。</p>
+  <div class="cols">
+    <div class="panel">
+      <h3>🧩 交互：同一条面包，两种切法</h3>
+      <div class="ctrl"><label>分子 m</label><input type="range" id="fm" min="1" max="11" step="1" value="3"><span class="val" id="fmV">3</span></div>
+      <div class="ctrl"><label>分母 n</label><input type="range" id="fn" min="2" max="12" step="1" value="4"><span class="val" id="fnV">4</span></div>
+      <div class="ctrl"><label>扩分倍数 k</label><input type="range" id="fk" min="1" max="5" step="1" value="2"><span class="val" id="fkV">2</span></div>
+      <div class="bar-label" id="barLabelTop">原式：切成 4 份，取 3 份</div>
+      <div class="fbar" id="barTop"></div>
+      <div class="bar-label" id="barLabelBot">扩分后：切成 8 份，取 6 份</div>
+      <div class="fbar alt" id="barBot"></div>
+      <div class="formula" id="fEq">3/4 = 6/8</div>
+      <div class="readout" id="fRead"></div>
+      <div class="note">两条面包一样长、着色一样多，只是切的份数不同——这就是 <b>a/b = (a·k)/(b·k)，k ≠ 0</b>。反过来把分子分母同除以最大公因数，就是<b>约分</b>。</div>
+    </div>
+    <div class="panel">
+      <h3>⚖️ 交互：不通分，也能比大小</h3>
+      <p style="font-size:.86rem;color:var(--ink2)">比较 <b>a/b</b> 与 <b>c/d</b>（分母为正）：只要看两个交叉乘积 <b>a·d</b> 和 <b>b·c</b> 谁大。</p>
+      <div class="formula" style="margin-top:16px">
+        <input class="ni" id="cA" type="number" min="1" max="99" value="5"> /
+        <input class="ni" id="cB" type="number" min="1" max="99" value="8">
+        &nbsp;○&nbsp;
+        <input class="ni" id="cC" type="number" min="1" max="99" value="7"> /
+        <input class="ni" id="cD" type="number" min="1" max="99" value="11">
+      </div>
+      <div class="readout" id="cmpOut"></div>
+      <div class="mini-bar"><i id="cmpBarA" style="width:62%"></i></div>
+      <div class="mini-bar"><i id="cmpBarB" style="width:64%"></i></div>
+      <div class="note" id="cmpWhy"></div>
+      <div class="tagrow"><span>分数与除法：a/b = a ÷ b</span><span>分母不能为 0</span><span>通分：找公分母</span></div>
+      <ul class="klist">
+        <li><b>为什么交叉相乘成立</b>：两边同乘正数 b·d，a/b 与 c/d 的大小就变成 a·d 与 b·c 的大小。</li>
+        <li><b>易错</b>：分子大不代表分数大（5/8 与 7/11，分子后者大，但值反而更小）。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 02 百分数 ========== -->
+<section class="sec reveal" id="s2" style="--c:#3b82f6">
+  <div class="sec-head"><span class="sec-no">02</span><h2>百分数：把分母统一成 100</h2></div>
+  <p class="lead">百分数不是一种新的数，只是"<b>分母写成 100 的分数</b>"。统一了分母，不同规模的量就能直接比。但它带来两个经典误读：百分点与百分比、涨跌能不能抵消。</p>
+  <div class="cols">
+    <div class="panel">
+      <h3>💧 交互：一格就是 1%</h3>
+      <div class="ctrl"><label>百分比 p</label><input type="range" id="pc" min="0" max="100" step="0.5" value="37.5"><span class="val" id="pcV">37.5%</span></div>
+      <div class="grid100" id="pcGrid"></div>
+      <div class="formula" id="pcEq"></div>
+      <div class="readout" id="pcRead"></div>
+      <div class="note">分数、小数、百分数是<b>同一个值的三件衣服</b>：0.375 = 3/8 = 37.5%。折扣、浓度、成数只是给百分数换了生活里的名字（八折 = 80%，三成 = 30%）。</div>
+    </div>
+    <div class="panel">
+      <h3>📈 交互：百分点 ≠ 百分比</h3>
+      <div class="formula">
+        <input class="ni" id="ppFrom" type="number" min="1" max="99" value="20"> %
+        &nbsp;→&nbsp;
+        <input class="ni" id="ppTo" type="number" min="1" max="99" value="25"> %
+      </div>
+      <div class="readout" id="ppOut"></div>
+      <div class="note">从 20% 涨到 25%：绝对变化是 <b>5 个百分点</b>，相对变化是 <b>5 ÷ 20 = 25%</b>。新闻里说"提高了 5%"时，一定要问清楚是哪一个。</div>
+      <h4>再来一个坑：先涨 20% 再降 20%</h4>
+      <button class="btn" id="pcChain">点我算一遍 →</button>
+      <div class="readout" id="pcChainOut">原价 100 元，动手试试结果是多少。</div>
+      <div class="note" id="pcChainWhy" style="display:none">1 × 1.2 × 0.8 = <b>0.96</b>，反而少了 4%。因为两次变化的"单位 1"不同：涨价以 100 为底，降价以 120 为底。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 03 比和比例 ========== -->
+<section class="sec reveal" id="s3" style="--c:#8b5cf6">
+  <div class="sec-head"><span class="sec-no">03</span><h2>比和比例：两个比，什么时候相等</h2></div>
+  <p class="lead">比 a:b 就是 a/b 的另一种写法；把两个相等的比用等号连起来，就成了比例 a:b = c:d。判断相等的标准只有一条：<b>内项积 = 外项积</b>。</p>
+  <div class="cols">
+    <div class="panel">
+      <h3>📏 交互：拖动看比与比值</h3>
+      <div class="ctrl"><label>前项 a</label><input type="range" id="ra" min="1" max="24" step="1" value="12"><span class="val" id="raV">12</span></div>
+      <div class="ctrl"><label>后项 b</label><input type="range" id="rb" min="1" max="24" step="1" value="18"><span class="val" id="rbV">18</span></div>
+      <div class="formula" id="rEq"></div>
+      <div class="readout" id="rRead"></div>
+      <div class="mini-bar"><i id="rBarA" style="width:66%"></i></div>
+      <div class="mini-bar"><i id="rBarB" style="width:100%"></i></div>
+      <div class="note"><b>比</b>说两个量的关系，<b>比值</b>是一个数。化简比要两项同除最大公因数；比的后项不能为 0。生活里：地图比例尺 1:100000、配方 面粉:水 = 2:1。</div>
+    </div>
+    <div class="panel">
+      <h3>⚖️ 交互：内项积 = 外项积</h3>
+      <div class="formula">
+        <input class="ni" id="prA" type="number" min="1" max="999" value="3"> :
+        <input class="ni" id="prB" type="number" min="1" max="999" value="4">
+        &nbsp;=?&nbsp;
+        <input class="ni" id="prC" type="number" min="1" max="999" value="9"> :
+        <input class="ni" id="prD" type="number" min="1" max="999" value="12">
+      </div>
+      <div class="readout" id="prOut"></div>
+      <button class="btn" id="btnMake">凑一组真比例</button>
+      <button class="btn ghost" id="btnBreak">故意破坏它</button>
+      <div class="note">a:b = c:d ⇔ <b>a·d = b·c</b>（b、d 不为 0）。所以已知三项就能求第四项——这就是"解比例"。<br>
+        <b>正比例</b>：y/x = k（单价固定，总价随数量走）；<b>反比例</b>：x·y = k（路程固定，速度越快时间越短）。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 04 等比性质 ========== -->
+<section class="sec reveal" id="s4" style="--c:#d946ef">
+  <div class="sec-head"><span class="sec-no">04</span><h2>等比性质：把相等的比加起来，比值不变</h2></div>
+  <p class="lead">若 a/b = c/d = e/f = k，且分母之和不为 0，则 (a+c+e)/(b+d+f) 仍然等于 k。更妙的是：<b>就算三个比不相等，合并后的比值也一定是它们按分母加权的平均数</b>——这也是它最容易被忽略的一面。</p>
+  <div class="cols">
+    <div class="panel">
+      <h3>🔗 交互：改一个数字，看合并比值</h3>
+      <div class="formula" style="font-size:1.06rem">
+        <input class="ni" id="eqA1" type="number" min="0" max="999" value="2">/<input class="ni" id="eqB1" type="number" min="1" max="999" value="3"> &nbsp;
+        <input class="ni" id="eqA2" type="number" min="0" max="999" value="4">/<input class="ni" id="eqB2" type="number" min="1" max="999" value="6"> &nbsp;
+        <input class="ni" id="eqA3" type="number" min="0" max="999" value="6">/<input class="ni" id="eqB3" type="number" min="1" max="999" value="9">
+      </div>
+      <div class="readout" id="eqOut"></div>
+      <div class="readout" id="eqSum"></div>
+      <button class="btn" id="btnEqReset">恢复成相等的比</button>
+      <button class="btn ghost" id="btnEqMix">改成不相等的比</button>
+      <div class="note" id="eqWhy"></div>
+      <h4>同一族的三个定理（a/b = c/d 时）</h4>
+      <ul class="klist">
+        <li><b>合比</b>：(a+b)/b = (c+d)/d</li>
+        <li><b>分比</b>：(a−b)/b = (c−d)/d</li>
+        <li><b>合分比</b>：(a+b)/(a−b) = (c+d)/(c−d)，需 a≠b、c≠d</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h3>🧠 为什么？把 k 提出来</h3>
+      <div class="formula">a = k·b，c = k·d，e = k·f</div>
+      <div class="formula">a + c + e = k·(b + d + f)</div>
+      <div class="formula"><b>(a+c+e)/(b+d+f) = k</b></div>
+      <div class="note">条件是 <b>b + d + f ≠ 0</b>（分母一般取正数）。若三个比各是 k₁、k₂、k₃，合并值 = (b·k₁ + d·k₂ + f·k₃)/(b + d + f)，必定夹在最小与最大之间——动手把上面某组改成不相等就能验证。</div>
+      <h4>🥤 生活模型：两杯糖水兑一起</h4>
+      <div class="note">把 20% 的糖水 100g（糖 20g）兑上 20% 的糖水 50g（糖 10g），浓度 = (20+10)/(100+50) = 30/150 = <b>20%</b>，一点没变——分子分母同时相加，正是等比性质。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 05 黄金分割 ========== -->
+<section class="sec reveal" id="s5" style="--c:#f59e0b">
+  <div class="sec-head"><span class="sec-no">05</span><h2>黄金分割：让比值等于自己的那个数</h2></div>
+  <p class="lead">把一条线段分成长、短两段，要求"<b>短段 : 长段 = 长段 : 全长</b>"。能同时满足这个要求的分割点只有一个，它就是黄金分割点。拖动滑块，找到两个比值相等的那一刻。</p>
+  <div class="cols">
+    <div class="panel">
+      <h3>📐 交互：拖动分割点，对准 0.618</h3>
+      <div class="ctrl"><label>长段占全长 x</label><input type="range" id="gx" min="0.5" max="0.9" step="0.0001" value="0.75"><span class="val" id="gxV">0.750</span></div>
+      <svg viewBox="0 0 600 118" aria-label="黄金分割线段示意">
+        <line x1="60" y1="58" x2="540" y2="58" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round"/>
+        <line id="gSegA" x1="60" y1="58" x2="420" y2="58" stroke="#f59e0b" stroke-width="12" stroke-linecap="round"/>
+        <line id="gSegB" x1="420" y1="58" x2="540" y2="58" stroke="#a78bfa" stroke-width="12" stroke-linecap="round"/>
+        <circle id="gDot" cx="420" cy="58" r="7" fill="#fff" stroke="#92400e" stroke-width="3"/>
+        <text id="gTxtA" x="240" y="92" text-anchor="middle" font-size="15" font-weight="800" fill="#b45309">长段 0.750</text>
+        <text id="gTxtB" x="480" y="92" text-anchor="middle" font-size="15" font-weight="800" fill="#7c3aed">短段 0.250</text>
+        <text x="60" y="28" font-size="13" fill="#94a3b8">0</text><text x="540" y="28" text-anchor="end" font-size="13" fill="#94a3b8">1（全长）</text>
+      </svg>
+      <div class="two" style="gap:10px">
+        <div class="readout" id="gR1">长段/全长 = 0.7500</div>
+        <div class="readout" id="gR2">短段/长段 = 0.3333</div>
+      </div>
+      <div class="readout" id="gDiff"></div>
+      <button class="btn" id="btnGold">一键对准黄金分割点 ✨</button>
+      <div class="hit" id="gHit">🎯 命中！两个比值相等</div>
+      <h4>▣ 黄金矩形：切掉正方形，剩下的还是它自己</h4>
+      <svg viewBox="0 0 420 216" aria-label="黄金矩形分割示意">
+        <rect x="20" y="10" width="324" height="200" rx="6" fill="#fff7ed" stroke="#f59e0b" stroke-width="2.5"/>
+        <rect x="20" y="10" width="200" height="200" fill="#fde68a" opacity=".6"/>
+        <line x1="220" y1="10" x2="220" y2="210" stroke="#f59e0b" stroke-width="2"/>
+        <line x1="220" y1="134" x2="344" y2="134" stroke="#f59e0b" stroke-width="2"/>
+        <line x1="296" y1="134" x2="296" y2="210" stroke="#f59e0b" stroke-width="2"/>
+        <text x="120" y="116" text-anchor="middle" font-size="19" font-weight="800" fill="#92400e">1 × 1</text>
+        <text x="282" y="78" text-anchor="middle" font-size="14" font-weight="800" fill="#b45309">0.618</text>
+        <text x="258" y="180" text-anchor="middle" font-size="12" font-weight="800" fill="#b45309">0.382</text>
+      </svg>
+      <div class="note">长:宽 = 1.618:1 的矩形，切掉一个 1×1 正方形后，剩下的 0.618×1 小矩形长宽比仍是 1.618:1。这种<b>自我相似</b>正是黄金螺线能一圈圈长下去的原因。</div>
+    </div>
+    <div class="panel">
+      <h3>🧮 方程：它从哪来</h3>
+      <div class="formula">x/1 = (1−x)/x &nbsp;⇒&nbsp; x² + x − 1 = 0</div>
+      <div class="formula">x = (√5 − 1)/2 ≈ <b>0.618034</b></div>
+      <div class="note">另一个常一起出现的数是 <b>Φ = (√5+1)/2 ≈ 1.618034</b>，它是"长段 : 短段"。两者互为倒数：<b>1/Φ = Φ − 1 = 0.618034</b>。别把 0.618 和 1.618 当成两个不同的分割。</div>
+      <h4>斐波那契：分数如何一步步逼近它</h4>
+      <div class="ctrl"><label>看到第 n 项</label><input type="range" id="fibN" min="2" max="12" step="1" value="6"><span class="val" id="fibNV">6</span></div>
+      <svg viewBox="0 0 460 170" aria-label="斐波那契比值收敛图">
+        <line x1="30" y1="150" x2="440" y2="150" stroke="#cbd5e1" stroke-width="1.5"/>
+        <line x1="30" y1="20" x2="30" y2="150" stroke="#cbd5e1" stroke-width="1.5"/>
+        <line id="fibRef" x1="30" x2="440" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="6 5"/>
+        <text x="436" y="14" text-anchor="end" font-size="11" fill="#b45309">0.618034 黄金分割线</text>
+        <polyline id="fibLine" fill="none" stroke="#7c3aed" stroke-width="2.5" stroke-linejoin="round"/>
+        <g id="fibDots"></g>
+      </svg>
+      <table id="fibTable"><thead><tr><th>相邻两项</th><th>小数</th><th>与 0.618034 的差</th></tr></thead><tbody></tbody></table>
+      <div class="note">1, 1, 2, 3, 5, 8, 13, 21… 相邻两项之比<b>一上一下地夹住</b> 0.618，越来越近。黄金分割的连分数全是 1，是所有无理数里最"难"被分数逼近的一个——所以这串比值收敛得格外慢。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 06 连比 ========== -->
+<section class="sec reveal" id="s6" style="--c:#ec4899">
+  <div class="sec-head"><span class="sec-no">06</span><h2>连比：把一串比串起来，按份分配</h2></div>
+  <p class="lead">a:b:c 表示三个量同时按同一份数缩放。它最常见的用处是"<b>按比分东西</b>"，最容易错的地方是：已知 a:b 和 b:c，中间那个 b 在两个比里未必一样大，必须先把中项统一。</p>
+  <div class="cols">
+    <div class="panel">
+      <h3>🎂 交互：按 a:b:c 分掉总量</h3>
+      <div class="ctrl"><label>a</label><input type="range" id="lA" min="1" max="9" step="1" value="2"><span class="val" id="lAV">2</span></div>
+      <div class="ctrl"><label>b</label><input type="range" id="lB" min="1" max="9" step="1" value="3"><span class="val" id="lBV">3</span></div>
+      <div class="ctrl"><label>c</label><input type="range" id="lC" min="1" max="9" step="1" value="5"><span class="val" id="lCV">5</span></div>
+      <div class="ctrl"><label>总量 T</label><input type="range" id="lT" min="20" max="300" step="10" value="100"><span class="val" id="lTV">100</span></div>
+      <div class="formula" id="lEq"></div>
+      <div class="stack">
+        <i id="lS1" style="width:20%"></i><i id="lS2" style="width:30%"></i><i id="lS3" style="width:50%"></i>
+      </div>
+      <div class="legend"><span><em style="background:#6366f1"></em>a 份</span><span><em style="background:#a855f7"></em>b 份</span><span><em style="background:#f472b6"></em>c 份</span></div>
+      <div class="readout" id="lOut"></div>
+      <div class="note">分配原则：<b>每份 = T ÷ (a+b+c)</b>。不能整除时要取整并调整最后一项，才能保证总和仍是 T。</div>
+    </div>
+    <div class="panel">
+      <h3>🔧 交互：统一中项，串成连比</h3>
+      <div class="formula">
+        a:b = <input class="ni" id="uP" type="number" min="1" max="20" value="2"> : <input class="ni" id="uQ" type="number" min="1" max="20" value="3">
+      </div>
+      <div class="formula">
+        b:c = <input class="ni" id="uR" type="number" min="1" max="20" value="4"> : <input class="ni" id="uS" type="number" min="1" max="20" value="5">
+      </div>
+      <div class="readout" id="uOut"></div>
+      <div class="note" id="uWhy"></div>
+      <h4>两个常见错误</h4>
+      <ul class="klist">
+        <li><b>直接抄成 a:b:c = 2:3:5</b>：错。第一个比里 b 是 3 份，第二个比里 b 是 4 份，份数不是同一把尺子。</li>
+        <li><b>以为连比是三个分数</b>：a:b:c 只确定两两之比，例如 a/c = (a/b)·(b/c)，并不给出 a、b、c 各自的大小。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ========== 总结 ========== -->
+<section class="sec reveal" id="sum" style="--c:#6366f1;background:linear-gradient(135deg,#fafaff,#f4f6ff)">
+  <div class="sec-head"><span class="sec-no">∑</span><h2>一句话收束：全程只有一个"比"</h2></div>
+  <div class="cols">
+    <div>
+      <ul class="klist" style="font-size:.93rem">
+        <li><b>分数</b>：把两个量的比写成一个数；同乘 k 不变。</li>
+        <li><b>百分数</b>：把分母统一成 100 的分数，可比但不改值。</li>
+        <li><b>比例</b>：两个比相等，等价于内项积 = 外项积。</li>
+        <li><b>等比性质</b>：相等的比相加，比值不变；不等时是加权平均。</li>
+        <li><b>连比</b>：多个比串成一串，先统一中项再分配。</li>
+        <li><b>黄金分割</b>：要求比值等于自己的那个唯一数 0.618…</li>
+      </ul>
+    </div>
+    <div class="panel" style="background:#fff">
+      <h3>🔁 回到主干</h3>
+      <p style="font-size:.9rem;color:var(--ink2)">这一页是《数的演进》Lv.2 分数的一根支线。分数把连续的量搬上数轴，才有了后面的小数、有理数，以及 √2 带来的第一次危机。</p>
+      <a class="btn" style="display:inline-block;text-decoration:none;margin-top:14px" href="number-evolution.html#lv2">← 回到 Lv.2 分数</a>
+      <div class="note">建议课堂用法：每章先让学生猜结论 → 拖滑块验证 → 再读公式。猜错的那一处，往往就是概念真正的门槛。</div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>单文件 · 零依赖 · 可离线使用　|　所有数值由页面现场计算　|　<a href="#map">回到顶部 ↑</a></footer>
+<a class="fab" href="#map" aria-label="回到顶部">↑</a>
+
+<script>
+(function(){
+  'use strict';
+  function el(id){ return document.getElementById(id); }
+  function num(id){ var v = Number(el(id).value); return isFinite(v) ? v : 0; }
+  function gcd(a,b){ a=Math.abs(Math.round(a)); b=Math.abs(Math.round(b)); while(b){ var t=a%b; a=b; b=t; } return a||1; }
+  function gcd3(a,b,c){ return gcd(gcd(a,b),c); }
+  function lcm(a,b){ return a/gcd(a,b)*b; }
+  function f(x,n){ return (Math.round(x*Math.pow(10,n))/Math.pow(10,n)).toFixed(n); }
+
+  /* ---------- 01 分数：等值分数条 ---------- */
+  function drawFrac(){
+    var n = +el('fn').value;
+    el('fm').max = Math.max(1, n-1);
+    var m = Math.min(+el('fm').value, n-1);
+    el('fm').value = m;
+    var k = +el('fk').value;
+    el('fmV').textContent = m; el('fnV').textContent = n; el('fkV').textContent = k;
+    var t='', b='', i;
+    for(i=0;i<n;i++) t += '<i class="'+(i<m?'on':'')+'"></i>';
+    for(i=0;i<n*k;i++) b += '<i class="'+(i<m*k?'on':'')+'"></i>';
+    el('barTop').innerHTML = t; el('barBot').innerHTML = b;
+    el('barLabelTop').textContent = '原式：切成 '+n+' 份，取 '+m+' 份';
+    el('barLabelBot').textContent = '扩分后：切成 '+(n*k)+' 份，取 '+(m*k)+' 份';
+    el('fEq').innerHTML = '<b>'+m+'/'+n+'</b> = ('+m+'×'+k+')/('+n+'×'+k+') = <b>'+(m*k)+'/'+(n*k)+'</b>';
+    var g = gcd(m,n);
+    el('fRead').innerHTML = m+'/'+n+' = <b>'+f(m/n,4)+'</b>（小数） = <b>'+f(m/n*100,2)+'%</b>（百分数）　最简：<b>'+(m/g)+'/'+(n/g)+'</b>';
+  }
+  ['fm','fn','fk'].forEach(function(id){ el(id).addEventListener('input', drawFrac); });
+
+  /* ---------- 01 分数：交叉相乘 ---------- */
+  function drawCmp(){
+    var a=num('cA'), b=num('cB'), c=num('cC'), d=num('cD');
+    if(b<=0 || d<=0){ el('cmpOut').textContent = '分母要大于 0，才能比较。'; el('cmpWhy').textContent = ''; return; }
+    var L=a*d, R=b*c, op = L>R ? '&gt;' : (L<R ? '&lt;' : '=');
+    el('cmpOut').innerHTML = '交叉乘：'+a+'×'+d+' = <b>'+L+'</b> &nbsp;vs&nbsp; '+b+'×'+c+' = <b>'+R+'</b>　⇒　'+a+'/'+b+' <b>'+op+'</b> '+c+'/'+d;
+    el('cmpBarA').style.width = Math.min(100, Math.max(0, a/b*100))+'%';
+    el('cmpBarB').style.width = Math.min(100, Math.max(0, c/d*100))+'%';
+    el('cmpWhy').innerHTML = '把两边同时乘以正数 b·d（='+(b*d)+'），大小关系不变：a·d 与 b·c 谁大，谁对应的分数就大。<b>分子大 ≠ 分数大</b>。';
+  }
+  ['cA','cB','cC','cD'].forEach(function(id){ el(id).addEventListener('input', drawCmp); });
+
+  /* ---------- 02 百分数 ---------- */
+  function drawPc(){
+    var p = +el('pc').value, full = Math.floor(p), half = (p*2)%2 !== 0, h='', i;
+    el('pcV').textContent = p+'%';
+    for(i=0;i<100;i++) h += '<i class="'+(i<full?'on':(i===full&&half?'half':''))+'"></i>';
+    el('pcGrid').innerHTML = h;
+    var nn = p*2, dd = 200, g = gcd(nn,dd), sn = nn/g, sd = dd/g;
+    el('pcEq').innerHTML = '<b>'+p+'%</b> = '+nn+'/'+dd+' = <b>'+sn+'/'+sd+'</b>';
+    el('pcRead').innerHTML = p+'% = <b>'+f(p/100,4)+'</b>（小数） = '+sn+'/'+sd+'（最简分数）　点亮 <b>'+full+(half?' 格 + 半格':' 格')+'</b>';
+  }
+  el('pc').addEventListener('input', drawPc);
+
+  function drawPP(){
+    var a=num('ppFrom'), b=num('ppTo'), d=b-a;
+    var rel = a!==0 ? f(d/a*100,1) : '—';
+    el('ppOut').innerHTML = '绝对变化 <b>'+(d>=0?'+':'')+d+' 个百分点</b>　|　相对变化 <b>'+(d>=0?'+':'')+rel+'%</b>　（'+d+' ÷ '+a+' × 100%）';
+  }
+  ['ppFrom','ppTo'].forEach(function(id){ el(id).addEventListener('input', drawPP); });
+  el('pcChain').addEventListener('click', function(){
+    el('pcChainOut').innerHTML = '100 × 1.2 = <b>120</b> → 120 × 0.8 = <b>96</b> 元，比原价少 <b>4 元</b>。';
+    el('pcChainWhy').style.display = 'block';
+  });
+
+  /* ---------- 03 比和比例 ---------- */
+  function drawRatio(){
+    var a=+el('ra').value, b=+el('rb').value, g=gcd(a,b), mx=Math.max(a,b);
+    el('raV').textContent=a; el('rbV').textContent=b;
+    el('rEq').innerHTML = '<b>'+a+':'+b+'</b> = '+(a/g)+':'+(b/g)+'　比值 = <b>'+f(a/b,4)+'</b>';
+    el('rRead').innerHTML = '前项 '+a+' ÷ 后项 '+b+' = '+f(a/b,4)+'　|　最大公因数 '+g+'　|　化简比 '+(a/g)+':'+(b/g);
+    el('rBarA').style.width = (a/mx*100)+'%';
+    el('rBarB').style.width = (b/mx*100)+'%';
+  }
+  ['ra','rb'].forEach(function(id){ el(id).addEventListener('input', drawRatio); });
+
+  function drawProp(){
+    var a=num('prA'), b=num('prB'), c=num('prC'), d=num('prD');
+    if(b<=0 || d<=0){ el('prOut').textContent='比的后项必须大于 0。'; return; }
+    var L=a*d, R=b*c;
+    if(L===R){
+      el('prOut').innerHTML = '✓ <b>能组成比例</b>：'+a+'×'+d+' = '+c+'×'+b+' = '+L+'，所以 '+a+':'+b+' = '+c+':'+d+'（比值 '+f(a/b,4)+'）';
+    } else {
+      el('prOut').innerHTML = '✗ <b>不能组成比例</b>：外项积 '+a+'×'+d+' = '+L+'，内项积 '+b+'×'+c+' = '+R+'，相差 '+Math.abs(L-R)+'。';
+    }
+  }
+  ['prA','prB','prC','prD'].forEach(function(id){ el(id).addEventListener('input', drawProp); });
+  el('btnMake').addEventListener('click', function(){
+    var k=1+Math.floor(Math.random()*5), b=2+Math.floor(Math.random()*8), d=2+Math.floor(Math.random()*8);
+    if(b===d) d=b+1;
+    el('prA').value=k*b; el('prB').value=b; el('prC').value=k*d; el('prD').value=d; drawProp();
+  });
+  el('btnBreak').addEventListener('click', function(){ el('prC').value = num('prC')+1; drawProp(); });
+
+  /* ---------- 04 等比性质 ---------- */
+  var eqA=['eqA1','eqA2','eqA3'], eqB=['eqB1','eqB2','eqB3'];
+  function drawEq(){
+    var A=eqA.map(num), B=eqB.map(num), i;
+    if(B.some(function(x){ return x<=0; })){ el('eqOut').textContent='三个分母都要大于 0。'; el('eqSum').textContent=''; el('eqWhy').textContent=''; return; }
+    var K=A.map(function(a,i){ return a/B[i]; });
+    var SA=A.reduce(function(x,y){return x+y;},0), SB=B.reduce(function(x,y){return x+y;},0);
+    var merged=SA/SB, mn=Math.min.apply(null,K), mx=Math.max.apply(null,K);
+    var same=K.every(function(k){ return Math.abs(k-K[0])<1e-9; });
+    el('eqOut').innerHTML = '三个比值：'+K.map(function(k){return f(k,4);}).join('　/　')+'　⇒　'+(same?'<b>相等 ✓</b>':'<b>不全相等 ✗</b>');
+    el('eqSum').innerHTML = '合并：('+A.join('+')+') / ('+B.join('+')+') = '+SA+' / '+SB+' = <b>'+f(merged,4)+'</b>';
+    if(same){
+      el('eqWhy').innerHTML = '✓ 前提成立，合并比值仍是 <b>'+f(K[0],4)+'</b>。因为每个分子都是 k×分母，提出 k 后分母之和正好约掉。';
+    } else {
+      el('eqWhy').innerHTML = '✗ 前提不成立，但合并值并未"乱跑"：它等于 <b>(' + B.map(function(b,i){return b+'×'+f(K[i],3);}).join(' + ') + ') / '+SB+'</b>，即按分母加权的平均数，必定夹在 <b>'+f(mn,4)+'</b> 与 <b>'+f(mx,4)+'</b> 之间。';
+    }
+  }
+  eqA.concat(eqB).forEach(function(id){ el(id).addEventListener('input', drawEq); });
+  el('btnEqReset').addEventListener('click', function(){
+    var A=[2,4,6], B=[3,6,9];
+    eqA.forEach(function(id,i){ el(id).value=A[i]; }); eqB.forEach(function(id,i){ el(id).value=B[i]; }); drawEq();
+  });
+  el('btnEqMix').addEventListener('click', function(){
+    var A=[2,7,6], B=[3,8,9];
+    eqA.forEach(function(id,i){ el(id).value=A[i]; }); eqB.forEach(function(id,i){ el(id).value=B[i]; }); drawEq();
+  });
+
+  /* ---------- 05 黄金分割 ---------- */
+  var PHI=(1+Math.sqrt(5))/2, G=1/PHI;
+  function drawGold(){
+    var x=+el('gx').value, r1=x, r2=(1-x)/x, X=60+480*x;
+    el('gxV').textContent=f(x,3);
+    el('gSegA').setAttribute('x2',X);
+    el('gSegB').setAttribute('x1',X);
+    el('gDot').setAttribute('cx',X);
+    el('gTxtA').setAttribute('x',(60+X)/2); el('gTxtA').textContent='长段 '+f(x,3);
+    el('gTxtB').setAttribute('x',(X+540)/2); el('gTxtB').textContent='短段 '+f(1-x,3);
+    el('gR1').textContent='长段 / 全长 = '+f(r1,4);
+    el('gR2').textContent='短段 / 长段 = '+f(r2,4);
+    var diff=Math.abs(r1-r2);
+    el('gDiff').innerHTML='两个比值相差 <b>'+f(diff,4)+'</b>　（黄金分割点 x = '+f(G,6)+'）';
+    el('gHit').classList.toggle('on', diff<0.004);
+  }
+  el('gx').addEventListener('input', drawGold);
+  el('btnGold').addEventListener('click', function(){ el('gx').value=G; drawGold(); });
+
+  var F=[1,1], i;
+  for(i=2;i<15;i++) F[i]=F[i-1]+F[i-2];
+  function fibY(v){ return 150-(Math.max(0.55,Math.min(0.70,v))-0.55)/0.15*128; }
+  function drawFib(){
+    var n=+el('fibN').value; el('fibNV').textContent=n;
+    el('fibRef').setAttribute('y1',fibY(G)); el('fibRef').setAttribute('y2',fibY(G));
+    var pts=[], dots='', rows='';
+    for(var j=2;j<=n;j++){
+      var a=F[j-1], b=F[j], v=a/b, px=30+(j-2)/(12-2)*410, py=fibY(v);
+      pts.push(px.toFixed(1)+','+py.toFixed(1));
+      dots += '<circle cx="'+px.toFixed(1)+'" cy="'+py.toFixed(1)+'" r="3.2" fill="#7c3aed"/>';
+      rows += '<tr><td>'+a+' / '+b+'</td><td>'+f(v,6)+'</td><td class="hi">'+f(Math.abs(v-G),6)+'</td></tr>';
+    }
+    el('fibLine').setAttribute('points',pts.join(' '));
+    el('fibDots').innerHTML=dots;
+    el('fibTable').querySelector('tbody').innerHTML=rows;
+  }
+  el('fibN').addEventListener('input', drawFib);
+
+  /* ---------- 06 连比 ---------- */
+  function drawLink(){
+    var a=+el('lA').value, b=+el('lB').value, c=+el('lC').value, T=+el('lT').value, S=a+b+c, g=gcd3(a,b,c);
+    el('lAV').textContent=a; el('lBV').textContent=b; el('lCV').textContent=c; el('lTV').textContent=T;
+    el('lEq').innerHTML = '<b>'+a+':'+b+':'+c+'</b> = '+(a/g)+':'+(b/g)+':'+(c/g)+'　共 <b>'+S+'</b> 份';
+    var sh=[T*a/S, T*b/S, T*c/S];
+    el('lS1').style.width=(a/S*100)+'%'; el('lS2').style.width=(b/S*100)+'%'; el('lS3').style.width=(c/S*100)+'%';
+    el('lOut').innerHTML = '每份 = '+T+' ÷ '+S+' = <b>'+f(T/S,3)+'</b>　⇒　三份分别是 <b>'+f(sh[0],1)+' / '+f(sh[1],1)+' / '+f(sh[2],1)+'</b>（合计 '+f(sh[0]+sh[1]+sh[2],1)+'）';
+  }
+  ['lA','lB','lC','lT'].forEach(function(id){ el(id).addEventListener('input', drawLink); });
+
+  function drawUni(){
+    var p=num('uP'), q=num('uQ'), r=num('uR'), s=num('uS');
+    if(p<=0||q<=0||r<=0||s<=0){ el('uOut').textContent='四项都要是正数。'; el('uWhy').textContent=''; return; }
+    var L=lcm(q,r), A=p*L/q, B=L, C=s*L/r, g=gcd3(A,B,C);
+    el('uOut').innerHTML = '中项 b 要同时是 '+q+' 和 '+r+' 的倍数 → 取 <b>'+L+'</b>　⇒　a:b:c = <b>'+(A/g)+':'+(B/g)+':'+(C/g)+'</b>';
+    el('uWhy').innerHTML = '把两个比都放大到 b = '+L+'：a:b = '+p+':'+q+' = <b>'+A+':'+L+'</b>；b:c = '+r+':'+s+' = <b>'+L+':'+C+'</b>。中项统一了，才能首尾相接。';
+  }
+  ['uP','uQ','uR','uS'].forEach(function(id){ el(id).addEventListener('input', drawUni); });
+
+  /* ---------- 首屏计算 ---------- */
+  drawFrac(); drawCmp(); drawPc(); drawPP(); drawRatio(); drawProp();
+  drawEq(); drawGold(); drawFib(); drawLink(); drawUni();
+
+  /* ---------- 进度条 / 导航高亮 / 出现动画 ---------- */
+  var navLinks = Array.prototype.slice.call(document.querySelectorAll('nav.sticky a'));
+  var secs = Array.prototype.slice.call(document.querySelectorAll('section.sec'));
+  function onScroll(){
+    var h = document.documentElement.scrollHeight - window.innerHeight;
+    el('progress').style.width = (h>0 ? (window.scrollY/h*100) : 0)+'%';
+    var cur = secs[0];
+    secs.forEach(function(s){ if(s.getBoundingClientRect().top <= 140) cur = s; });
+    navLinks.forEach(function(a){ a.classList.toggle('on', a.getAttribute('href') === '#'+cur.id); });
+  }
+  window.addEventListener('scroll', onScroll, {passive:true});
+  window.addEventListener('resize', onScroll);
+  onScroll();
+
+  if('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('vis'); io.unobserve(e.target); } });
+    }, {threshold:.08, rootMargin:'0px 0px -30px 0px'});
+    document.querySelectorAll('.reveal').forEach(function(n){ io.observe(n); });
+  }
+  document.body.classList.add('js-on');
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AlphaGo 走棋计算模拟：棋盘与 MCTS 结合</title>
+    <style>
+        body {
+            margin: 0;
+            background-color: #0b0c10;
+            color: #c5c6c7;
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+        .header { text-align: center; max-width: 900px; }
+        h1 { color: #66fcf1; text-shadow: 0 0 10px rgba(102,252,241,0.4); margin-bottom: 10px; }
+        .desc { font-size: 0.95em; line-height: 1.6; color: #aaa; text-align: left; background: #1f2833; padding: 15px 25px; border-radius: 8px; border-left: 4px solid #45a29e; }
+        .desc strong { color: #66fcf1; }
+        canvas {
+            background: #000;
+            border: 1px solid #45a29e;
+            border-radius: 8px;
+            box-shadow: 0 0 30px rgba(69,162,158,0.15);
+            margin-top: 20px;
+        }
+        .controls { margin-top: 20px; }
+        button {
+            background: transparent; color: #66fcf1;
+            border: 1px solid #66fcf1; padding: 10px 30px;
+            border-radius: 30px; cursor: pointer; font-size: 16px;
+            transition: all 0.3s; font-weight: bold;
+        }
+        button:hover { background: #66fcf1; color: #0b0c10; box-shadow: 0 0 15px #66fcf1; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>AlphaGo 计算模拟：棋盘与 MCTS 分支结合展示</h1>
+        <div class="desc">
+            <strong>动画演示了蒙特卡洛树搜索 (MCTS) 的四个核心步骤：</strong><br>
+            1. <strong>Selection / Expansion (选择/扩展)</strong>：右侧分支树不断向右延伸，每条线代表一次虚拟推演。<br>
+            2. <strong>Simulation (模拟)</strong>：树节点通过青色虚线连接到左侧棋盘的空交叉点，表示 AI 正在评估该落子点的胜率 (Q值)。<br>
+            3. <strong>Backpropagation (回传)</strong>：访问次数 (N) 高的节点变得更大、更亮。<br>
+            4. <strong>Decision (决策)</strong>：当搜索结束，最优路径（金色高亮）被锁定，并在左侧棋盘真正落子。
+        </div>
+    </div>
+
+    <canvas id="simCanvas" width="1000" height="520"></canvas>
+    
+    <div class="controls">
+        <button id="toggleBtn">⏸ 暂停 / 继续</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width;
+        const h = canvas.height;
+
+        // 棋盘配置 (9x9 简化版)
+        const BOARD = { size: 9, cell: 36, ox: 60, oy: 80 };
+        let stones = [];
+        let occupied = new Set();
+
+        function getBoardXY(i, j) { return { x: BOARD.ox + i * BOARD.cell, y: BOARD.oy + j * BOARD.cell }; }
+        function getEmptyPoints() {
+            let pts = [];
+            for(let i=0; i<BOARD.size; i++) {
+                for(let j=0; j<BOARD.size; j++) {
+                    if(!occupied.has(`${i},${j}`)) pts.push({i, j});
+                }
+            }
+            return pts;
+        }
+
+        // MCTS 节点类
+        class MCTSNode {
+            constructor(x, y, depth, parent, targetPt) {
+                this.x = x; this.y = y; this.depth = depth; this.parent = parent;
+                this.children = [];
+                this.target = targetPt; // {i, j, x, y} 对应棋盘空点
+                this.N = Math.random() * 5; // 访问次数
+                this.Q = Math.random(); // 胜率评估 (0~1)
+                this.alpha = 0; // 透明度（用于淡入淡出）
+                this.inBestPath = false; // 是否是最佳路径
+            }
+        }
+
+        let rootNode = null;
+        let allNodes = [];
+        let bestNode = null;
+
+        // 状态机
+        let appState = 'SEARCHING'; // SEARCHING, EVALUATING, PLACING
+        let stateFrame = 0;
+        let frameCount = 0;
+        let dashOffset = 0;
+        let turnColor = 'black';
+        let isPaused = false;
+
+        function initTree() {
+            rootNode = new MCTSNode(430, 250, 0, null, null);
+            rootNode.alpha = 1;
+            allNodes = [rootNode];
+            bestNode = null;
+        }
+
+        // 模拟一次 MCTS 推演
+        function simulateSearch() {
+            if (!rootNode) return;
+            let curr = rootNode;
+            let path = [curr];
+            
+            // 1. 选择 (Selection) - 简化 UCB 逻辑，偏向未探索分支
+            while(curr.children.length > 0 && curr.depth < 8) {
+                let unvisited = curr.children.filter(c => c.N < 5);
+                let pool = unvisited.length > 0 ? unvisited : curr.children;
+                curr = pool[Math.floor(Math.random() * pool.length)];
+                path.push(curr);
+            }
+            
+            // 2. 扩展 (Expansion)
+            if (allNodes.length < 55 && Math.random() < 0.4) {
+                let empties = getEmptyPoints();
+                if (empties.length > 0) {
+                    let pt = empties[Math.floor(Math.random()*empties.length)];
+                    let bx = BOARD.ox + pt.i * BOARD.cell;
+                    let by = BOARD.oy + pt.j * BOARD.cell;
+                    let cx = curr.x + 30 + Math.random() * 40;
+                    let cy = curr.y + (Math.random() - 0.5) * 80;
+                    // 边界约束
+                    if (cx > 940) cx = 940;
+                    if (cy < 30) cy = 30;
+                    if (cy > 470) cy = 470;
+                    
+                    let child = new MCTSNode(cx, cy, curr.depth + 1, curr, {i: pt.i, j: pt.j, x: bx, y: by});
+                    child.alpha = 0;
+                    curr.children.push(child);
+                    allNodes.push(child);
+                }
+            }
+            
+            // 3 & 4. 模拟与回传 (Simulation & Backpropagation)
+            let reward = Math.random() > 0.4 ? 1 : 0;
+            path.forEach(n => {
+                n.N += 1;
+                n.Q = n.Q * ((n.N - 1) / n.N) + reward * (1 / n.N);
+            });
+        }
+
+        // 更新主逻辑
+        function updateState() {
+            stateFrame++;
+            if (appState === 'SEARCHING') {
+                for(let k=0; k<3; k++) simulateSearch(); // 加速生长
+                allNodes.forEach(n => { if(n.alpha < 1) n.alpha += 0.05; });
+                
+                if (stateFrame > 120) { // 约 2 秒后决策
+                    appState = 'EVALUATING';
+                    stateFrame = 0;
+                    let maxN = -1;
+                    bestNode = null;
+                    allNodes.forEach(n => {
+                        if (n.N > maxN) { maxN = n.N; bestNode = n; }
+                    });
+                    // 回溯标记最佳路径
+                    let curr = bestNode;
+                    while(curr) { curr.inBestPath = true; curr = curr.parent; }
+                }
+            } else if (appState === 'EVALUATING') {
+                if (stateFrame > 60) { // 1 秒后落子
+                    appState = 'PLACING';
+                    stateFrame = 0;
+                    if (bestNode && bestNode.target) {
+                        let t = bestNode.target;
+                        stones.push({ x: t.x, y: t.y, i: t.i, j: t.j, color: turnColor, anim: 0 });
+                        occupied.add(`${t.i},${t.j}`);
+                        turnColor = turnColor === 'black' ? 'white' : 'black';
+                    }
+                }
+            } else if (appState === 'PLACING') {
+                stones.forEach(s => { if(s.anim < 1) s.anim += 0.1; });
+                allNodes.forEach(n => { n.alpha -= 0.05; }); // 树淡出
+                
+                if (stateFrame > 40) { // 落子动画结束后重置计算
+                    if (occupied.size >= BOARD.size * BOARD.size) {
+                        stones = []; occupied.clear(); turnColor = 'black'; // 棋盘满则重开
+                    }
+                    initTree();
+                    appState = 'SEARCHING';
+                    stateFrame = 0;
+                }
+            }
+        }
+
+        // 绘制部件函数
+        function drawStone(ctx, x, y, r, color, alpha=1) {
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2);
+            let grad = ctx.createRadialGradient(x - r/3, y - r/3, r/10, x, y, r);
+            if (color === 'black') {
+                grad.addColorStop(0, '#555'); grad.addColorStop(1, '#111');
+                ctx.fillStyle = grad; ctx.shadowColor = '#66fcf1'; ctx.shadowBlur = 5;
+            } else {
+                grad.addColorStop(0, '#fff'); grad.addColorStop(1, '#ccc');
+                ctx.fillStyle = grad; ctx.shadowColor = '#fff'; ctx.shadowBlur = 5;
+            }
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function drawTree(node) {
+            if (!node) return;
+            node.children.forEach(child => {
+                ctx.beginPath();
+                ctx.moveTo(node.x, node.y);
+                ctx.lineTo(child.x, child.y);
+                
+                if (child.inBestPath) {
+                    ctx.strokeStyle = `rgba(242,169,0, ${node.alpha})`;
+                    ctx.lineWidth = 2 + Math.sqrt(child.N) * 0.3;
+                    ctx.shadowColor = '#f2a900'; ctx.shadowBlur = 10;
+                } else {
+                    ctx.strokeStyle = `rgba(102,252,241, ${0.3 * node.alpha})`;
+                    ctx.lineWidth = 1 + Math.sqrt(child.N) * 0.2;
+                    ctx.shadowBlur = 0;
+                }
+                ctx.setLineDash([4, 4]);
+                ctx.lineDashOffset = dashOffset;
+                ctx.stroke();
+                ctx.setLineDash([]); ctx.shadowBlur = 0;
+                drawTree(child);
+            });
+
+            ctx.beginPath();
+            ctx.arc(node.x, node.y, Math.max(2, Math.sqrt(node.N)*1.5), 0, Math.PI*2);
+            let h = 240 - node.Q * 120; // Q越高越偏绿，越低越偏蓝紫
+            ctx.fillStyle = `hsla(${h}, 80%, 50%, ${node.alpha})`;
+            ctx.fill();
+        }
+
+        function drawEvaluationLinks() {
+            if (!allNodes) return;
+            allNodes.forEach(n => {
+                if (n.target && n.alpha > 0.1) {
+                    // 决策阶段：最佳节点连金线到棋盘
+                    if (n === bestNode && appState === 'EVALUATING') {
+                        ctx.beginPath(); ctx.moveTo(n.x, n.y); ctx.lineTo(n.target.x, n.target.y);
+                        ctx.strokeStyle = 'rgba(242,169,0, 0.8)'; ctx.lineWidth = 2;
+                        ctx.setLineDash([4, 4]); ctx.lineDashOffset = dashOffset * 2; ctx.stroke(); ctx.setLineDash([]);
+                        
+                        // 棋盘目标点金色呼吸圈与数值
+                        let r = 12 + Math.sin(frameCount * 0.15) * 4;
+                        ctx.beginPath(); ctx.arc(n.target.x, n.target.y, r, 0, Math.PI*2);
+                        ctx.strokeStyle = 'rgba(242,169,0, 0.9)'; ctx.lineWidth = 2; ctx.stroke();
+                        ctx.fillStyle = 'rgba(242,169,0, 1)'; ctx.font = '10px monospace';
+                        ctx.fillText(`Q:${n.Q.toFixed(2)}`, n.target.x + 14, n.target.y + 4);
+                    } 
+                    // 搜索阶段：随机闪烁少数评估线，模拟海量计算
+                    else if (appState === 'SEARCHING' && Math.random() < 0.05) {
+                        ctx.beginPath(); ctx.moveTo(n.x, n.y); ctx.lineTo(n.target.x, n.target.y);
+                        ctx.strokeStyle = `rgba(102,252,241, ${0.25 * n.alpha})`; ctx.lineWidth = 1; ctx.stroke();
+                        ctx.beginPath(); ctx.arc(n.target.x, n.target.y, 8, 0, Math.PI*2);
+                        ctx.strokeStyle = `rgba(102,252,241, 0.4)`; ctx.lineWidth = 1; ctx.stroke();
+                        ctx.fillStyle = 'rgba(102,252,241,0.8)'; ctx.font = '10px monospace';
+                        ctx.fillText(`Q:${n.Q.toFixed(2)}`, n.target.x + 12, n.target.y + 4);
+                    }
+                }
+            });
+        }
+
+        function drawBoard() {
+            // 棋盘底板
+            ctx.fillStyle = 'rgba(31, 40, 51, 0.6)';
+            ctx.fillRect(BOARD.ox - 20, BOARD.oy - 20, BOARD.size*BOARD.cell + 40, BOARD.size*BOARD.cell + 40);
+            
+            // 网格线
+            ctx.strokeStyle = 'rgba(102, 252, 241, 0.3)';
+            ctx.lineWidth = 1;
+            for(let i=0; i<BOARD.size; i++){
+                ctx.beginPath(); ctx.moveTo(BOARD.ox + i*BOARD.cell, BOARD.oy); ctx.lineTo(BOARD.ox + i*BOARD.cell, BOARD.oy + (BOARD.size-1)*BOARD.cell); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(BOARD.ox, BOARD.oy + i*BOARD.cell); ctx.lineTo(BOARD.ox + (BOARD.size-1)*BOARD.cell, BOARD.oy + i*BOARD.cell); ctx.stroke();
+            }
+            // 星位
+            const stars = [2, 4, 6];
+            ctx.fillStyle = 'rgba(102, 252, 241, 0.6)';
+            stars.forEach(i => { stars.forEach(j => {
+                ctx.beginPath(); ctx.arc(BOARD.ox + i*BOARD.cell, BOARD.oy + j*BOARD.cell, 3, 0, Math.PI*2); ctx.fill();
+            })});
+            
+            // 棋子
+            stones.forEach(s => { drawStone(ctx, s.x, s.y, BOARD.cell*0.45*s.anim, s.color, 1); });
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, w, h);
+            
+            // 背景分区提示
+            ctx.fillStyle = 'rgba(255,255,255,0.02)'; ctx.fillRect(0, 0, 400, h);
+            ctx.fillStyle = 'rgba(102, 252, 241, 0.4)'; ctx.font = '16px sans-serif';
+            ctx.fillText('真实棋盘 (BOARD)', 20, 30);
+            ctx.fillText('AI 计算分支 (MCTS)', 450, 30);
+            
+            drawEvaluationLinks();
+            if (rootNode) drawTree(rootNode);
+            drawBoard();
+            
+            // 状态指示
+            let stateText = appState === 'SEARCHING' ? '思考中: 扩展分支与评估候选点...' :
+                            appState === 'EVALUATING' ? '决策中: 锁定最优落子路径 (金色)' :
+                            '落子中: 执行最终决策...';
+            ctx.fillStyle = '#f2a900'; ctx.font = 'bold 16px sans-serif';
+            ctx.fillText(stateText, 400, 495);
+            
+            // 当前落子方
+            ctx.fillStyle = turnColor === 'black' ? '#111' : '#fff';
+            ctx.beginPath(); ctx.arc(400, 495, 8, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = '#c5c6c7'; ctx.fillText('当前 AI 执子', 420, 500);
+        }
+
+        // 主循环
+        function loop() {
+            if (!isPaused) {
+                frameCount++;
+                dashOffset--;
+                updateState();
+                draw();
+            }
+            requestAnimationFrame(loop);
+        }
+
+        // 按钮交互
+        document.getElementById('toggleBtn').addEventListener('click', () => { isPaused = !isPaused; });
+
+        // 启动
+        initTree();
+        loop();
+    </script>
+</body>
+</html>

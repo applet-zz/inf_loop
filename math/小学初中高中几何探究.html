@@ -1,0 +1,1768 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>几何探究 · 从看见形状到看懂空间</title>
+<style>
+  :root{
+    --teal:#1f8a8a; --teal-dark:#136363; --teal-light:#e3f4f4;
+    --blue:#2b6cb0; --blue-light:#e8f0fa;
+    --orange:#e8843c; --orange-light:#fdeee0;
+    --purple:#7a5cc4; --purple-light:#efe9fa;
+    --pink:#d6497c; --pink-light:#fbe9f0;
+    --ink:#24313f; --ink-soft:#5a6b7c;
+    --bg:#f6f9fa; --card:#ffffff; --line:#dfe8ec;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:"Microsoft YaHei","PingFang SC","Segoe UI",sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.75;
+  }
+  /* ---------- 顶部横幅 ---------- */
+  .hero{
+    background:linear-gradient(135deg,#114a6b 0%,#1f8a8a 40%,#7a5cc4 100%);
+    color:#fff; padding:56px 20px 84px; text-align:center; position:relative; overflow:hidden;
+  }
+  .hero::before,.hero::after{
+    content:""; position:absolute; border-radius:50%; opacity:.14; background:#fff;
+    animation:float 9s ease-in-out infinite;
+  }
+  .hero::before{width:230px;height:230px;top:-70px;left:-50px;}
+  .hero::after{width:320px;height:320px;bottom:-150px;right:-70px;animation-delay:4s;}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(26px)}}
+  .hero h1{font-size:2.35rem; letter-spacing:2px; position:relative;}
+  .hero p{margin-top:12px; opacity:.93; font-size:1.02rem; position:relative;}
+  .hero .badges{margin-top:22px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap; position:relative;}
+  .hero .badges span{
+    background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.35);
+    padding:6px 16px; border-radius:999px; font-size:.88rem;
+  }
+  /* ---------- 导航 ---------- */
+  nav.sticky{
+    position:sticky; top:0; z-index:50; background:rgba(255,255,255,.95);
+    backdrop-filter:blur(6px); border-bottom:1px solid var(--line);
+    display:flex; gap:2px; justify-content:center; flex-wrap:wrap; padding:8px 10px;
+  }
+  nav.sticky a{
+    color:var(--ink-soft); text-decoration:none; font-size:.87rem; padding:6px 12px; border-radius:999px;
+    transition:.25s;
+  }
+  nav.sticky a:hover{background:var(--teal-light); color:var(--teal-dark);}
+  /* ---------- 版式 ---------- */
+  main{max-width:1060px; margin:0 auto; padding:20px 18px 80px;}
+  section{
+    background:var(--card); border:1px solid var(--line); border-radius:18px;
+    padding:32px 30px; margin-top:32px; box-shadow:0 4px 18px rgba(30,60,70,.06);
+  }
+  section h2{font-size:1.42rem; display:flex; align-items:center; gap:12px; margin-bottom:4px; flex-wrap:wrap;}
+  .num{
+    width:38px;height:38px;border-radius:11px; color:#fff; display:inline-flex;
+    align-items:center;justify-content:center; font-size:1.02rem; flex:none;
+    box-shadow:0 3px 8px rgba(0,0,0,.15); font-family:Consolas,monospace;
+  }
+  .stage{
+    font-size:.74rem; padding:3px 11px; border-radius:999px; font-weight:normal; letter-spacing:.5px;
+    vertical-align:middle;
+  }
+  .stage.p{background:var(--teal-light); color:var(--teal-dark);}
+  .stage.m{background:var(--blue-light); color:var(--blue);}
+  .stage.h{background:var(--purple-light); color:var(--purple);}
+  .lead{color:var(--ink-soft); margin:10px 0 18px;}
+  .cols{display:grid; grid-template-columns:1.35fr 1fr; gap:22px; align-items:start;}
+  .cols.c3d{grid-template-columns:1.45fr 1fr;}
+  @media (max-width:860px){.cols, .cols.c3d{grid-template-columns:1fr;}}
+  .card-mini{
+    background:var(--teal-light); border-radius:14px; padding:15px 18px; font-size:.93rem;
+  }
+  .card-mini.blue{background:var(--blue-light);} .card-mini.orange{background:var(--orange-light);}
+  .card-mini.purple{background:var(--purple-light);} .card-mini.pink{background:var(--pink-light);}
+  .card-mini h4{margin-bottom:6px; color:var(--teal-dark); font-size:.98rem;}
+  .card-mini.blue h4{color:var(--blue);} .card-mini.orange h4{color:#c26222;}
+  .card-mini.purple h4{color:var(--purple);} .card-mini.pink h4{color:var(--pink);}
+  /* ---------- 画布与控件 ---------- */
+  .stage-box{position:relative; border:1px solid var(--line); border-radius:14px; background:#fbfdfe; padding:10px;}
+  canvas{display:block; width:100%; border-radius:10px; background:#fff; touch-action:none;}
+  .panel{border:1px solid var(--line); border-radius:14px; padding:16px; background:#fbfdfe;}
+  .ctrl{display:flex; align-items:center; gap:10px; margin:9px 0; font-size:.94rem;}
+  .ctrl label{width:96px; flex:none; color:var(--ink-soft);}
+  .ctrl input[type=range]{flex:1; accent-color:var(--teal); min-width:60px;}
+  .ctrl .val{
+    width:70px; flex:none; text-align:center; font-family:Consolas,monospace; background:var(--teal-light);
+    border-radius:8px; color:var(--teal-dark); font-weight:bold; font-size:.9rem;
+  }
+  .readout{
+    margin-top:12px; background:#f2f7f8; border:1px dashed #b8d8d8; border-radius:10px;
+    padding:10px 12px; font-family:Consolas,monospace; font-size:.88rem; line-height:1.8; color:#28585f;
+  }
+  .readout b{color:var(--teal-dark);}
+  .formula{
+    font-family:"Cambria Math",Georgia,serif; font-size:1.08rem; text-align:center;
+    background:#f2f7f8; border:1px dashed var(--teal); border-radius:10px; padding:9px; margin:10px 0;
+  }
+  .formula.blue{background:#eef4fb; border-color:#9dc0e4;}
+  .formula.purple{background:#f3f0fb; border-color:#c3b3e8;}
+  button.btn{
+    background:var(--teal); color:#fff; border:none; border-radius:10px; padding:8px 18px;
+    font-size:.92rem; cursor:pointer; transition:.2s; margin:4px 6px 4px 0; font-family:inherit;
+  }
+  button.btn:hover{background:var(--teal-dark); transform:translateY(-1px);}
+  button.btn.blue{background:var(--blue);} button.btn.blue:hover{background:#1f5694;}
+  button.btn.purple{background:var(--purple);} button.btn.purple:hover{background:#63459f;}
+  button.btn.ghost{background:#fff; color:var(--ink-soft); border:1px solid var(--line);}
+  button.btn.ghost:hover{background:#f2f7f8; color:var(--teal-dark);}
+  button.btn.sel{background:var(--teal-dark); box-shadow:0 0 0 3px rgba(31,138,138,.25);}
+  button.btn.sel.blue{background:#1f5694; box-shadow:0 0 0 3px rgba(43,108,176,.25);}
+  button.btn.sel.purple{background:#63459f; box-shadow:0 0 0 3px rgba(122,92,196,.25);}
+  .row{display:flex; flex-wrap:wrap; align-items:center; gap:6px;}
+  .tagrow{display:flex; flex-wrap:wrap; gap:2px; margin-bottom:10px;}
+  .tagrow .btn{padding:6px 13px; font-size:.86rem; margin:3px 4px 3px 0;}
+  .hint-line{font-size:.84rem; color:#8b9aa8; margin-top:8px;}
+  /* ---------- 知识地图 ---------- */
+  .ladder{display:grid; gap:14px;}
+  .rung{
+    display:grid; grid-template-columns:84px 1fr; gap:14px; align-items:center;
+    border:1px solid var(--line); border-radius:14px; padding:14px 16px; background:#fbfdfe;
+  }
+  .rung .lv{
+    text-align:center; border-radius:11px; padding:10px 4px; color:#fff; font-weight:bold; font-size:.9rem;
+    line-height:1.4;
+  }
+  .rung .lv small{display:block; font-weight:normal; font-size:.7rem; opacity:.85;}
+  .chips{display:flex; flex-wrap:wrap; gap:8px;}
+  .chip{
+    background:#fff; border:1px solid var(--line); border-radius:999px; padding:5px 14px;
+    font-size:.86rem; color:var(--ink-soft);
+  }
+  .chip.on{background:var(--teal-light); border-color:#a9d5d5; color:var(--teal-dark); font-weight:bold;}
+  .arrowdown{text-align:center; color:#c3d2da; font-size:1.1rem; margin:-6px 0; line-height:1;}
+  @media (max-width:620px){
+    .rung{grid-template-columns:1fr; gap:8px;}
+    .rung .lv{padding:6px;}
+    .hero h1{font-size:1.7rem;}
+    section{padding:26px 18px;}
+  }
+  /* ---------- 小测 ---------- */
+  .quiz{border-top:1px dashed var(--line); padding-top:16px; margin-top:16px;}
+  .quiz:first-of-type{border-top:none; padding-top:0; margin-top:0;}
+  .quiz .q{font-weight:bold; margin-bottom:8px;}
+  .quiz-opts .quiz-opt{
+    display:block; width:100%; text-align:left; background:#f4f9f9; border:1px solid var(--line);
+    border-radius:10px; padding:9px 14px; margin:6px 0; cursor:pointer; transition:.2s;
+    font-size:.94rem; font-family:inherit; color:var(--ink);
+  }
+  .quiz-opts .quiz-opt:hover{border-color:var(--teal); background:var(--teal-light);}
+  .quiz-opts .quiz-opt.right{background:#e2f6e6; border-color:#3aa65c; color:#256b3c;}
+  .quiz-opts .quiz-opt.wrong{background:#fdeaea; border-color:#d05555; color:#8f2f2f;}
+  .fb{font-size:.9rem; min-height:20px; margin-top:4px;}
+  footer{text-align:center; color:var(--ink-soft); font-size:.85rem; padding:30px 0 10px;}
+  .reveal{opacity:0; transform:translateY(24px); transition:.7s;}
+  .reveal.vis{opacity:1; transform:none;}
+  .keypoint{font-weight:bold; color:var(--teal-dark);}
+  ul.tight{padding-left:20px;} ul.tight li{margin:5px 0;}
+  .solidinfo{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:10px 0 4px;
+  }
+  .solidinfo div{
+    background:#f2f7f8; border-radius:10px; padding:8px 6px; text-align:center; font-size:.82rem;
+    color:var(--ink-soft);
+  }
+  .solidinfo div b{display:block; font-size:1.18rem; color:var(--teal-dark); font-family:Consolas,monospace;}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <h1>📐 几何探究乐园</h1>
+  <p>从「看见形状」到「看懂空间」—— 小学摸一摸、初中推一推、高中转一转</p>
+  <div class="badges">
+    <span>🔺 认识图形</span><span>📏 周长面积</span><span>🪞 对称</span>
+    <span>📐 内角和</span><span>🟦 勾股定理</span><span>🔍 相似</span>
+    <span>⭕ 圆</span><span>🧊 立体几何 · 可旋转</span><span>🥚 圆锥曲线</span>
+  </div>
+</header>
+
+<nav class="sticky">
+  <a href="#map">知识地图</a><a href="#poly">认识图形</a><a href="#area">周长面积</a>
+  <a href="#sym">对称</a><a href="#angle">内角和</a><a href="#pyth">勾股</a>
+  <a href="#similar">相似</a><a href="#circle">圆</a><a href="#space">立体几何</a>
+  <a href="#conic">圆锥曲线</a><a href="#quiz">小测</a>
+</nav>
+
+<main>
+
+<!-- ============ 0. 知识地图 ============ -->
+<section id="map" class="reveal">
+  <h2><span class="num" style="background:var(--teal)">0</span>知识地图：几何是三级台阶</h2>
+  <p class="lead">同一条线，小学生叫它「边」，初中生叫它「线段」，高中生用向量表示它。几何不是换内容，而是把同一件事越看越深。</p>
+  <div class="ladder">
+    <div class="rung">
+      <div class="lv" style="background:var(--teal)">小学<small>看形状</small></div>
+      <div class="chips">
+        <span class="chip on">三角形/四边形</span><span class="chip">边 顶点 角</span>
+        <span class="chip">周长 面积</span><span class="chip">对称与对折</span><span class="chip">观察与拼摆</span>
+      </div>
+    </div>
+    <div class="arrowdown">▼</div>
+    <div class="rung">
+      <div class="lv" style="background:var(--blue)">初中<small>讲道理</small></div>
+      <div class="chips">
+        <span class="chip on">内角和 180°</span><span class="chip">勾股定理</span>
+        <span class="chip">全等与相似</span><span class="chip">圆的性质</span><span class="chip">推理与证明</span>
+      </div>
+    </div>
+    <div class="arrowdown">▼</div>
+    <div class="rung">
+      <div class="lv" style="background:var(--purple)">高中<small>进空间</small></div>
+      <div class="chips">
+        <span class="chip on">立体几何（可旋转）</span><span class="chip">体积 表面积</span>
+        <span class="chip">向量与坐标</span><span class="chip">圆锥曲线</span><span class="chip">空间想象</span>
+      </div>
+    </div>
+  </div>
+  <div class="card-mini" style="margin-top:16px">
+    <h4>🧭 这一页怎么用？</h4>
+    <ul class="tight">
+      <li>每个小节都有一块<b>能动手的画布</b>：拖一拖、拉一拉，图形会立刻回应你；</li>
+      <li><span class="keypoint">小学</span>重在「看见」——先有画面，再谈规律；<span class="keypoint">初中</span>重在「为什么」——用画面验证结论；<span class="keypoint">高中</span>重在「想得到」——在脑子里转起三维的模型。</li>
+      <li>第 8 节的立体几何可以<b>拖动旋转、滚轮缩放</b>，务必亲手转一转。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ 1. 认识图形（小学） ============ -->
+<section id="poly" class="reveal">
+  <h2><span class="num" style="background:var(--teal)">1</span>多边形的家族 <span class="stage p">小学 · 图形认识</span></h2>
+  <p class="lead">三条边叫三角形，四条边叫四边形……名字就写在脸上。<b>拖动滑块</b>，看边数一个个加上去，形状怎么慢慢变"圆"。</p>
+  <div class="cols">
+    <div class="stage-box"><canvas id="polyCv"></canvas></div>
+    <div>
+      <div class="panel">
+        <div class="ctrl">
+          <label>边数 n</label>
+          <input type="range" id="polyN" min="3" max="12" step="1" value="5">
+          <span class="val" id="polyNVal">5</span>
+        </div>
+        <div class="tagrow" style="margin-top:6px">
+          <button class="btn ghost" data-n="3">三角形</button>
+          <button class="btn ghost" data-n="4">四边形</button>
+          <button class="btn ghost" data-n="6">六边形</button>
+          <button class="btn ghost" data-n="8">八边形</button>
+          <button class="btn ghost" data-n="12">十二边形</button>
+        </div>
+        <div class="readout" id="polyOut"></div>
+      </div>
+      <div class="card-mini" style="margin-top:14px">
+        <h4>💡 已经藏着初中的知识</h4>
+        边数 n 每多 1，就多 1 个顶点、1 条边，内角和就多 180°。公式是 <b>(n−2)×180°</b>——这就是第 4 节要亲手验证的结论。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2. 周长与面积（小学） ============ -->
+<section id="area" class="reveal">
+  <h2><span class="num" style="background:var(--teal)">2</span>面积为什么是「长 × 宽」 <span class="stage p">小学 · 度量</span></h2>
+  <p class="lead">面积不是背下来的，是<b>数出来的</b>：一个长方形里能塞进多少个 1×1 的小方格，它的面积就是多少。点「铺格子」看它被一个个填满。</p>
+  <div class="cols">
+    <div class="stage-box"><canvas id="areaCv"></canvas></div>
+    <div>
+      <div class="panel">
+        <div class="ctrl"><label>长（格）</label><input type="range" id="areaW" min="2" max="8" step="1" value="5"><span class="val" id="areaWVal">5</span></div>
+        <div class="ctrl"><label>宽（格）</label><input type="range" id="areaH" min="2" max="6" step="1" value="3"><span class="val" id="areaHVal">3</span></div>
+        <div style="margin-top:10px">
+          <button class="btn" id="areaFill">▶ 铺格子</button>
+          <button class="btn ghost" id="areaClear">清空</button>
+        </div>
+        <div class="readout" id="areaOut"></div>
+      </div>
+      <div class="card-mini orange" style="margin-top:14px">
+        <h4>🧩 周长和面积别搞混</h4>
+        周长是<b>走一圈的长度</b>（一条线），面积是<b>铺满的大小</b>（一整片）。长 5 宽 3：周长 16，面积 15——数字接近，含义完全不同。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3. 对称（小学） ============ -->
+<section id="sym" class="reveal">
+  <h2><span class="num" style="background:var(--teal)">3</span>对称轴：对折后能重合 <span class="stage p">小学 · 图形的运动</span></h2>
+  <p class="lead">把图形沿一条直线对折，两边能<b>完全重合</b>，这条直线就是对称轴。同一个图形可能有很多条，也可能一条都没有。</p>
+  <div class="cols">
+    <div class="stage-box"><canvas id="symCv"></canvas></div>
+    <div>
+      <div class="panel">
+        <div class="tagrow" id="symTabs">
+          <button class="btn ghost" data-shape="square">正方形</button>
+          <button class="btn ghost" data-shape="rect">长方形</button>
+          <button class="btn ghost" data-shape="equi">等边三角形</button>
+          <button class="btn ghost" data-shape="iso">等腰三角形</button>
+          <button class="btn ghost" data-shape="trap">等腰梯形</button>
+          <button class="btn ghost" data-shape="para">平行四边形</button>
+          <button class="btn ghost" data-shape="circle">圆</button>
+        </div>
+        <div class="readout" id="symOut"></div>
+      </div>
+      <div class="card-mini purple" style="margin-top:14px">
+        <h4>🪞 小心这两个"坑"</h4>
+        长方形只有 <b>2</b> 条对称轴（两条对角线<b>不是</b>），正方形有 <b>4</b> 条；平行四边形<b>一条都没有</b>——它只是"中心对称"，不是轴对称。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4. 三角形内角和（初中） ============ -->
+<section id="angle" class="reveal">
+  <h2><span class="num" style="background:var(--blue)">4</span>三角形内角和凭什么是 180° <span class="stage m">初中 · 推理</span></h2>
+  <p class="lead">拖动任意一个顶点，把三角形拉得又扁又歪——三个角的度数一直在变，<b>加起来永远是 180°</b>。这不是巧合，是必然。</p>
+  <div class="cols">
+    <div class="stage-box"><canvas id="angCv" style="cursor:grab"></canvas></div>
+    <div>
+      <div class="panel">
+        <div class="readout" id="angOut"></div>
+        <div class="formula blue" style="margin-top:10px">∠A + ∠B + ∠C = 180°</div>
+        <p class="hint-line">试着把 A 点拖到和 B、C 几乎一条线上——A 角趋近 180°，另外两个角同时趋近 0°，和仍然守着 180°。</p>
+      </div>
+      <div class="card-mini blue" style="margin-top:14px">
+        <h4>📖 为什么一定成立</h4>
+        过顶点 A 作一条平行于 BC 的直线，∠B 与 ∠C 就"搬"到了 A 的两侧，三个角正好拼成一条直线 = 平角 = 180°。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5. 勾股定理（初中） ============ -->
+<section id="pyth" class="reveal">
+  <h2><span class="num" style="background:var(--blue)">5</span>勾股定理：三个正方形的关系 <span class="stage m">初中 · 定理</span></h2>
+  <p class="lead">直角三角形两条直角边上各"长"出一个正方形，斜边上的正方形面积，<b>恰好等于前两个之和</b>。拖动滑块，看这个等式一直成立。</p>
+  <div class="cols">
+    <div class="stage-box"><canvas id="pythCv"></canvas></div>
+    <div>
+      <div class="panel">
+        <div class="ctrl"><label>直角边 a</label><input type="range" id="pythA" min="3" max="7" step="1" value="3"><span class="val" id="pythAVal">3</span></div>
+        <div class="ctrl"><label>直角边 b</label><input type="range" id="pythB" min="3" max="7" step="1" value="4"><span class="val" id="pythBVal">4</span></div>
+        <div class="readout" id="pythOut"></div>
+        <div class="formula blue" style="margin-top:10px">a² + b² = c²</div>
+      </div>
+      <div class="card-mini" style="margin-top:14px">
+        <h4>🏛 三千年前就在用</h4>
+        古埃及人用一根打 12 个结的绳子，围出边长 3、4、5 的三角形，就能得到<strong>绝对直角</strong>——盖房子、量土地都用它。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 6. 相似（初中） ============ -->
+<section id="similar" class="reveal">
+  <h2><span class="num" style="background:var(--blue)">6</span>相似：形状不变，只是放大 <span class="stage m">初中 · 比例</span></h2>
+  <p class="lead">把一张三角形照片放大，角一点没变，边按同一个倍数变长。拖动 k，看<b>边比是 k、面积比是 k²</b>。</p>
+  <div class="cols">
+    <div class="stage-box"><canvas id="simCv"></canvas></div>
+    <div>
+      <div class="panel">
+        <div class="ctrl"><label>放大倍数 k</label><input type="range" id="simK" min="0.6" max="2.2" step="0.1" value="1.6"><span class="val" id="simKVal">1.6</span></div>
+        <div class="readout" id="simOut"></div>
+      </div>
+      <div class="card-mini orange" style="margin-top:14px">
+        <h4>⚠️ 最容易错的一句</h4>
+        边长变成 2 倍，面积变成 <b>4 倍</b>；边长变成 3 倍，面积变成 <b>9 倍</b>。买披萨时"直径大一倍"可不止多一倍料。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 7. 圆（初中） ============ -->
+<section id="circle" class="reveal">
+  <h2><span class="num" style="background:var(--blue)">7</span>圆：一个半径决定一切 <span class="stage m">初中 · 圆</span></h2>
+  <p class="lead">圆心定了位置，半径定了大小。半径一变，周长按 <b>2πr</b> 变、面积按 <b>πr²</b> 变——一个一次、一个二次。</p>
+  <div class="cols">
+    <div class="stage-box"><canvas id="cirCv"></canvas></div>
+    <div>
+      <div class="panel">
+        <div class="ctrl"><label>半径 r</label><input type="range" id="cirR" min="1" max="6" step="0.5" value="3"><span class="val" id="cirRVal">3.0</span></div>
+        <div class="readout" id="cirOut"></div>
+        <div class="formula blue" style="margin-top:10px">C = 2πr &nbsp;&nbsp;|&nbsp;&nbsp; S = πr²</div>
+      </div>
+      <div class="card-mini pink" style="margin-top:14px">
+        <h4>🍕 半径翻倍会怎样</h4>
+        半径 ×2 → 周长 ×2，但面积 ×4。所以 12 寸披萨 ≈ 1.4 个 9 寸披萨，不是 1.33 个。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 8. 立体几何（高中）★ ============ -->
+<section id="space" class="reveal">
+  <h2><span class="num" style="background:var(--purple)">8</span>立体几何：把图形转起来 <span class="stage h">高中 · 空间想象</span></h2>
+  <p class="lead">纸上画不出立体感，是因为它只有一个角度。<b>拖动画面旋转它、滚轮放大它</b>，虚线是被挡住的棱——这正是课本上那些虚线的来由。</p>
+
+  <div class="tagrow" id="solidTabs">
+    <button class="btn purple sel" data-solid="cube">正方体</button>
+    <button class="btn ghost" data-solid="cuboid">长方体</button>
+    <button class="btn ghost" data-solid="prism">三棱柱</button>
+    <button class="btn ghost" data-solid="pyramid">四棱锥</button>
+    <button class="btn ghost" data-solid="cylinder">圆柱</button>
+    <button class="btn ghost" data-solid="cone">圆锥</button>
+    <button class="btn ghost" data-solid="sphere">球</button>
+  </div>
+
+  <div class="cols c3d">
+    <div>
+      <div class="stage-box" style="background:linear-gradient(160deg,#fbfdff,#eef4fa)">
+        <canvas id="solidCv" style="cursor:grab"></canvas>
+        <div style="position:absolute; left:20px; bottom:16px; font-size:.78rem; color:#93a6b4; background:rgba(255,255,255,.86); padding:3px 10px; border-radius:999px;">
+          🖱 拖动旋转 · 滚轮缩放 · 双击复位
+        </div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn purple" id="sdAuto">⏸ 暂停旋转</button>
+        <button class="btn ghost" id="sdReset">↺ 重置视角</button>
+        <button class="btn ghost" id="sdZoomIn">＋ 放大</button>
+        <button class="btn ghost" id="sdZoomOut">－ 缩小</button>
+        <button class="btn ghost" id="sdLabel">A 显示字母</button>
+        <span class="val" id="sdZoomVal" style="display:inline-block;width:auto;padding:5px 12px">100%</span>
+      </div>
+    </div>
+    <div>
+      <div class="panel">
+        <div id="sdName" style="font-weight:bold; font-size:1.02rem; color:var(--purple); margin-bottom:2px">正方体</div>
+        <div id="sdDesc" style="font-size:.86rem; color:var(--ink-soft); min-height:38px"></div>
+        <div class="solidinfo" id="sdCounts"></div>
+        <div class="readout" id="sdOut" style="margin-top:8px"></div>
+      </div>
+      <div class="card-mini purple" style="margin-top:14px">
+        <h4>🧠 一个必考的公式</h4>
+        多面体都满足 <b>V − E + F = 2</b>（顶点数 − 棱数 + 面数 = 2），这叫欧拉公式。数一数，验证一下。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 9. 圆锥曲线（高中） ============ -->
+<section id="conic" class="reveal">
+  <h2><span class="num" style="background:var(--purple)">9</span>从圆到椭圆：压扁一点点 <span class="stage h">高中 · 圆锥曲线</span></h2>
+  <p class="lead">圆是特殊的椭圆。把圆的横向半径拉长、纵向半径压短，就得到椭圆；<b>两个焦点</b>也随之出现，离心率 e 描述它有多"扁"。</p>
+  <div class="cols">
+    <div class="stage-box"><canvas id="conicCv"></canvas></div>
+    <div>
+      <div class="panel">
+        <div class="ctrl"><label>横半轴 a</label><input type="range" id="conicA" min="3" max="7" step="0.5" value="6"><span class="val" id="conicAVal">6.0</span></div>
+        <div class="ctrl"><label>纵半轴 b</label><input type="range" id="conicB" min="1" max="7" step="0.5" value="3.5"><span class="val" id="conicBVal">3.5</span></div>
+        <div class="readout" id="conicOut"></div>
+        <div class="formula purple" style="margin-top:10px">x²/a² + y²/b² = 1 &nbsp;&nbsp;|&nbsp;&nbsp; c² = a² − b²</div>
+      </div>
+      <div class="card-mini blue" style="margin-top:14px">
+        <h4>🪐 天上的椭圆</h4>
+        行星绕太阳的轨道就是椭圆，太阳在其中一个焦点上——开普勒第一定律。e 越大，轨道越扁，近日点与远日点差得越远。
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-top:34px; padding-top:28px; border-top:1px dashed #dfe8ee">
+    <h3 style="font-size:1.16rem; display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:2px">
+      同一个圆锥，三种切口
+      <span class="stage h">圆 · 椭圆 · 抛物线</span>
+    </h3>
+    <p class="lead" style="margin-top:10px">拿一刀去切同一个圆锥：<b>垂直于轴切，切口是圆；斜着切，切口是椭圆；与母线平行切，切口是抛物线</b>。三条曲线不是三个孤立公式，是同一个圆锥的三种切法——所以它们统称「圆锥曲线」。</p>
+
+    <div class="cols c3d">
+      <div>
+        <div class="stage-box" style="background:linear-gradient(160deg,#fbfdff,#eef4fa)">
+          <canvas id="coneCv" style="cursor:grab"></canvas>
+          <div style="position:absolute; left:20px; bottom:16px; font-size:.78rem; color:#93a6b4; background:rgba(255,255,255,.86); padding:3px 10px; border-radius:999px;">
+            🖱 拖动旋转 · 滚轮缩放 · 双击复位
+          </div>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn purple sel" data-cut="circle">① 垂直切 · 圆</button>
+          <button class="btn ghost" data-cut="ellipse">② 斜切 · 椭圆</button>
+          <button class="btn ghost" data-cut="parabola">③ 平行母线 · 抛物线</button>
+          <button class="btn ghost" id="coneReset">↺ 重置视角</button>
+        </div>
+      </div>
+      <div>
+        <div class="panel">
+          <div class="ctrl"><label>切面倾角 β</label><input type="range" id="cutAng" min="0" max="60" step="1" value="0"><span class="val" id="cutAngVal">0°</span></div>
+          <div class="readout" id="cutOut"></div>
+          <div class="formula purple" id="cutFormula" style="margin-top:10px">圆的方程　x² + y² = r²</div>
+        </div>
+        <div class="card-mini purple" style="margin-top:14px">
+          <h4>🔪 为什么偏偏抛物线「开着口跑掉」</h4>
+          这个圆锥的母线与轴成 30°。切面一旦也斜到 30°（与母线平行），它就再也追不上圆锥的另一侧——那一头一直开着，开到无穷远。圆和椭圆从两侧都能穿回来，所以是闭合的。
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 10. 小测 ============ -->
+<section id="quiz" class="reveal">
+  <h2><span class="num" style="background:var(--orange)">10</span>几何小测：五道题过一遍</h2>
+  <p class="lead">别翻回去，先凭直觉选；错了再看提示。</p>
+
+  <div class="quiz">
+    <p class="q">1. 一个五边形的内角和是多少度？</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" data-ok="0">360°</button>
+      <button class="quiz-opt" data-ok="1">540°</button>
+      <button class="quiz-opt" data-ok="0">720°</button>
+      <div class="fb"></div>
+    </div>
+  </div>
+
+  <div class="quiz">
+    <p class="q">2. 直角三角形两条直角边是 6 和 8，斜边是多少？</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" data-ok="0">10.5</button>
+      <button class="quiz-opt" data-ok="1">10</button>
+      <button class="quiz-opt" data-ok="0">14</button>
+      <div class="fb"></div>
+    </div>
+  </div>
+
+  <div class="quiz">
+    <p class="q">3. 平行四边形有几条对称轴？</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" data-ok="0">2 条</button>
+      <button class="quiz-opt" data-ok="0">4 条</button>
+      <button class="quiz-opt" data-ok="1">一条也没有</button>
+      <div class="fb"></div>
+    </div>
+  </div>
+
+  <div class="quiz">
+    <p class="q">4. 正方体有几条棱？</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" data-ok="0">6 条</button>
+      <button class="quiz-opt" data-ok="0">8 条</button>
+      <button class="quiz-opt" data-ok="1">12 条</button>
+      <div class="fb"></div>
+    </div>
+  </div>
+
+  <div class="quiz">
+    <p class="q">5. 一个圆的半径变成原来的 2 倍，面积变成原来的几倍？</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" data-ok="0">2 倍</button>
+      <button class="quiz-opt" data-ok="1">4 倍</button>
+      <button class="quiz-opt" data-ok="0">π 倍</button>
+      <div class="fb"></div>
+    </div>
+  </div>
+
+  <div class="card-mini" style="margin-top:18px">
+    <h4>🎯 课后三个小任务</h4>
+    <ul class="tight">
+      <li>用一张纸折出正方形，数一数它有几条对称轴，再沿对角线折一次看看会怎样；</li>
+      <li>在立体几何里把正方体转到"只看见一个面"的角度，再慢慢转回来看三个面；</li>
+      <li>找一个圆柱形的杯子，量出底面半径和高，用公式算算它的体积，再倒水验证。</li>
+    </ul>
+  </div>
+</section>
+
+<footer>几何探究乐园 ｜ 所有图形均为实时绘制 · 拖一拖、转一转，几何就活了 🔧</footer>
+</main>
+
+<script>
+/* ================= 通用工具 ================= */
+const $ = id => document.getElementById(id);
+const DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+/* 让画布随容器宽度自适应，并按 DPR 提高清晰度 */
+function mountCanvas(cv, ratio, draw){
+  let W = 600, H = 400, ctx = null;
+  function fit(){
+    const cw = Math.max(240, Math.floor(cv.clientWidth || (cv.parentElement && cv.parentElement.clientWidth) || 600));
+    const ch = Math.round(cw * ratio);
+    cv.width = Math.round(cw * DPR);
+    cv.height = Math.round(ch * DPR);
+    cv.style.height = ch + 'px';
+    ctx = cv.getContext('2d');
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    W = cw; H = ch;
+    draw(ctx, W, H);
+  }
+  let t = null;
+  window.addEventListener('resize', function(){ clearTimeout(t); t = setTimeout(fit, 140); });
+  fit();
+  return { fit: fit, redraw: function(){ if (ctx) draw(ctx, W, H); }, size: function(){ return [W, H]; } };
+}
+
+function clear(ctx, W, H, bg){
+  ctx.clearRect(0, 0, W, H);
+  if (bg){ ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H); }
+}
+function dot(ctx, x, y, r, color){
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = color; ctx.fill();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.stroke();
+}
+function label(ctx, text, x, y, color, size){
+  ctx.fillStyle = color || '#24313f';
+  ctx.font = 'bold ' + (size || 13) + 'px "Microsoft YaHei",sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y);
+}
+const fmt = (n, d) => {
+  const k = Math.pow(10, d === undefined ? 1 : d);
+  return (Math.round(n * k) / k).toFixed(d === undefined ? 1 : d);
+};
+/* RGB → HSL，用来给立体做"受光面/背光面"的明暗 */
+function rgb2hsl(c){
+  const r = c[0] / 255, g = c[1] / 255, b = c[2] / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+  const l = (mx + mn) / 2, d = mx - mn;
+  let h = 0, s = 0;
+  if (d > 0.0001){
+    s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+    if (mx === r) h = (g - b) / d + (g < b ? 6 : 0);
+    else if (mx === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h *= 60;
+  }
+  return [Math.round(h), Math.round(s * 100)];
+}
+
+/* ================= 1. 多边形 ================= */
+(function(){
+  const cv = $('polyCv');
+  let n = 5;
+  const m = mountCanvas(cv, 0.62, draw);
+
+  function draw(ctx, W, H){
+    clear(ctx, W, H, '#ffffff');
+    const cx = W / 2, cy = H / 2 + 4;
+    const R = Math.min(W, H) * 0.34;
+    const pts = [];
+    for (let i = 0; i < n; i++){
+      const a = -Math.PI / 2 + i * Math.PI * 2 / n;
+      pts.push([cx + R * Math.cos(a), cy + R * Math.sin(a)]);
+    }
+    ctx.beginPath();
+    pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(31,138,138,.10)'; ctx.fill();
+    ctx.strokeStyle = '#1f8a8a'; ctx.lineWidth = 2.6; ctx.lineJoin = 'round'; ctx.stroke();
+
+    // 圆心与半径线
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = '#cfdde2'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(pts[0][0], pts[0][1]); ctx.stroke();
+    ctx.setLineDash([]);
+    dot(ctx, cx, cy, 3, '#9db4bf');
+
+    pts.forEach((p, i) => {
+      dot(ctx, p[0], p[1], 4.5, '#e8843c');
+      const dx = p[0] - cx, dy = p[1] - cy, len = Math.hypot(dx, dy) || 1;
+      label(ctx, String.fromCharCode(65 + i), p[0] + dx / len * 17, p[1] + dy / len * 17, '#c26222', 12);
+    });
+
+    // 中心提示
+    label(ctx, n + ' 边形', cx, H - 16, '#8b9aa8', 13);
+  }
+
+  function update(){
+    const sum = (n - 2) * 180;
+    $('polyNVal').textContent = n;
+    $('polyOut').innerHTML =
+      '边数 <b>' + n + '</b> ｜ 顶点 <b>' + n + '</b> 个 ｜ 边 <b>' + n + '</b> 条<br>' +
+      '内角和 = (' + n + '−2)×180° = <b>' + sum + '°</b><br>' +
+      '每个内角平均 ≈ <b>' + fmt(sum / n, 1) + '°</b>';
+    m.redraw();
+  }
+
+  $('polyN').addEventListener('input', e => { n = +e.target.value; update(); });
+  document.querySelectorAll('[data-n]').forEach(b => {
+    b.addEventListener('click', () => { n = +b.dataset.n; $('polyN').value = n; update(); });
+  });
+  update();
+})();
+
+/* ================= 2. 面积与周长 ================= */
+(function(){
+  const cv = $('areaCv');
+  let w = 5, h = 3, filled = 0, timer = null;
+  const m = mountCanvas(cv, 0.62, draw);
+
+  function geom(W, H){
+    const cell = Math.min((W - 80) / 8, (H - 76) / 6, 54);
+    const gw = cell * w, gh = cell * h;
+    const x0 = (W - gw) / 2, y0 = (H - gh) / 2 - 6;
+    return { cell, x0, y0, gw, gh };
+  }
+
+  function draw(ctx, W, H){
+    clear(ctx, W, H, '#ffffff');
+    const g = geom(W, H), cell = g.cell, x0 = g.x0, y0 = g.y0;
+
+    // 空网格（8×6 的参考格）
+    ctx.strokeStyle = '#eef3f5'; ctx.lineWidth = 1;
+    for (let i = 0; i <= 8; i++){
+      ctx.beginPath(); ctx.moveTo(x0 + i * cell, y0 - cell); ctx.lineTo(x0 + i * cell, y0 + 6 * cell); ctx.stroke();
+    }
+    for (let j = 0; j <= 6; j++){
+      ctx.beginPath(); ctx.moveTo(x0, y0 + (j - 1) * cell); ctx.lineTo(x0 + 8 * cell, y0 + (j - 1) * cell); ctx.stroke();
+    }
+
+    // 已铺的格子
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++){
+      const idx = j * w + i;
+      if (idx >= filled) continue;
+      ctx.fillStyle = 'rgba(232,132,60,' + (0.16 + 0.10 * ((idx % 3))) + ')';
+      ctx.fillRect(x0 + i * cell + 1, y0 + j * cell + 1, cell - 2, cell - 2);
+      ctx.strokeStyle = 'rgba(232,132,60,.55)'; ctx.lineWidth = 1;
+      ctx.strokeRect(x0 + i * cell + 1, y0 + j * cell + 1, cell - 2, cell - 2);
+    }
+
+    // 外框 + 边长标注
+    ctx.strokeStyle = '#1f8a8a'; ctx.lineWidth = 3;
+    ctx.strokeRect(x0, y0, g.gw, g.gh);
+
+    label(ctx, '长 = ' + w + ' 格', x0 + g.gw / 2, y0 + g.gh + 20, '#136363', 13);
+    ctx.save();
+    ctx.translate(x0 - 20, y0 + g.gh / 2);
+    ctx.rotate(-Math.PI / 2);
+    label(ctx, '宽 = ' + h + ' 格', 0, 0, '#136363', 13);
+    ctx.restore();
+
+    label(ctx, filled + ' / ' + (w * h) + ' 个格子', x0 + g.gw / 2, y0 - 16, '#c26222', 13);
+  }
+
+  function update(){
+    $('areaWVal').textContent = w;
+    $('areaHVal').textContent = h;
+    $('areaOut').innerHTML =
+      '面积 = ' + w + ' × ' + h + ' = <b>' + (w * h) + '</b> 个小方格<br>' +
+      '周长 = (' + w + ' + ' + h + ') × 2 = <b>' + (2 * (w + h)) + '</b> 条边<br>' +
+      '已铺：<b>' + filled + '</b> 格';
+    m.redraw();
+  }
+
+  function stop(){ if (timer){ clearInterval(timer); timer = null; } }
+
+  $('areaFill').addEventListener('click', () => {
+    stop(); filled = 0; update();
+    const total = w * h;
+    timer = setInterval(() => {
+      filled++;
+      if (filled >= total){ filled = total; clearInterval(timer); timer = null; }
+      update();
+    }, 120);
+  });
+  $('areaClear').addEventListener('click', () => { stop(); filled = 0; update(); });
+  $('areaW').addEventListener('input', e => { w = +e.target.value; filled = 0; stop(); update(); });
+  $('areaH').addEventListener('input', e => { h = +e.target.value; filled = 0; stop(); update(); });
+  update();
+})();
+
+/* ================= 3. 对称轴 ================= */
+(function(){
+  const cv = $('symCv');
+  const shapes = {
+    square: { pts: [[-1,-1],[1,-1],[1,1],[-1,1]], axes: [0, 90, 45, 135], name: '正方形', tip: '4 条：2 条中线 + 2 条对角线' },
+    rect:   { pts: [[-1.5,-1],[1.5,-1],[1.5,1],[-1.5,1]], axes: [0, 90], name: '长方形', tip: '2 条中线；对角线对折不重合' },
+    equi:   { pts: [[0,-1.15],[1,-0.58],[1,0.58],[0,1.15],[-1,0.58],[-1,-0.58]], axes: [90, 210, 330], name: '等边三角形', tip: '3 条：每个顶点到对边中点' },
+    iso:    { pts: [[0,-1.25],[0.85,0.75],[-0.85,0.75]], axes: [90], name: '等腰三角形', tip: '1 条：底边的高' },
+    trap:   { pts: [[-0.7,-0.8],[0.7,-0.8],[1.2,0.7],[-1.2,0.7]], axes: [90], name: '等腰梯形', tip: '1 条：上下底中点的连线' },
+    para:   { pts: [[-1.2,-0.7],[0.6,-0.7],[1.2,0.7],[-0.6,0.7]], axes: [], name: '平行四边形', tip: '0 条：只有中心对称' },
+    circle: { circle: true, r: 1.15, axes: [0, 45, 90, 135], name: '圆', tip: '无数条：每条过圆心的直线都是' }
+  };
+  let cur = 'square';
+  const m = mountCanvas(cv, 0.62, draw);
+
+  function draw(ctx, W, H){
+    clear(ctx, W, H, '#ffffff');
+    const s = shapes[cur];
+    const cx = W / 2, cy = H / 2;
+    const k = Math.min(W / 4.2, H / 3.2);
+
+    // 对称轴
+    ctx.save();
+    ctx.setLineDash([7, 6]); ctx.lineWidth = 1.8; ctx.strokeStyle = 'rgba(122,92,196,.85)';
+    s.axes.forEach(deg => {
+      const a = -deg * Math.PI / 180;
+      const dx = Math.cos(a), dy = Math.sin(a);
+      ctx.beginPath();
+      ctx.moveTo(cx - dx * W, cy - dy * W);
+      ctx.lineTo(cx + dx * W, cy + dy * W);
+      ctx.stroke();
+    });
+    ctx.restore();
+
+    // 图形
+    ctx.beginPath();
+    if (s.circle){
+      ctx.arc(cx, cy, s.r * k, 0, Math.PI * 2);
+    } else {
+      s.pts.forEach((p, i) => {
+        const x = cx + p[0] * k, y = cy + p[1] * k;
+        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      });
+      ctx.closePath();
+    }
+    ctx.fillStyle = 'rgba(43,108,176,.12)'; ctx.fill();
+    ctx.strokeStyle = '#2b6cb0'; ctx.lineWidth = 2.6; ctx.lineJoin = 'round'; ctx.stroke();
+
+    if (!s.circle){
+      s.pts.forEach(p => dot(ctx, cx + p[0] * k, cy + p[1] * k, 3.6, '#2b6cb0'));
+    } else {
+      dot(ctx, cx, cy, 3.6, '#2b6cb0');
+    }
+
+    label(ctx, s.name + ' · ' + (s.axes.length ? (cur === 'circle' ? '无数条' : s.axes.length + ' 条') : '0 条') + '对称轴',
+      W / 2, H - 18, '#5a6b7c', 13);
+  }
+
+  function update(){
+    const s = shapes[cur];
+    const cnt = s.axes.length ? (cur === 'circle' ? '无数条' : s.axes.length + ' 条') : '0 条';
+    $('symOut').innerHTML = '<b>' + s.name + '</b>：' + cnt + '对称轴<br>' + s.tip;
+    m.redraw();
+  }
+
+  document.querySelectorAll('#symTabs [data-shape]').forEach(b => {
+    b.addEventListener('click', () => {
+      cur = b.dataset.shape;
+      document.querySelectorAll('#symTabs .btn').forEach(x => { x.classList.remove('sel'); x.classList.add('ghost'); });
+      b.classList.add('sel'); b.classList.remove('ghost');
+      update();
+    });
+  });
+  $('symTabs').querySelector('[data-shape="square"]').classList.add('sel');
+  $('symTabs').querySelector('[data-shape="square"]').classList.remove('ghost');
+  update();
+})();
+
+/* ================= 4. 三角形内角和 ================= */
+(function(){
+  const cv = $('angCv');
+  let P = [[0.28, 0.24], [0.80, 0.74], [0.14, 0.78]]; // 相对坐标
+  let drag = -1;
+  const COLORS = ['#d6497c', '#e8843c', '#2b6cb0'];
+  const m = mountCanvas(cv, 0.66, draw);
+
+  function toPx(W, H){
+    return P.map(p => [p[0] * W, p[1] * H]);
+  }
+
+  function angles(pts){
+    const out = [];
+    for (let i = 0; i < 3; i++){
+      const a = pts[i], b = pts[(i + 1) % 3], c = pts[(i + 2) % 3];
+      const v1 = [b[0] - a[0], b[1] - a[1]], v2 = [c[0] - a[0], c[1] - a[1]];
+      let d = (v1[0] * v2[0] + v1[1] * v2[1]) / (Math.hypot(v1[0], v1[1]) * Math.hypot(v2[0], v2[1]));
+      d = Math.max(-1, Math.min(1, d));
+      out.push(Math.acos(d) * 180 / Math.PI);
+    }
+    return out;
+  }
+
+  function draw(ctx, W, H){
+    clear(ctx, W, H, '#ffffff');
+    const pts = toPx(W, H);
+    const ang = angles(pts);
+
+    // 三角形
+    ctx.beginPath();
+    pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(43,108,176,.07)'; ctx.fill();
+    ctx.strokeStyle = '#2b6cb0'; ctx.lineWidth = 2.6; ctx.lineJoin = 'round'; ctx.stroke();
+
+    // 每个角画一段圆弧
+    pts.forEach((p, i) => {
+      const a1 = pts[(i + 1) % 3], a2 = pts[(i + 2) % 3];
+      const s1 = Math.atan2(a1[1] - p[1], a1[0] - p[0]);
+      const s2 = Math.atan2(a2[1] - p[1], a2[0] - p[0]);
+      let diff = s2 - s1;
+      while (diff <= -Math.PI) diff += Math.PI * 2;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      const r = Math.min(34, Math.max(22, Math.min(
+        Math.hypot(a1[0] - p[0], a1[1] - p[1]),
+        Math.hypot(a2[0] - p[0], a2[1] - p[1])) * 0.26));
+      ctx.beginPath();
+      ctx.arc(p[0], p[1], r, s1, s1 + diff, diff < 0);
+      ctx.strokeStyle = COLORS[i]; ctx.lineWidth = 3.4; ctx.stroke();
+
+      // 角度文字
+      const mid = s1 + diff / 2;
+      const tx = p[0] + Math.cos(mid) * (r + 22), ty = p[1] + Math.sin(mid) * (r + 22);
+      label(ctx, fmt(ang[i], 1) + '°', tx, ty, COLORS[i], 12.5);
+    });
+
+    pts.forEach((p, i) => {
+      dot(ctx, p[0], p[1], 7, COLORS[i]);
+      label(ctx, 'ABC'[i], p[0] + (p[0] < W / 2 ? -18 : 18), p[1] - 16, COLORS[i], 14);
+    });
+
+    label(ctx, '拖动任意顶点试试', W / 2, H - 14, '#a8b8c4', 12);
+  }
+
+  function update(){
+    const pts = toPx(...m.size());
+    const a = angles(pts);
+    const sum = a[0] + a[1] + a[2];
+    $('angOut').innerHTML =
+      '∠A = <b>' + fmt(a[0], 1) + '°</b>　∠B = <b>' + fmt(a[1], 1) + '°</b>　∠C = <b>' + fmt(a[2], 1) + '°</b><br>' +
+      '合计 = <b style="color:#d6497c">' + fmt(sum, 1) + '°</b>　（看上去总差一点点，是四舍五入的锅）';
+    m.redraw();
+  }
+
+  function pos(e){
+    const r = cv.getBoundingClientRect();
+    return [e.clientX - r.left, e.clientY - r.top];
+  }
+  cv.addEventListener('pointerdown', e => {
+    const p = pos(e), pts = toPx(...m.size());
+    let best = -1, bd = 1e9;
+    pts.forEach((q, i) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < bd){ bd = d; best = i; } });
+    if (bd < 34){ drag = best; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; }
+  });
+  cv.addEventListener('pointermove', e => {
+    if (drag < 0) return;
+    const p = pos(e), [W, H] = m.size();
+    P[drag] = [Math.max(0.06, Math.min(0.94, p[0] / W)), Math.max(0.10, Math.min(0.92, p[1] / H))];
+    update();
+  });
+  cv.addEventListener('pointerup', () => { drag = -1; cv.style.cursor = 'grab'; });
+  cv.addEventListener('pointercancel', () => { drag = -1; cv.style.cursor = 'grab'; });
+  update();
+})();
+
+/* ================= 5. 勾股定理 ================= */
+(function(){
+  const cv = $('pythCv');
+  let a = 3, b = 4;
+  const m = mountCanvas(cv, 0.66, draw);
+
+  function draw(ctx, W, H){
+    clear(ctx, W, H, '#ffffff');
+    const c = Math.hypot(a, b);
+    // 用一个"自动取景"的比例：先算三块正方形的外接矩形，再缩放到画布里
+    const bw = a + 2 * b, bh = 2 * a + b;
+    const K = Math.min(W * 0.86 / bw, H * 0.84 / bh);
+    const xmin = -b, ymin = -a;
+    const px = (x) => (W - bw * K) / 2 + (x - xmin) * K;
+    const py = (y) => (H + bh * K) / 2 - (y - ymin) * K;
+
+    const A = [px(0), py(0)], B = [px(a), py(0)], C = [px(0), py(b)];
+    const n = [b / c, a / c];              // 斜边外法向（数学坐标）
+    const D = [px(b), py(b + a)];          // C + n·c
+    const E = [px(a + b), py(a)];          // B + n·c
+
+    function quad(p, fill, stroke){
+      ctx.beginPath();
+      p.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]));
+      ctx.closePath();
+      ctx.fillStyle = fill; ctx.fill();
+      ctx.strokeStyle = stroke; ctx.lineWidth = 1.8; ctx.stroke();
+    }
+    // 三个正方形
+    quad([A, B, [px(a), py(-a)], [px(0), py(-a)]], 'rgba(31,138,138,.16)', '#1f8a8a');
+    quad([A, C, [px(-b), py(b)], [px(-b), py(0)]], 'rgba(232,132,60,.16)', '#e8843c');
+    quad([B, C, D, E], 'rgba(122,92,196,.15)', '#7a5cc4');
+
+    // 面积文字
+    label(ctx, 'a² = ' + (a * a), px(a / 2), py(-a / 2), '#136363', 13);
+    label(ctx, 'b² = ' + (b * b), px(-b / 2), py(b / 2), '#c26222', 13);
+    label(ctx, 'c² = ' + fmt(c * c, 1), px((a + b) / 2), py((a + b) / 2), '#63459f', 13);
+
+    // 三角形
+    ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.lineTo(C[0], C[1]); ctx.closePath();
+    ctx.fillStyle = 'rgba(43,108,176,.10)'; ctx.fill();
+    ctx.strokeStyle = '#2b6cb0'; ctx.lineWidth = 2.6; ctx.stroke();
+
+    // 直角标记
+    const s = Math.min(18, a * K * 0.28);
+    ctx.strokeStyle = '#2b6cb0'; ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    ctx.moveTo(A[0] + s, A[1]); ctx.lineTo(A[0] + s, A[1] - s); ctx.lineTo(A[0], A[1] - s);
+    ctx.stroke();
+
+    // 边长标注（只标斜边，直角边由正方形代答）
+    label(ctx, 'c=' + fmt(c, 2), (B[0] + C[0]) / 2 - 18, (B[1] + C[1]) / 2 + 16, '#63459f', 12.5);
+  }
+
+  function update(){
+    const c = Math.hypot(a, b);
+    $('pythAVal').textContent = a;
+    $('pythBVal').textContent = b;
+    $('pythOut').innerHTML =
+      'a² = ' + a + '² = <b>' + (a * a) + '</b><br>' +
+      'b² = ' + b + '² = <b>' + (b * b) + '</b><br>' +
+      'a² + b² = <b>' + (a * a + b * b) + '</b>　→　c = √' + (a * a + b * b) + ' = <b>' + fmt(c, 2) + '</b>';
+    m.redraw();
+  }
+  $('pythA').addEventListener('input', e => { a = +e.target.value; update(); });
+  $('pythB').addEventListener('input', e => { b = +e.target.value; update(); });
+  update();
+})();
+
+/* ================= 6. 相似 ================= */
+(function(){
+  const cv = $('simCv');
+  let k = 1.6;
+  const m = mountCanvas(cv, 0.6, draw);
+
+  function draw(ctx, W, H){
+    clear(ctx, W, H, '#ffffff');
+    // 原图 2×1.4；放大后 2k×1.4k，两块并排摆放，方便对比
+    const uW = W * 0.86 / (2.9 + 2 * k);
+    const uH = (H - 100) / (1.4 * k);
+    const u = Math.min(uW, uH);
+    const baseY = H - 40;
+    const totalW = 2 * u + 0.9 * u + 2 * k * u;
+    const x0 = (W - totalW) / 2;
+    const x1 = x0 + 2 * u + 0.9 * u;
+
+    function tri(x, w, h, fill, stroke){
+      ctx.beginPath();
+      ctx.moveTo(x, baseY); ctx.lineTo(x + w, baseY); ctx.lineTo(x, baseY - h); ctx.closePath();
+      ctx.fillStyle = fill; ctx.fill();
+      ctx.strokeStyle = stroke; ctx.lineWidth = 2.6; ctx.lineJoin = 'round'; ctx.stroke();
+      // 直角标记
+      const s = Math.min(14, w * 0.16);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x + s, baseY); ctx.lineTo(x + s, baseY - s); ctx.lineTo(x, baseY - s);
+      ctx.stroke();
+    }
+
+    tri(x0, 2 * u, 1.4 * u, 'rgba(43,108,176,.14)', '#2b6cb0');
+    tri(x1, 2 * k * u, 1.4 * k * u, 'rgba(232,132,60,.14)', '#e8843c');
+
+    // 底边长度
+    label(ctx, '底 = 2', x0 + u, baseY + 18, '#2b6cb0', 12.5);
+    label(ctx, '底 = ' + fmt(2 * k, 2), x1 + k * u, baseY + 18, '#c26222', 12.5);
+    // 高
+    label(ctx, '高 1.4', x0 + 22, baseY - 0.7 * u, '#2b6cb0', 12);
+    label(ctx, '高 ' + fmt(1.4 * k, 2), x1 + 30, baseY - 0.7 * k * u, '#c26222', 12);
+
+    // 角相等提示
+    label(ctx, '三个角完全一样', x0 + u, baseY - 1.4 * u - 18, '#2b6cb0', 12);
+    label(ctx, '三个角完全一样', x1 + k * u, baseY - 1.4 * k * u - 18, '#c26222', 12);
+
+    // 面积对比
+    label(ctx, '面积 S  →  放大 ' + fmt(k, 1) + ' 倍后面积 ' + fmt(k * k, 2) + 'S', W * 0.5, 24, '#5a6b7c', 12.5);
+  }
+
+  function update(){
+    $('simKVal').textContent = fmt(k, 1);
+    $('simOut').innerHTML =
+      '对应边比 = <b>' + fmt(k, 1) + '</b> : 1<br>' +
+      '面积比 = k² = <b>' + fmt(k * k, 2) + '</b> : 1<br>' +
+      '三个角完全没变 —— 形状相似只关心"角度相同、边成比例"';
+    m.redraw();
+  }
+  $('simK').addEventListener('input', e => { k = +e.target.value; update(); });
+  update();
+})();
+
+/* ================= 7. 圆 ================= */
+(function(){
+  const cv = $('cirCv');
+  let r = 3;
+  const m = mountCanvas(cv, 0.62, draw);
+
+  function draw(ctx, W, H){
+    clear(ctx, W, H, '#ffffff');
+    const cx = W / 2, cy = H / 2;
+    const K = Math.min(W / 14, H / 13);
+    const R = r * K;
+
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(214,73,124,.08)'; ctx.fill();
+    ctx.strokeStyle = '#d6497c'; ctx.lineWidth = 2.8; ctx.stroke();
+
+    // 半径
+    const ang = -Math.PI / 4;
+    const ex = cx + Math.cos(ang) * R, ey = cy + Math.sin(ang) * R;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(ex, ey);
+    ctx.strokeStyle = '#2b6cb0'; ctx.lineWidth = 2; ctx.stroke();
+    dot(ctx, cx, cy, 4, '#2b6cb0');
+    dot(ctx, ex, ey, 4, '#2b6cb0');
+    label(ctx, 'r = ' + fmt(r, 1), cx + Math.cos(ang) * (R + 20) + 4, cy + Math.sin(ang) * (R + 20) - 6, '#2b6cb0', 12.5);
+
+    // 直径虚线
+    ctx.setLineDash([5, 5]); ctx.strokeStyle = '#c7d6de'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(cx - R, cy); ctx.lineTo(cx + R, cy); ctx.stroke();
+    ctx.setLineDash([]);
+
+    label(ctx, 'C = 2πr ≈ ' + fmt(2 * Math.PI * r, 2), cx, H - 34, '#d6497c', 13);
+    label(ctx, 'S = πr² ≈ ' + fmt(Math.PI * r * r, 2), cx, H - 14, '#d6497c', 13);
+  }
+
+  function update(){
+    $('cirRVal').textContent = fmt(r, 1);
+    $('cirOut').innerHTML =
+      '半径 r = <b>' + fmt(r, 1) + '</b><br>' +
+      '周长 C = 2πr = 2×π×' + fmt(r, 1) + ' ≈ <b>' + fmt(2 * Math.PI * r, 2) + '</b><br>' +
+      '面积 S = πr² = π×' + fmt(r * r, 2) + ' ≈ <b>' + fmt(Math.PI * r * r, 2) + '</b>';
+    m.redraw();
+  }
+  $('cirR').addEventListener('input', e => { r = +e.target.value; update(); });
+  update();
+})();
+
+/* ================= 8. 立体几何（可旋转 / 缩放） ================= */
+(function(){
+  const cv = $('solidCv');
+
+  /* ---- 几何体数据 ---- */
+  function box(w, h, d){
+    const x = w / 2, y = h / 2, z = d / 2;
+    return {
+      v: [[-x,-y,-z],[x,-y,-z],[x,y,-z],[-x,y,-z],[-x,-y,z],[x,-y,z],[x,y,z],[-x,y,z]],
+      f: [[0,1,2,3],[4,5,6,7],[0,1,5,4],[3,2,6,7],[0,3,7,4],[1,2,6,5]],
+      labels: ['A₁','B₁','C₁','D₁','A','B','C','D']
+    };
+  }
+  function prismSides(n, r, h){
+    const v = [], f = [], labels = [];
+    for (let i = 0; i < n; i++){
+      const a = -Math.PI / 2 + i * Math.PI * 2 / n;
+      v.push([r * Math.cos(a), -h / 2, r * Math.sin(a)]);
+    }
+    for (let i = 0; i < n; i++){
+      const a = -Math.PI / 2 + i * Math.PI * 2 / n;
+      v.push([r * Math.cos(a), h / 2, r * Math.sin(a)]);
+    }
+    f.push(Array.from({length: n}, (_, i) => i));                       // 下底
+    f.push(Array.from({length: n}, (_, i) => n + i));                    // 上底
+    for (let i = 0; i < n; i++){
+      const j = (i + 1) % n;
+      f.push([i, j, n + j, n + i]);
+    }
+    for (let i = 0; i < n; i++) labels.push('ABC'[i] || '');
+    for (let i = 0; i < n; i++) labels.push('A₁B₁C₁'[i] || '');
+    return { v, f, labels };
+  }
+  function pyramid(){
+    const v = [[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1],[0,1.65,0]];
+    const f = [[0,1,2,3],[0,1,4],[1,2,4],[2,3,4],[3,0,4]];
+    return { v, f, labels: ['A','B','C','D','P'] };
+  }
+  function cylinder(r, h, seg){
+    const v = [], f = [], top = [], bot = [];
+    for (let i = 0; i < seg; i++){
+      const a = i * Math.PI * 2 / seg;
+      v.push([r * Math.cos(a), -h / 2, r * Math.sin(a)]); bot.push(i);
+    }
+    for (let i = 0; i < seg; i++){
+      const a = i * Math.PI * 2 / seg;
+      v.push([r * Math.cos(a), h / 2, r * Math.sin(a)]); top.push(seg + i);
+    }
+    for (let i = 0; i < seg; i++){
+      const j = (i + 1) % seg;
+      f.push([i, j, seg + j, seg + i]);
+    }
+    f.push(bot); f.push(top);
+    return { v, f };
+  }
+  function cone(r, h, seg){
+    const v = [], f = [], base = [];
+    for (let i = 0; i < seg; i++){
+      const a = i * Math.PI * 2 / seg;
+      v.push([r * Math.cos(a), -h / 2, r * Math.sin(a)]); base.push(i);
+    }
+    v.push([0, h / 2, 0]);
+    for (let i = 0; i < seg; i++){
+      const j = (i + 1) % seg;
+      f.push([i, j, seg]);
+    }
+    f.push(base);
+    return { v, f };
+  }
+  function sphere(r, segU, segV){
+    const v = [], f = [];
+    for (let j = 0; j <= segV; j++){
+      const phi = -Math.PI / 2 + j * Math.PI / segV;
+      for (let i = 0; i < segU; i++){
+        const th = i * Math.PI * 2 / segU;
+        v.push([r * Math.cos(phi) * Math.cos(th), r * Math.sin(phi), r * Math.cos(phi) * Math.sin(th)]);
+      }
+    }
+    for (let j = 0; j < segV; j++) for (let i = 0; i < segU; i++){
+      const i2 = (i + 1) % segU;
+      const a = j * segU + i, b = j * segU + i2, c = (j + 1) * segU + i2, d = (j + 1) * segU + i;
+      f.push([a, b, c, d]);
+    }
+    return { v, f };
+  }
+
+  const P = Math.PI, r2 = v => Math.round(v * 100) / 100;
+  const SOLIDS = {
+    cube: {
+      name: '正方体', color: [31, 138, 138], alpha: .93,
+      geo: box(2, 2, 2), labels: ['A₁','B₁','C₁','D₁','A','B','C','D'],
+      desc: '六个面都是全等的正方形，12 条棱一样长。高中生用它练"线线垂直、线面角"最顺手。',
+      out: '棱长 a = 2<br>表面积 S = 6a² = <b>24</b><br>体积 V = a³ = <b>8</b><br>面对角线 √2·a ≈ 2.83 ｜ 体对角线 √3·a ≈ 3.46'
+    },
+    cuboid: {
+      name: '长方体', color: [43, 108, 176], alpha: .92,
+      geo: box(3, 2, 1.2), labels: ['A₁','B₁','C₁','D₁','A','B','C','D'],
+      desc: '长 3、宽 1.2、高 2。转一转你会发现：不同的面看着大小不同，但每个面都是长方形。',
+      out: 'a=3, b=1.2, c=2<br>表面积 S = 2(ab+bc+ca) = <b>20.4</b><br>体积 V = abc = <b>7.2</b><br>体对角线 = √(a²+b²+c²) ≈ 3.79'
+    },
+    prism: {
+      name: '三棱柱', color: [232, 132, 60], alpha: .92,
+      geo: prismSides(3, 1.25, 2.6), labels: ['A','B','C','A₁','B₁','C₁'],
+      desc: '上下两个全等的三角形底面，三个侧面都是平行四边形（这里是长方形）。它是最"稳"的柱体。',
+      out: '底面：边长 2.17 的正三角形<br>5 个面 ｜ 9 条棱 ｜ 6 个顶点<br>体积 V = S底 × h = <b>3.52</b><br>侧面积 = 底面周长 × 高 ≈ 5.63'
+    },
+    pyramid: {
+      name: '四棱锥', color: [122, 92, 196], alpha: .93,
+      geo: pyramid(), labels: ['A','B','C','D','P'],
+      desc: '底面正方形 + 四个三角形侧面，顶点 P 在正上方。课本上的"P-ABCD"就是它。',
+      out: '底面边长 2，高 1.65<br>5 个面 ｜ 8 条棱 ｜ 5 个顶点<br>体积 V = ⅓S底·h = <b>2.2</b><br>斜高 ≈ 2.14，侧面积 ≈ 8.56'
+    },
+    cylinder: {
+      name: '圆柱', color: [43, 108, 176], alpha: .9, smooth: 'facet',
+      geo: cylinder(1.15, 2.6, 56),
+      desc: '长方形绕一条边转一圈就成了圆柱。它有两个圆底面和一个"卷起来"的侧面。',
+      out: '半径 r = 1.15，高 h = 2.6<br>侧面积 = 2πrh ≈ <b>18.79</b><br>表面积 = 2πr² + 2πrh ≈ <b>27.1</b><br>体积 V = πr²h ≈ <b>10.8</b>'
+    },
+    cone: {
+      name: '圆锥', color: [214, 73, 124], alpha: .9, smooth: 'facet',
+      geo: cone(1.2, 2.7, 56),
+      desc: '直角三角形绕一条直角边旋转一周得到圆锥。侧面展开是一个扇形——这就是扇形面积公式的用处。',
+      out: '半径 r = 1.2，高 h = 2.7<br>母线 l = √(r²+h²) ≈ <b>2.95</b><br>侧面积 = πrl ≈ 11.13 ｜ 表面积 ≈ 15.65<br>体积 V = ⅓πr²h ≈ <b>4.07</b>'
+    },
+    sphere: {
+      name: '球', color: [122, 92, 196], alpha: .9, smooth: 'wire',
+      geo: sphere(1.45, 28, 16),
+      desc: '半圆绕直径转一圈就是球。球面上任意一点到球心距离都相等，所以从哪个角度看它都是一个圆。',
+      out: '半径 R = 1.45<br>表面积 S = 4πR² ≈ <b>26.42</b><br>体积 V = 4/3·πR³ ≈ <b>12.77</b><br>提示：球的体积公式，是"圆柱减圆锥"推出来的'
+    }
+  };
+  const COUNTS = {
+    cube: [8, 12, 6], cuboid: [8, 12, 6], prism: [6, 9, 5], pyramid: [5, 8, 5]
+  };
+
+  /* ---- 视图状态 ---- */
+  let key = 'cube';
+  let rotX = 0.38, rotY = 0.55, zoom = 1, auto = true, showLab = true;
+  const CAM = 8.6;
+  let ctxS = null, WS = 600, HS = 400;
+
+  const m = mountCanvas(cv, 0.72, function(ctx, W, H){ ctxS = ctx; WS = W; HS = H; draw3D(); });
+
+  function rot(p){
+    const cy = Math.cos(rotY), sy = Math.sin(rotY);
+    const x1 = p[0] * cy + p[2] * sy;
+    const z1 = -p[0] * sy + p[2] * cy;
+    const cx = Math.cos(rotX), sx = Math.sin(rotX);
+    const y2 = p[1] * cx - z1 * sx;
+    const z2 = p[1] * sx + z1 * cx;
+    return [x1, y2, z2];
+  }
+  function sub(a, b){ return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+  function cross(a, b){ return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]; }
+  function norm(a){ const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0]/l, a[1]/l, a[2]/l]; }
+  function dot3(a, b){ return a[0]*b[0] + a[1]*b[1] + a[2]*b[2]; }
+
+  function draw3D(){
+    if (!ctxS) return;
+    const ctx = ctxS, W = WS, H = HS;
+    clear(ctx, W, H);
+
+    const s = SOLIDS[key];
+    const k = Math.min(W, H) * 0.245 * zoom;
+    const cx = W / 2, cy = H / 2 + 4;
+
+    const pv = s.geo.v.map(rot);
+    const pr = pv.map(p => {
+      const f = CAM / (CAM - p[2]);
+      return [cx + p[0] * f * k, cy - p[1] * f * k, p[2]];
+    });
+
+    // 面：算中心、法向、是否朝向镜头
+    const faces = s.geo.f.map((idx) => {
+      let cxx = 0, cyy = 0, czz = 0;
+      idx.forEach(i => { cxx += pv[i][0]; cyy += pv[i][1]; czz += pv[i][2]; });
+      const n = idx.length;
+      const c = [cxx / n, cyy / n, czz / n];
+      const a1 = sub(pv[idx[1]], pv[idx[0]]);
+      const a2 = sub(pv[idx[2]], pv[idx[0]]);
+      let nn = norm(cross(a1, a2));
+      if (dot3(nn, c) < 0) nn = [-nn[0], -nn[1], -nn[2]];   // 朝外
+      const front = nn[2] > 0.015;   // 正交投影下：法向朝镜头才算正面
+      return { idx, c, nn, front, z: c[2] };
+    });
+    faces.sort((a, b) => a.z - b.z);   // 远的先画
+
+    const base = s.color;
+    const hs = rgb2hsl(base);
+    const hue = hs[0], sat = Math.max(40, Math.min(70, hs[1]));
+    const L = norm([-0.38, 0.74, 0.55]);   // 光从左上前方打来
+
+    // 先画背面（虚线）
+    faces.forEach(fa => {
+      if (fa.front) return;
+      ctx.beginPath();
+      fa.idx.forEach((i, j) => j ? ctx.lineTo(pr[i][0], pr[i][1]) : ctx.moveTo(pr[i][0], pr[i][1]));
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(' + base[0] + ',' + base[1] + ',' + base[2] + ',.06)';
+      ctx.fill();
+      ctx.setLineDash([5, 6]); ctx.lineWidth = 1.2;
+      ctx.strokeStyle = 'rgba(140,160,175,.85)';
+      ctx.stroke(); ctx.setLineDash([]);
+    });
+
+    // 再画正面（受光着色）
+    faces.forEach(fa => {
+      if (!fa.front) return;
+      const d = Math.max(0, dot3(fa.nn, L));
+      const light = 36 + 42 * d;
+      // 曲面体：把每块面稍微"胀"一点，遮住相邻面之间的抗锯齿缝
+      const g2 = s.smooth ? 1.03 : 1;
+      let ax = 0, ay = 0;
+      if (s.smooth){ fa.idx.forEach(i => { ax += pr[i][0]; ay += pr[i][1]; }); ax /= fa.idx.length; ay /= fa.idx.length; }
+      ctx.beginPath();
+      fa.idx.forEach((i, j) => {
+        const x = ax + (pr[i][0] - ax) * g2, y = ay + (pr[i][1] - ay) * g2;
+        j ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      });
+      ctx.closePath();
+      ctx.fillStyle = 'hsla(' + hue + ',' + sat + '%,' + light.toFixed(1) + '%,' + (s.smooth ? 1 : .96) + ')';
+      ctx.fill();
+      if (s.smooth){
+        if (s.smooth === 'wire'){ ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,.42)'; ctx.stroke(); }
+      } else {
+        ctx.lineWidth = 1.9; ctx.strokeStyle = 'rgba(255,255,255,.92)';
+        ctx.stroke();
+        ctx.lineWidth = 1.1; ctx.strokeStyle = 'rgba(30,60,70,.35)';
+        ctx.stroke();
+      }
+    });
+
+    // 顶点字母（看得见的黑、被挡住的灰，和课本一致）
+    if (showLab && s.labels){
+      const vis = {};
+      faces.forEach(fa => { if (fa.front) fa.idx.forEach(i => { vis[i] = 1; }); });
+      s.labels.forEach((t, i) => {
+        if (!t) return;
+        const dx = pr[i][0] - cx, dy = pr[i][1] - cy;
+        const l = Math.hypot(dx, dy) || 1;
+        const col = vis[i] ? '#2b3d4a' : '#a9bac6';
+        label(ctx, t, pr[i][0] + dx / l * 15, pr[i][1] + dy / l * 15, col, vis[i] ? 12.5 : 11.5);
+      });
+    }
+
+    // 底部文字
+  }
+
+  function refreshInfo(){
+    const s = SOLIDS[key];
+    $('sdName').textContent = s.name;
+    $('sdDesc').textContent = s.desc;
+    const c = COUNTS[key];
+    if (c){
+      $('sdCounts').innerHTML =
+        '<div><b>' + c[0] + '</b>顶点 V</div><div><b>' + c[1] + '</b>棱 E</div><div><b>' + c[2] + '</b>面 F</div>';
+      $('sdOut').innerHTML = s.out + '<br>V−E+F = ' + c[0] + '−' + c[1] + '+' + c[2] + ' = <b>2</b> ✓';
+      $('sdLabel').style.display = '';
+    } else {
+      $('sdCounts').innerHTML = '<div><b>—</b>顶点</div><div><b>—</b>棱</div><div><b>1</b>个曲面</div>';
+      $('sdOut').innerHTML = s.out;
+      $('sdLabel').style.display = 'none';
+    }
+    $('sdZoomVal').textContent = Math.round(zoom * 100) + '%';
+  }
+
+  // 拖动旋转
+  let dragging = false, lastX = 0, lastY = 0;
+  cv.addEventListener('pointerdown', e => {
+    dragging = true; lastX = e.clientX; lastY = e.clientY;
+    cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing';
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    rotY += (e.clientX - lastX) * 0.0085;
+    rotX += (e.clientY - lastY) * 0.0085;
+    rotX = Math.max(-1.35, Math.min(1.35, rotX));
+    lastX = e.clientX; lastY = e.clientY;
+    draw3D();
+  });
+  function endDrag(){ dragging = false; cv.style.cursor = 'grab'; }
+  cv.addEventListener('pointerup', endDrag);
+  cv.addEventListener('pointercancel', endDrag);
+  cv.addEventListener('mouseleave', () => { if (!dragging) cv.style.cursor = 'grab'; });
+
+  // 滚轮缩放
+  cv.addEventListener('wheel', e => {
+    e.preventDefault();
+    zoom *= Math.exp(-e.deltaY * 0.0012);
+    zoom = Math.max(0.55, Math.min(2.6, zoom));
+    $('sdZoomVal').textContent = Math.round(zoom * 100) + '%';
+    draw3D();
+  }, { passive: false });
+
+  cv.addEventListener('dblclick', () => {
+    rotX = -0.42; rotY = 0.72; zoom = 1;
+    $('sdZoomVal').textContent = '100%'; draw3D();
+  });
+
+  // 按钮
+  function setZoom(z){
+    zoom = Math.max(0.55, Math.min(2.6, z));
+    $('sdZoomVal').textContent = Math.round(zoom * 100) + '%';
+    draw3D();
+  }
+  $('sdZoomIn').addEventListener('click', () => setZoom(zoom * 1.18));
+  $('sdZoomOut').addEventListener('click', () => setZoom(zoom / 1.18));
+  $('sdReset').addEventListener('click', () => {
+    rotX = -0.42; rotY = 0.72; setZoom(1);
+  });
+  $('sdAuto').addEventListener('click', () => {
+    auto = !auto;
+    $('sdAuto').textContent = auto ? '⏸ 暂停旋转' : '▶ 自动旋转';
+  });
+  $('sdLabel').addEventListener('click', () => {
+    showLab = !showLab;
+    $('sdLabel').textContent = showLab ? 'A 显示字母' : 'A 隐藏字母';
+    draw3D();
+  });
+
+  document.querySelectorAll('#solidTabs [data-solid]').forEach(b => {
+    b.addEventListener('click', () => {
+      key = b.dataset.solid;
+      document.querySelectorAll('#solidTabs .btn').forEach(x => {
+        x.classList.remove('sel', 'purple'); x.classList.add('ghost');
+      });
+      b.classList.add('sel', 'purple'); b.classList.remove('ghost');
+      refreshInfo(); draw3D();
+    });
+  });
+
+  // 自动旋转循环
+  let last = 0;
+  function loop(t){
+    if (!last) last = t;
+    const dt = Math.min(50, t - last); last = t;
+    if (auto && !dragging){ rotY += dt * 0.00042; draw3D(); }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  refreshInfo();
+})();
+
+/* ================= 9. 圆锥曲线 ================= */
+(function(){
+  const cv = $('conicCv');
+  let a = 6, b = 3.5;
+  const m = mountCanvas(cv, 0.62, draw);
+
+  function draw(ctx, W, H){
+    clear(ctx, W, H, '#ffffff');
+    const cx = W / 2, cy = H / 2;
+    const K = Math.min(W / 16, H / 12);
+
+    // 坐标轴
+    ctx.strokeStyle = '#e3ebef'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(20, cy); ctx.lineTo(W - 20, cy); ctx.moveTo(cx, 16); ctx.lineTo(cx, H - 16); ctx.stroke();
+
+    // 参考圆（虚线）
+    if (Math.abs(a - b) > 0.05){
+      ctx.setLineDash([6, 6]); ctx.strokeStyle = '#d7e2e8'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.ellipse(cx, cy, a * K, a * K, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      label(ctx, '参考圆 r = a', cx, cy - a * K - 12, '#b3c3cd', 11.5);
+    }
+
+    // 椭圆
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, a * K, b * K, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(122,92,196,.09)'; ctx.fill();
+    ctx.strokeStyle = '#7a5cc4'; ctx.lineWidth = 2.8; ctx.stroke();
+
+    // 半轴
+    ctx.strokeStyle = 'rgba(43,108,176,.55)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + a * K, cy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, cy - b * K); ctx.stroke();
+    label(ctx, 'a=' + fmt(a, 1), cx + a * K / 2, cy + 16, '#2b6cb0', 12);
+    label(ctx, 'b=' + fmt(b, 1), cx + 20, cy - b * K / 2, '#2b6cb0', 12);
+
+    // 焦点
+    const c = Math.sqrt(Math.max(0, a * a - b * b));
+    [-1, 1].forEach(sg => {
+      const x = cx + sg * c * K;
+      dot(ctx, x, cy, 5, '#d6497c');
+    });
+    if (c > 0.05){
+      label(ctx, 'F₁', cx - c * K - 14, cy + 18, '#d6497c', 12.5);
+      label(ctx, 'F₂', cx + c * K + 14, cy + 18, '#d6497c', 12.5);
+      ctx.setLineDash([3, 4]); ctx.strokeStyle = 'rgba(214,73,124,.5)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(cx - c * K, cy); ctx.lineTo(cx + c * K, cy); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    label(ctx, 'c = ' + fmt(c, 2), cx, cy - 12, '#d6497c', 11.5);
+  }
+
+  function update(){
+    if (b > a){ b = a; $('conicB').value = b; }
+    const c = Math.sqrt(Math.max(0, a * a - b * b));
+    const e = c / a;
+    $('conicAVal').textContent = fmt(a, 1);
+    $('conicBVal').textContent = fmt(b, 1);
+    $('conicOut').innerHTML =
+      'c = √(a²−b²) = <b>' + fmt(c, 2) + '</b><br>' +
+      '离心率 e = c/a = <b>' + fmt(e, 3) + '</b>　' +
+      (Math.abs(a - b) < 0.08 ? '（a=b → e=0，正是圆）' : (e > 0.8 ? '（很扁）' : '（还挺"圆"）')) + '<br>' +
+      '焦点到中心的距离 = <b>' + fmt(c, 2) + '</b>　｜　b 必须 ≤ a';
+    m.redraw();
+  }
+  $('conicA').addEventListener('input', e => { a = +e.target.value; if (b > a) { b = a; $('conicB').value = b; } update(); });
+  $('conicB').addEventListener('input', e => { b = +e.target.value; if (b > a) { b = a; e.target.value = b; } update(); });
+  update();
+})();
+
+/* ================= 9b. 用平面切圆锥（圆 · 椭圆 · 抛物线） ================= */
+(function(){
+  const cv = $('coneCv');
+  if (!cv) return;
+
+  const TAN = Math.tan(Math.PI / 6);   // 半顶角 α = 30°
+  const H = 1.75;                      // 每个锥面高度
+  const N = 26;                        // 侧面分段
+  const CAMS = 9.4;                    // 相机距离
+  let rotX = 0.52, rotY = 0.60, zoom = 1, beta = 0, auto = true;
+  let ctxC = null, WC = 600, HC = 420, lastT = 0;
+
+  /* ---- 圆锥面（顶点 + 上下两个锥面，用三角形近似） ---- */
+  const RIM = H * TAN;
+  const triUp = [], triLo = [];
+  for (let i = 0; i < N; i++){
+    const t1 = i * 2 * Math.PI / N, t2 = (i + 1) * 2 * Math.PI / N;
+    const p1 = [Math.cos(t1) * RIM, H, Math.sin(t1) * RIM];
+    const p2 = [Math.cos(t2) * RIM, H, Math.sin(t2) * RIM];
+    const q1 = [Math.cos(t1) * RIM, -H, Math.sin(t1) * RIM];
+    const q2 = [Math.cos(t2) * RIM, -H, Math.sin(t2) * RIM];
+    triUp.push([[0, 0, 0], p1, p2]);
+    triLo.push([[0, 0, 0], q1, q2]);
+  }
+  const rimU = [], rimL = [];
+  for (let i = 0; i <= N; i++){
+    const tt = i * 2 * Math.PI / N;
+    rimU.push([Math.cos(tt) * RIM, H, Math.sin(tt) * RIM]);
+    rimL.push([Math.cos(tt) * RIM, -H, Math.sin(tt) * RIM]);
+  }
+
+  /* ---- 顶点先全部声明，再挂画布（避免 TDZ） ---- */
+  const m = mountCanvas(cv, 0.74, function(ctx, W, Hc){ ctxC = ctx; WC = W; HC = Hc; drawCone(); });
+
+  function rot3(p){
+    const cy = Math.cos(rotY), sy = Math.sin(rotY);
+    const x1 = p[0] * cy + p[2] * sy;
+    const z1 = -p[0] * sy + p[2] * cy;
+    const cx = Math.cos(rotX), sx = Math.sin(rotX);
+    return [x1, p[1] * cx - z1 * sx, p[1] * sx + z1 * cx];
+  }
+
+  function drawCone(){
+    if (!ctxC) return;
+    const ctx = ctxC, W = WC, Hc = HC;
+    clear(ctx, W, Hc, '#ffffff');
+    const K = Math.min(W, Hc) * 0.205 * zoom;
+    const ox = W / 2, oy = Hc / 2 + 8;
+    const sc = q => {
+      const f = CAMS / (CAMS - q[2]);
+      return [ox + q[0] * f * K, oy - q[1] * f * K];
+    };
+
+    /* 圆锥面：半透明玻璃 */
+    [triUp, triLo].forEach(list => {
+      list.forEach(t => {
+        const a = sc(rot3(t[0])), b = sc(rot3(t[1])), c = sc(rot3(t[2]));
+        ctx.beginPath();
+        ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.closePath();
+        ctx.fillStyle = 'rgba(122,92,196,.07)';
+        ctx.fill();
+      });
+    });
+
+    /* 上下两个口沿 */
+    [rimU, rimL].forEach(rr => {
+      ctx.beginPath();
+      rr.forEach((p, i) => { const s = sc(rot3(p)); i ? ctx.lineTo(s[0], s[1]) : ctx.moveTo(s[0], s[1]); });
+      ctx.closePath();
+      ctx.strokeStyle = 'rgba(122,92,196,.42)'; ctx.lineWidth = 1.2; ctx.stroke();
+    });
+
+    /* 轴 */
+    const a1 = sc(rot3([0, -H, 0])), a2 = sc(rot3([0, H, 0]));
+    ctx.setLineDash([5, 6]); ctx.strokeStyle = 'rgba(122,92,196,.45)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(a1[0], a1[1]); ctx.lineTo(a2[0], a2[1]); ctx.stroke();
+    ctx.setLineDash([]);
+
+    /* 切面 */
+    const brad = beta * Math.PI / 180;              // beta 是角度，先换成弧度
+    const nb = [Math.sin(brad), Math.cos(brad), 0];
+    const pd = beta >= 59.5
+      ? 0.80                                                   // 抛物线：切得离顶点远一点，开口才完整
+      : Math.min(1.02, Math.max(0.34, 1.15 * (nb[1] - TAN * Math.abs(nb[0]))));
+    let u = [nb[1], -nb[0], 0];
+    const ul = Math.hypot(u[0], u[1], u[2]) || 1; u = [u[0] / ul, u[1] / ul, u[2] / ul];
+    const v = [nb[1] * u[2] - nb[2] * u[1], nb[2] * u[0] - nb[0] * u[2], nb[0] * u[1] - nb[1] * u[0]];
+    const ctr = [nb[0] * pd, nb[1] * pd, nb[2] * pd];
+    const L = 1.26;
+    const quad = [
+      [ctr[0] + L * (u[0] + v[0]), ctr[1] + L * (u[1] + v[1]), ctr[2] + L * (u[2] + v[2])],
+      [ctr[0] + L * (u[0] - v[0]), ctr[1] + L * (u[1] - v[1]), ctr[2] + L * (u[2] - v[2])],
+      [ctr[0] - L * (u[0] + v[0]), ctr[1] - L * (u[1] + v[1]), ctr[2] - L * (u[2] + v[2])],
+      [ctr[0] - L * (u[0] - v[0]), ctr[1] - L * (u[1] - v[1]), ctr[2] - L * (u[2] - v[2])]
+    ].map(p => sc(rot3(p)));
+    ctx.beginPath();
+    quad.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(214,73,124,.075)'; ctx.fill();
+    ctx.setLineDash([6, 5]); ctx.strokeStyle = 'rgba(214,73,124,.55)'; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.setLineDash([]);
+
+    /* 切口曲线：按 θ 采样，θ 处的高度 t = d / (n·e) */
+    const SEG = 720, pts = [];
+    for (let i = 0; i <= SEG; i++){
+      const th = i * 2 * Math.PI / SEG;
+      const den = nb[1] + TAN * (nb[0] * Math.cos(th) + nb[2] * Math.sin(th));
+      const t = pd / den;
+      if (!isFinite(t) || t <= 0 || t > H){ pts.push(null); continue; }
+      pts.push([t * TAN * Math.cos(th), t, t * TAN * Math.sin(th)]);
+    }
+    ctx.strokeStyle = '#d6497c'; ctx.lineWidth = 3.4;
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.beginPath();
+    let pen = false;
+    pts.forEach(p => {
+      if (!p){ pen = false; return; }
+      const s = sc(rot3(p));
+      if (!pen){ ctx.moveTo(s[0], s[1]); pen = true; }
+      else ctx.lineTo(s[0], s[1]);
+    });
+    ctx.stroke();
+
+    /* 左下角提示当前切口 */
+    const nm = beta <= 0.5 ? '圆' : (beta >= 59.5 ? '抛物线' : '椭圆');
+    label(ctx, '切口：' + nm, 14, 20, '#d6497c', 12.5);
+  }
+
+  /* ---- 文案 ---- */
+  function update(){
+    const gamma = 90 - beta;
+    $('cutAngVal').textContent = Math.round(beta) + '°';
+    $('cutAng').value = beta;
+    let nm, eq, why;
+    if (beta <= 0.5){
+      nm = '圆'; eq = '圆的方程　x² + y² = r²';
+      why = '切面与轴垂直（γ = 90°）：切口上每一点到轴的距离都一样。';
+    } else if (beta >= 59.5){
+      nm = '抛物线'; eq = '抛物线的方程　y² = 2px';
+      why = '切面与母线平行（γ = α = 30°）：另一侧永远穿不出来，所以只有一支、开口不闭合。';
+    } else {
+      nm = '椭圆'; eq = '椭圆的方程　x²/a² + y²/b² = 1';
+      why = '切面比母线更陡（γ = ' + Math.round(gamma) + '° > α = 30°）：两侧都能穿回来，是一个闭合的椭圆。';
+    }
+    $('cutFormula').textContent = eq;
+    $('cutOut').innerHTML =
+      '切面与轴夹角 γ = 90° − β = <b>' + Math.round(gamma) + '°</b>　｜　母线倾角 α = <b>30°</b><br>' +
+      '切口形状：<b>' + nm + '</b><br>' + why;
+    drawCone();
+  }
+
+  /* ---- 交互 ---- */
+  let dragging = false, lx = 0, ly = 0;
+  cv.addEventListener('pointerdown', e => {
+    dragging = true; auto = false; lx = e.clientX; ly = e.clientY;
+    try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+    cv.style.cursor = 'grabbing';
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    rotY += (e.clientX - lx) * 0.0085;
+    rotX = Math.max(-1.2, Math.min(1.2, rotX + (e.clientY - ly) * 0.0085));
+    lx = e.clientX; ly = e.clientY;
+    drawCone();
+  });
+  function endDrag(){ dragging = false; cv.style.cursor = 'grab'; }
+  cv.addEventListener('pointerup', endDrag);
+  cv.addEventListener('pointercancel', endDrag);
+  cv.addEventListener('pointerleave', function(){ if (!dragging) cv.style.cursor = 'grab'; });
+  cv.addEventListener('wheel', e => {
+    e.preventDefault();
+    zoom = Math.max(0.6, Math.min(2.2, zoom * (e.deltaY > 0 ? 0.92 : 1.08)));
+    drawCone();
+  }, { passive: false });
+  cv.addEventListener('dblclick', () => { rotX = 0.52; rotY = 0.60; zoom = 1; auto = true; drawCone(); });
+
+  $('cutAng').addEventListener('input', e => { beta = +e.target.value; syncCutBtns(); update(); });
+  $('coneReset').addEventListener('click', () => { rotX = 0.52; rotY = 0.60; zoom = 1; auto = true; drawCone(); });
+
+  const cutBtns = Array.prototype.slice.call(document.querySelectorAll('[data-cut]'));
+  function syncCutBtns(){
+    const k = beta <= 0.5 ? 'circle' : (beta >= 59.5 ? 'parabola' : 'ellipse');
+    cutBtns.forEach(b => {
+      const on = b.dataset.cut === k;
+      b.classList.remove('ghost', 'purple', 'sel');
+      if (on) b.classList.add('purple', 'sel'); else b.classList.add('ghost');
+    });
+  }
+  cutBtns.forEach(b => b.addEventListener('click', () => {
+    beta = b.dataset.cut === 'circle' ? 0 : (b.dataset.cut === 'parabola' ? 60 : 28);
+    syncCutBtns(); update();
+  }));
+
+  /* ---- 自动慢转 ---- */
+  function loop(ts){
+    const dt = lastT ? Math.min(64, ts - lastT) : 16; lastT = ts;
+    if (auto && !dragging && ctxC){ rotY += dt * 0.00018; drawCone(); }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  syncCutBtns();
+  update();
+})();
+
+/* ================= 小测 ================= */
+document.querySelectorAll('.quiz-opt').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const group = btn.parentElement;
+    group.querySelectorAll('.quiz-opt').forEach(o => o.classList.remove('right', 'wrong'));
+    const fb = group.querySelector('.fb');
+    if (btn.dataset.ok === '1'){
+      btn.classList.add('right');
+      fb.textContent = '✅ 答对啦！';
+      fb.style.color = '#256b3c';
+    } else {
+      btn.classList.add('wrong');
+      fb.textContent = '❌ 再想想～答案藏在上面某一节里';
+      fb.style.color = '#8f2f2f';
+      const right = group.querySelector('[data-ok="1"]');
+      if (right){
+        right.style.boxShadow = '0 0 0 2px #3aa65c';
+        setTimeout(() => { right.style.boxShadow = ''; }, 1800);
+      }
+    }
+  });
+});
+
+/* ================= 滚动显现 ================= */
+try {
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting){ e.target.classList.add('vis'); io.unobserve(e.target); }
+  }), { threshold: 0.04, rootMargin: '0px 0px -30px 0px' });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+} catch (err) {
+  document.querySelectorAll('.reveal').forEach(el => el.classList.add('vis'));
+}
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+

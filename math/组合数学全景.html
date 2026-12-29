@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>组合数学全景｜从小学到信息学奥赛</title>
+<style>
+:root{--bg:#f5f5ef;--ink:#19313b;--muted:#566b70;--green:#17664f;--line:#d8e1d8;--card:#fffefa;--gold:#f1cf82;--purple:#7562a5}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:75px}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Microsoft YaHei",system-ui,sans-serif}a{color:var(--green)}.wrap{max-width:1120px;margin:auto;padding:0 22px}.nav{position:sticky;top:0;z-index:5;background:#f5f5eff2;border-bottom:1px solid var(--line)}.nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px}.nav a{text-decoration:none}.navlinks{display:flex;gap:14px;flex-wrap:wrap;font-size:13px}.hero{padding:58px 0 38px;background:radial-gradient(ellipse at 80% 10%,#d7e9b0,transparent 38%)}.kicker{font-size:12px;letter-spacing:.15em;color:var(--green);font-weight:800}h1{font-size:clamp(38px,6vw,72px);line-height:1.12;letter-spacing:-.05em;margin:12px 0}h2{font-size:clamp(26px,4vw,38px);line-height:1.25;margin:6px 0 14px}h3{font-size:21px;margin:5px 0}p{margin:8px 0;color:var(--muted)}.hero p{max-width:760px;font-size:18px}.levels,.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.levels{margin-top:24px;grid-template-columns:repeat(4,1fr)}.level,.card{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:19px}.level{color:var(--ink);text-decoration:none;border-top:4px solid var(--green)}.level:nth-child(2){border-top-color:#bc8338}.level:nth-child(3){border-top-color:var(--purple)}.level:nth-child(4){border-top-color:#347ba0}.level b{display:block;font-size:19px}.level small{color:var(--muted)}section{padding:38px 0}.card{min-width:0}.card p{font-size:15px}.formula{background:#e8f0e1;padding:10px 12px;border-radius:10px;font:19px/1.65 Cambria,"Times New Roman",serif;overflow-wrap:anywhere;margin:10px 0}.visual{background:#e8efdf;border-radius:12px;padding:14px;margin:12px 0;text-align:center}.chips{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}.chip{font-size:13px;border-radius:20px;background:#e8efdf;padding:4px 10px}.band{background:#ebefe5}.wide{grid-column:1/-1}.two{grid-template-columns:repeat(2,1fr)}details{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}summary{cursor:pointer;color:var(--green);font-weight:700}.tree{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}.tree span,.num{background:#d5e7b4;padding:6px 10px;border-radius:7px}.triangle{display:flex;flex-direction:column;align-items:center;gap:5px}.row{display:flex;gap:5px}.num{min-width:32px;text-align:center;padding:4px;font-size:14px}.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}input[type=range]{accent-color:var(--green)}button{background:var(--green);color:white;border:0;border-radius:20px;padding:8px 15px;font:inherit;cursor:pointer}.note{background:#fff2d9;padding:12px 15px;border-radius:12px;color:#72501e}.code{background:#19313b;color:#e7f4dd;border-radius:12px;padding:15px;overflow:auto;font:14px/1.6 Consolas,monospace;white-space:pre}.foot{padding:25px 0;border-top:1px solid var(--line)}svg{max-width:100%;height:auto}.pill{font-size:12px;font-weight:800;color:var(--green)}@media(max-width:760px){.grid,.grid.two,.levels{grid-template-columns:1fr 1fr}.navlinks{gap:8px}}@media(max-width:500px){.grid,.grid.two{grid-template-columns:1fr}.nav .wrap{display:block;padding-top:8px;padding-bottom:8px}.wrap{padding:0 15px}.level{padding:12px}}
+</style></head><body>
+<header class="nav"><div class="wrap"><a href="计算力.html"><b>← 计算力</b></a><div class="navlinks"><a href="#basic">基础计数</a><a href="#school">初高中</a><a href="#advanced">进阶专题</a><a href="#oi">信奥应用</a><a href="#practice">练习</a></div></div></header>
+<header class="hero"><div class="wrap"><div class="kicker">COMBINATORICS · 学习地图</div><h1>组合数学全景</h1><p>有多少种办法？怎样保证不漏、不重？哪些选择满足限制？从数一数、画一画，到建立公式和编写算法，组合数学研究有限或离散结构中的计数、安排与关系。</p>
+<div class="levels"><a class="level" href="#basic"><b>小学起步</b><small>列表、树图、加乘原理</small></a><a class="level" href="#school"><b>初中拓展</b><small>分类、路径、抽屉原理</small></a><a class="level" href="#high"><b>高中核心</b><small>排列组合、二项式、概率</small></a><a class="level" href="#oi"><b>信奥进阶</b><small>递推、容斥、DP、模运算</small></a></div></div></header>
+<main>
+<section id="basic"><div class="wrap"><div class="kicker">01 / 从具体选择开始</div><h2>先学会有条理地数</h2><div class="grid">
+<article class="card"><span class="pill">小学 · 列举</span><h3>列表与树状图</h3><p>两件上衣 A、B，三条裤子 1、2、3。把每件上衣和每条裤子分别搭配。</p><div class="visual"><div class="tree"><span>A → 1、2、3</span><span>B → 1、2、3</span></div><b>共 6 种</b></div><p>固定一种选择，再依次列出下一步，避免漏数。</p></article>
+<article class="card"><span class="pill">小学 · 原理</span><h3>加法与乘法原理</h3><p>互不重叠的情况分别数，再相加。需要依次完成的步骤，把各步选择数相乘（每步选择数固定时）。</p><div class="formula">分类：3+2=5<br>分步：3×2=6</div><p>如果每一步的选择数随前一步变化，就画树图，逐支计数。</p></article>
+<article class="card"><span class="pill">小学 · 规律</span><h3>简单图形计数</h3><p>数方格中的正方形，要按大小分类。</p><div class="visual"><svg viewBox="0 0 150 130" width="150"><rect x="15" y="5" width="120" height="120" fill="#d5e7b4" stroke="#17664f" stroke-width="2"/><path d="M55 5V125 M95 5V125 M15 45H135 M15 85H135" stroke="#17664f" stroke-width="2"/></svg><br>9 个小方形 + 4 个中方形 + 1 个大方形</div><div class="formula">9+4+1=14</div></article>
+</div></div></section>
+<section id="school" class="band"><div class="wrap"><div class="kicker">02 / 初中拓展</div><h2>从列举走向结构</h2><div class="grid two">
+<article class="card"><h3>有序与无序</h3><p>从 A、B、C 中选两人。选组员时 AB 与 BA 是同一组，安排组长和副组长时则不同。</p><div class="formula">选组员：AB、AC、BC，共 3 种<br>排职位：AB、BA、AC、CA、BC、CB，共 6 种</div></article>
+<article class="card"><h3>路径与分类</h3><p>在方格路网上，只向右或向上走。向右两步、向上一步，把三步的顺序排出来。</p><div class="formula">右右上、右上右、上右右 → 3 条</div><p>遇到障碍，减去经过障碍的路径，或按必经点分段计数。</p></article>
+<article class="card"><h3>抽屉原理</h3><p>把 5 个球放进 4 个盒子，至少一个盒子有 2 个球。一般地，把 N 个物品放入 k 个盒子，至少一个盒子有 ⌈N/k⌉ 个。</p><div class="visual">●●　│ ●　│ ●　│ ●</div><p>用来证明“至少存在”，盒子代表分类。</p></article>
+<article class="card"><h3>递推与容斥初识</h3><p>爬楼梯每次走 1 或 2 级，最后一步来自前一级或前两级。</p><div class="formula">f(n)=f(n−1)+f(n−2)<br>f(0)=1，f(1)=1</div><p>两个集合相加会重复计算交集，所以要减去一次交集。</p><div class="formula">|A∪B|=|A|+|B|−|A∩B|</div></article>
+</div></div></section>
+<section id="high"><div class="wrap"><div class="kicker">03 / 高中核心</div><h2>排列、组合与二项式</h2><div class="grid two">
+<article class="card"><h3>排列：选出并排序</h3><p>从 n 个不同元素中选 m 个，顺序不同算不同结果。</p><div class="formula">A(n,m)=n!/(n−m)!<br>A(5,2)=5×4=20</div><p>例如从 5 人中选组长和副组长。</p></article>
+<article class="card"><h3>组合：只选出</h3><p>每组 m 个元素在排列里被重复计算 m! 次，因此要除以 m!。</p><div class="formula">C(n,m)=n!/[m!(n−m)!]<br>C(5,2)=20/2=10</div><p>例如从 5 人中选 2 名普通代表。规定 0!=1，且 0≤m≤n。</p></article>
+<article class="card wide"><h3>杨辉三角与二项式定理</h3><p>每个内部数等于上一行相邻两数之和。第 n 行（从 0 开始）的数是 C(n,k)，也是 (a+b)ⁿ 的展开系数。</p><div class="visual"><div class="controls"><label for="n">选择 n</label><input id="n" type="range" min="0" max="8" value="4"><b id="nv">4</b></div><div id="pascal" class="triangle"></div><div id="expand" class="formula"></div></div><div class="formula">(a+b)ⁿ = ∑ C(n,k)aⁿ⁻ᵏbᵏ，k=0…n</div></article>
+<article class="card"><h3>有限制的排列组合</h3><p>相邻问题可捆绑，不相邻可插空，至少一个可考虑反面。</p><div class="formula">5 人排队，指定两人相邻：<br>2×4!=48</div><p>把两人看成一块，再考虑块内的两种顺序。</p></article>
+<article class="card"><h3>古典概率</h3><p>等可能的基本结果中，用符合条件的结果数除以全部结果数。</p><div class="formula">5 张不同卡片选 2 张，含指定卡：<br>C(4,1)/C(5,2)=2/5</div><p>先确认是否等可能、是否放回、是否考虑顺序。</p></article>
+</div></div></section>
+<section id="advanced" class="band"><div class="wrap"><div class="kicker">04 / 进阶组合专题</div><h2>扩大工具箱</h2><div class="grid two">
+<article class="card"><h3>可重复选择与隔板法</h3><p>把 n 个相同球放进 k 个不同盒子，允许空盒。用 k−1 块隔板分开。</p><div class="formula">x₁+…+xₖ=n，xᵢ≥0<br>方案数 C(n+k−1,k−1)</div><p>若每盒至少一个，先每盒放一个，再分剩余球。</p></article>
+<article class="card"><h3>容斥原理</h3><p>多个集合合并时，交替加减交集来修正重复计算。</p><div class="formula">|A∪B∪C|=|A|+|B|+|C|<br>−|A∩B|−|A∩C|−|B∩C|<br>+|A∩B∩C|</div><p>一般情形按交集所含集合个数交替取正负。</p></article>
+<article class="card"><h3>错排与限制排列</h3><p>每个人都没有拿到自己的物品，叫错排。用容斥或递推计算。</p><div class="formula">Dₙ=(n−1)(Dₙ₋₁+Dₙ₋₂)<br>D₀=1，D₁=0</div></article>
+<article class="card"><h3>圆排列与对称</h3><p>只把旋转视为相同的圆桌排列，固定一人后安排其余人。</p><div class="formula">n 个不同元素： (n−1)!</div><p>项链等问题还可能把翻转视为相同，需进一步分析对称。</p></article>
+<article class="card"><h3>递推与生成函数</h3><p>递推用小规模答案构造大规模答案。普通生成函数把数列作为幂级数的系数，乘法可表示卷积。</p><div class="formula">A(x)=∑ aₙxⁿ<br>[xⁿ]A(x)B(x)=∑ aᵢbₙ₋ᵢ</div></article>
+<article class="card"><h3>图论与组合结构</h3><p>顶点表示对象，边表示关系。研究路径、连通、树、匹配和染色。</p><div class="visual"><svg viewBox="0 0 230 110" width="230"><path d="M30 55L110 20L195 55L110 90Z M110 20V90" stroke="#17664f" stroke-width="3" fill="none"/><g fill="#347ba0"><circle cx="30" cy="55" r="8"/><circle cx="110" cy="20" r="8"/><circle cx="195" cy="55" r="8"/><circle cx="110" cy="90" r="8"/></g></svg></div><p>树有 n 个顶点时有 n−1 条边。更深入可学习欧拉路、生成树与匹配。</p></article>
+<article class="card"><h3>卡特兰数与括号</h3><p>合法括号序列中，任何前缀的左括号不少于右括号，最终数量相等。</p><div class="formula">Cₙ= C(2n,n)/(n+1)<br>n=2：()()、(())，共 2 种</div></article>
+<article class="card"><h3>更高阶的计数方法</h3><p>多重集合用多项式系数计数。双计数从两种角度数同一对象。递推、构造双射、极值组合与概率方法可用于证明。</p><div class="formula">多重排列：n!/(n₁!…nₖ!)<br>其中 n₁+…+nₖ=n</div></article>
+</div></div></section>
+<section id="oi"><div class="wrap"><div class="kicker">05 / 信息学奥赛</div><h2>把计数变成可运行的算法</h2><div class="grid two">
+<article class="card">
+<h3>枚举、回溯与剪枝</h3>
+<p>从 1 到 5 中选出 3 个数，总和为 9。依次尝试选择，返回时撤销选择。</p>
+<div class="code"><pre style="margin:0;white-space:pre;overflow:auto">#include &lt;iostream&gt;
+#include &lt;vector&gt;
+using namespace std;
+
+const int n = 5, k = 3, target = 9;
+vector&lt;int&gt; chosen;
+
+void dfs(int start, int sum) {
+    if ((int)chosen.size() == k) {
+        if (sum == target) {
+            for (int i = 0; i &lt; k; i++) {
+                cout &lt;&lt; chosen[i] &lt;&lt; " ";
+            }
+            cout &lt;&lt; "\n";
+        }
+        return;
+    }
+
+    // 所有候选数为正，超过目标即可停止
+    if (sum &gt; target) return;
+
+    // 剩余数字不足以选满
+    int need = k - (int)chosen.size();
+    if (n - start + 1 &lt; need) return;
+
+    for (int i = start; i &lt;= n; i++) {
+        chosen.push_back(i);
+        dfs(i + 1, sum + i);
+        chosen.pop_back();
+    }
+}
+
+int main() {
+    dfs(1, 0);
+    return 0;
+}</pre></div>
+<p><b>枚举</b>用循环尝试下一个数。<b>回溯</b>用 push_back 记录选择，用 pop_back 撤销选择。<b>剪枝</b>提前停止不可能成功的分支。</p>
+<p>从 i+1 继续选择，保证数字递增，避免重复组合。输出为 1 3 5 和 2 3 4。代码通过下标访问元素。</p>
+</article>
+<article class="card"><h3>动态规划与计数</h3><p>用状态记录子问题答案，按转移关系计算。网格只能向右、向下走时，路径数来自上方和左方。</p><div class="formula">dp[i][j]=dp[i−1][j]+dp[i][j−1]</div><p>起点计数为 1，障碍格为 0。检查边界、状态含义和复杂度。</p></article>
+<article class="card"><h3>组合数预处理与取模</h3><p>杨辉递推适合任意模数；阶乘与逆元可快速查询组合数。使用逆元前检查分母与模数互质。</p><div class="formula">C(n,k)=C(n−1,k−1)+C(n−1,k)<br>模素数 p，n&lt;p 时：<br>C(n,k) ≡ n!·(k!)⁻¹·((n−k)!)⁻¹ mod p</div><p>大 n 或合数模数需进一步学习 Lucas 定理、素因子分解等方法。</p></article>
+<article class="card"><h3>高级算法专题</h3><p>按问题规模学习状态压缩 DP、容斥枚举、折半搜索、矩阵快速幂、多项式卷积与生成函数。图上计数还会用树形 DP、矩阵树定理等。</p><div class="chips"><span class="chip">时间复杂度</span><span class="chip">空间复杂度</span><span class="chip">整数溢出</span><span class="chip">模运算</span></div><p>先写出正确的计数关系，再根据数据范围选择算法。</p></article>
+</div><p class="note">学习顺序建议　先掌握计数原理、排列组合和递推，再学习动态规划与模运算，最后按竞赛题目扩展高级专题。</p></div></section>
+<section id="practice" class="band"><div class="wrap"><div class="kicker">06 / 自测</div><h2>从浅到深试一试</h2><div class="grid two">
+<article class="card"><h3>1 · 搭配</h3><p>有 4 顶帽子和 3 条围巾，各选一件，有多少种搭配？</p><details><summary>查看思路</summary><p>分两步选，4×3=12 种。</p></details></article>
+<article class="card"><h3>2 · 选人与排序</h3><p>6 人选 3 人组成小组，有多少种？如果还要选一名组长呢？</p><details><summary>查看思路</summary><p>C(6,3)=20。每组有 3 种组长选择，共 60 种。</p></details></article>
+<article class="card"><h3>3 · 至少一个</h3><p>1 到 30 中有多少个数能被 2 或 3 整除？</p><details><summary>查看思路</summary><p>15+10−5=20，减去重复计算的 6 的倍数。</p></details></article>
+<article class="card"><h3>4 · 信奥路径</h3><p>从方格起点走到右上角，要向右 4 步、向上 3 步，无障碍，共多少条路径？</p><details><summary>查看思路</summary><p>从 7 个位置选 3 个放向上，C(7,3)=35。</p></details></article>
+</div><p>这张地图覆盖常见基础与进阶专题。更专门的领域还包括拟阵、偏序集、极值图论与代数组合，可在掌握基础后继续学习。</p></div></section>
+</main><footer class="foot"><div class="wrap"><a href="计算力.html">返回《计算力》</a> · 组合数学学习地图</div></footer>
+<script>
+const slider=document.getElementById('n'), triangle=document.getElementById('pascal');
+function render(){const n=Number(slider.value);document.getElementById('nv').textContent=n;triangle.replaceChildren();let row=[1];for(let i=0;i<=n;i++){const line=document.createElement('div');line.className='row';row.forEach(v=>{const cell=document.createElement('span');cell.className='num';cell.textContent=v;line.append(cell)});triangle.append(line);if(i===n){document.getElementById('expand').textContent='(a+b)^'+n+' 的系数：'+row.join('，');break}row=Array.from({length:row.length+1},(_,j)=>(row[j-1]||0)+(row[j]||0))}}
+slider.addEventListener('input',render);render();
+</script></body></html>

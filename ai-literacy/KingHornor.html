@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>王者荣耀算法秘典 - 交互演示</title>
+    <style>
+        /* ========== 全局暗黑红金科技风 ========== */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #0a0a0f;
+            color: #e0e0e0;
+            font-family: 'Microsoft YaHei', sans-serif;
+            overflow-x: hidden;
+            background-image: linear-gradient(rgba(212,175,55,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(212,175,55,0.03) 1px, transparent 1px);
+            background-size: 30px 30px;
+        }
+        button { cursor: pointer; font-family: inherit; }
+        
+        /* ========== 页面切换动画 ========== */
+        .page { display: none; padding: 40px 20px; max-width: 1200px; margin: 0 auto; }
+        .page.active { display: block; animation: fadeIn 0.5s ease forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* ========== 首页样式 ========== */
+        header { text-align: center; margin-bottom: 40px; }
+        h1 { font-size: 2.8rem; background: linear-gradient(45deg, #D4AF37, #FF4500); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .subtitle { color: #888; margin-top: 10px; letter-spacing: 2px; }
+        .grid-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+        .card {
+            background: rgba(20, 20, 25, 0.8); border: 1px solid rgba(212,175,55,0.2); border-top: 3px solid #D4AF37;
+            padding: 25px; border-radius: 8px; transition: 0.3s; cursor: pointer;
+        }
+        .card:hover { transform: translateY(-5px); border-color: #FF4500; box-shadow: 0 10px 20px rgba(255,69,0,0.1); }
+        .card h3 { color: #D4AF37; margin: 15px 0 10px; font-size: 1.4rem; }
+        .card p { color: #aaa; font-size: 0.9rem; line-height: 1.5; }
+        .card-icon { font-size: 2.5rem; }
+
+        /* ========== 子页面样式 ========== */
+        .back-btn {
+            background: transparent; border: 1px solid #D4AF37; color: #D4AF37; padding: 8px 20px; border-radius: 4px; margin-bottom: 30px; transition: 0.3s;
+        }
+        .back-btn:hover { background: #D4AF37; color: #000; }
+        .detail-header { border-bottom: 1px solid rgba(212,175,55,0.2); padding-bottom: 15px; margin-bottom: 30px; }
+        .detail-header h2 { color: #FF4500; font-size: 2rem; display: flex; align-items: center; gap: 15px; }
+        .detail-content { display: flex; flex-wrap: wrap; gap: 40px; }
+        .text-panel { flex: 1; min-width: 300px; line-height: 1.8; color: #ccc; }
+        .text-panel h4 { color: #D4AF37; margin: 20px 0 10px; border-left: 3px solid #FF4500; padding-left: 10px; }
+        .text-panel ul { padding-left: 20px; margin-bottom: 15px; }
+        .text-panel li { margin-bottom: 8px; }
+        .code-block { background: #000; padding: 15px; border-radius: 5px; border-left: 3px solid #00FF7F; font-family: monospace; color: #00FF7F; font-size: 0.85rem; overflow-x: auto; }
+        
+        /* 动画演示面板 */
+        .anim-panel {
+            flex: 1; min-width: 300px; height: 400px; background: #111; border: 1px solid #333; border-radius: 8px;
+            position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden;
+        }
+        .anim-title { position: absolute; top: 10px; left: 15px; color: #666; font-size: 0.8rem; }
+
+        /* ========== 各种算法专属动画 CSS ========== */
+        /* 1. ELO 匹配动画 */
+        .elo-wrap { width: 80%; }
+        .elo-bar-bg { background: #222; height: 25px; border-radius: 12px; margin: 15px 0; overflow: hidden; position: relative; }
+        .elo-bar-fill { height: 100%; transition: width 2s ease-in-out; }
+        .fill-me { background: #00FF7F; width: 80%; animation: elo-me 4s infinite alternate; }
+        .fill-enemy { background: #FF4500; width: 80%; animation: elo-enemy 4s infinite alternate; }
+        @keyframes elo-me { 0% { width: 80%; } 100% { width: 40%; } }
+        @keyframes elo-enemy { 0% { width: 80%; } 100% { width: 100%; } }
+        .elo-label { display: flex; justify-content: space-between; font-size: 0.9rem; }
+
+        /* 2. A* 寻路动画 */
+        .astar-grid { display: grid; grid-template-columns: repeat(12, 18px); gap: 2px; }
+        .cell { width: 18px; height: 18px; background: #222; border-radius: 2px; }
+        .cell.obs { background: #000; border: 1px solid #333; }
+        .cell.path { background: #D4AF37; box-shadow: 0 0 8px #D4AF37; transition: 0.3s; }
+
+        /* 3. 技能判定动画 */
+        .skill-stage { position: relative; width: 200px; height: 200px; }
+        .hero-base { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); width: 20px; height: 20px; background: #00FF7F; border-radius: 50%; }
+        .skill-cone { position: absolute; bottom: 20px; left: 50%; width: 120px; height: 120px; background: rgba(255,69,0,0.4); border-radius: 120px 0 0 0; transform-origin: bottom left; animation: sweep 3s infinite linear; }
+        .enemy-dummy { position: absolute; width: 15px; height: 15px; background: #555; border-radius: 50%; }
+        .dummy1 { top: 20px; left: 30px; }
+        .dummy2 { top: 80px; left: 10px; }
+        @keyframes sweep { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .hit-flash { animation: flash 3s infinite; }
+        @keyframes flash { 0%, 80% { background: #555; box-shadow: none; } 85%, 90% { background: #FF0000; box-shadow: 0 0 10px red; } 100% { background: #555; } }
+
+        /* 4. 帧同步动画 */
+        .sync-box { position: absolute; width: 80%; height: 60px; border: 1px dashed #D4AF37; display: flex; align-items: center; justify-content: center; color: #D4AF37; font-size: 0.8rem; }
+        .sync-server { top: 20px; background: rgba(212,175,55,0.1); }
+        .sync-client { bottom: 20px; background: rgba(0,255,127,0.1); }
+        .packet { position: absolute; width: 12px; height: 12px; border-radius: 2px; }
+        .p-up { background: #D4AF37; animation: flyUp 2s infinite linear; }
+        .p-down { background: #00FF7F; animation: flyDown 2s infinite linear; }
+        @keyframes flyUp { 0% { top: 80px; left: 40%; opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { top: 20px; left: 55%; opacity: 0; } }
+        @keyframes flyDown { 0% { top: 300px; left: 55%; opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { top: 240px; left: 40%; opacity: 0; } }
+
+        /* 5. 绝悟 AI 动画 */
+        .ai-target { position: absolute; width: 20px; height: 20px; background: #FF4500; border-radius: 50%; top: 50%; left: 50%; transform: translate(-50%,-50%); box-shadow: 0 0 15px #FF4500; }
+        .ai-agent { position: absolute; width: 10px; height: 10px; background: #00FF7F; border-radius: 50%; top: 50%; left: 50%; }
+        .agent1 { animation: seek1 4s infinite ease-in-out; }
+        .agent2 { animation: seek2 4s infinite ease-in-out; }
+        .agent3 { animation: seek3 4s infinite ease-in-out; }
+        @keyframes seek1 { 0%,100%{ transform: translate(-100px, -50px);} 50%{ transform: translate(0, 0);} }
+        @keyframes seek2 { 0%,100%{ transform: translate(100px, 50px);} 50%{ transform: translate(0, 0);} }
+        @keyframes seek3 { 0%,100%{ transform: translate(-50px, 100px);} 50%{ transform: translate(0, 0);} }
+
+        /* 6. 攻速阈值动画 */
+        .as-ring { width: 150px; height: 150px; border: 5px solid #333; border-radius: 50%; border-top-color: #D4AF37; animation: spin 2s infinite linear; position: relative; }
+        .as-hero { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 20px; height: 20px; background: #00FF7F; border-radius: 50%; }
+        .as-attack { position: absolute; top: 50%; left: 50%; width: 40px; height: 40px; border: 2px solid red; border-radius: 50%; transform: translate(-50%,-50%) scale(0); opacity: 0; }
+        .as-trigger { animation: atk-flash 2s infinite; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        @keyframes atk-flash { 0%, 25%, 50%, 75% { transform: translate(-50%,-50%) scale(0); opacity: 0; } 12%, 37%, 62%, 87% { transform: translate(-50%,-50%) scale(1); opacity: 1; border-color: #FF4500; } }
+    </style>
+</head>
+<body>
+
+    <!-- 首页 -->
+    <div id="home" class="page active">
+        <header>
+            <h1>王者荣耀 × 底层算法秘典</h1>
+            <div class="subtitle">点击进入各算法子系统，查看峡谷中的数学与代码之美</div>
+        </header>
+        <div class="grid-container" id="cardContainer"></div>
+    </div>
+
+    <!-- 子页面 -->
+    <div id="detail" class="page">
+        <button class="back-btn" onclick="switchPage('home')">⬅ 返回秘典首页</button>
+        <div class="detail-header">
+            <h2 id="det-title"></h2>
+        </div>
+        <div class="detail-content">
+            <div class="text-panel" id="det-text"></div>
+            <div class="anim-panel">
+                <div class="anim-title">▶ 实时机制演示</div>
+                <div id="det-anim"></div>
+            </div>
+        </div>
+    </div>
+
+<script>
+// ================= 算法数据字典 =================
+const algoData = {
+    elo: {
+        title: "🎯 ELO 匹配算法",
+        desc: "控制胜率的无形之手",
+        text: `
+            <h4>1. 核心目的：动态平衡与留存</h4>
+            <p>王者荣耀排位赛使用改良版的 ELO（或 MMR）隐藏分机制。系统核心目标并非让你一直赢，而是将你的胜率控制在 <b>50% 左右</b>，以此维持你的挫败感与征服欲，保障日活。</p>
+            <h4>2. 算法在峡谷中的应用</h4>
+            <ul>
+                <li><b>连胜制裁：</b>当你连胜时，系统判定你当前状态极佳，会为你匹配“隐藏分较低”的队友，以及“隐藏分极高”的对手。</li>
+                <li><b>连败救助：</b>连败后，系统会暗中调高你的队友实力，或分配 AI 玩家（绝悟）来保你一手。</li>
+                <li><b>车队匹配：</b>五排时，系统会计算车队平均隐藏分，并匹配另一支同样强力的车队，导致跨段位匹配常见。</li>
+            </ul>
+            <h4>3. 核心逻辑伪代码</h4>
+            <div class="code-block">if (player.winStreak >= 3) {
+    matchmaker.assign(AllySkill = player.skill - 15%);
+    matchmaker.assign(EnemySkill = player.skill + 15%);
+} else if (player.loseStreak >= 3) {
+    matchmaker.assign(AllySkill = player.skill + 10%);
+}</div>
+        `,
+        anim: `<div class="elo-wrap">
+            <div class="elo-label"><span>我方综合实力</span><span id="me-val">80%</span></div>
+            <div class="elo-bar-bg"><div class="elo-bar-fill fill-me"></div></div>
+            <div class="elo-label"><span>敌方综合实力</span><span id="enemy-val">80%</span></div>
+            <div class="elo-bar-bg"><div class="elo-bar-fill fill-enemy"></div></div>
+            <p style="text-align:center; color:#888; font-size:0.8rem; margin-top:10px;">(动画模拟：连胜触发后，队友变弱、对手变强)</p>
+        </div>`
+    },
+    astar: {
+        title: "🧭 A* 寻路算法",
+        desc: "小兵与英雄的导航网格",
+        text: `
+            <h4>1. 核心目的：避开墙体寻找最短路径</h4>
+            <p>为什么小兵永远能沿着河道精准推塔？游戏引擎将地图切分为成千上万个<b>导航网格 (NavMesh)</b>，利用图论中的 A* (A-Star) 算法计算从 A 点到 B 点代价最小的路线。</p>
+            <h4>2. 算法在峡谷中的应用</h4>
+            <ul>
+                <li><b>小兵行军：</b>即使你用身体卡住小兵，小兵也会通过计算绕开你或绕墙走。</li>
+                <li><b>英雄寻路：</b>点地面让英雄移动时，系统实时演算避障路径。</li>
+                <li><b>野怪巡逻：</b>野怪在脱战后会沿着预设的 NavMesh 节点回家。</li>
+            </ul>
+            <h4>3. 核心逻辑伪代码</h4>
+            <div class="code-block">function A_Star(start, goal) {
+    openSet.add(start);
+    while(openSet not empty) {
+        current = min(f_score); // f = g(已走) + h(预估)
+        if (current == goal) return path;
+        // 遍历相邻可行走网格...
+    }
+}</div>
+        `,
+        anim: `<div class="astar-grid" id="astar-grid"></div>`
+    },
+    skill: {
+        title: "📐 技能判定 (向量与碰撞)",
+        desc: "妲己爱心与后羿大鸟的命中",
+        text: `
+            <h4>1. 核心目的：毫秒级的几何相交检测</h4>
+            <p>游戏每一帧（1/60秒）都在进行数学计算。对于指向性技能，系统使用 <b>射线投射 (Raycast)</b> 和 <b>包围盒 (Collider)</b> 检测技能向量是否穿过了英雄的碰撞体积。</p>
+            <h4>2. 算法在峡谷中的应用</h4>
+            <ul>
+                <li><b>扇形/圆形 AOE：</b>王昭君大招、甄姬冰冻，通过计算点与圆心的距离（距离 < 半径）判定命中。</li>
+                <li><b>直线技能：</b>后羿大鸟、钟馗钩子，计算射线与英雄矩形包围盒的相交时间。</li>
+                <li><b>非指向性（如关羽推）：</b>计算自身前向向量与敌人位置的夹角是否在范围内。</li>
+            </ul>
+            <h4>3. 核心逻辑伪代码</h4>
+            <div class="code-block">if (Raycast(skillOrigin, direction, out hit)) {
+    if (hit.collider.tag == "Enemy") {
+        ApplyDamage(hit.collider, skill.damage);
+        PlayHitEffect(hit.point);
+    }
+}</div>
+        `,
+        anim: `<div class="skill-stage">
+            <div class="hero-base"></div>
+            <div class="skill-cone"></div>
+            <div class="enemy-dummy dummy1 hit-flash"></div>
+            <div class="enemy-dummy dummy2"></div>
+        </div>`
+    },
+    sync: {
+        title: "⏱ 帧同步机制",
+        desc: "10人同屏不卡顿的秘密",
+        text: `
+            <h4>1. 核心目的：极低的网络延迟与一致性</h4>
+            <p>王者荣耀采用 <b>Lockstep (锁步帧同步)</b>。服务器不计算游戏逻辑，只负责转发“操作指令”（如：第1024帧，玩家A向X方向走）。所有客户端收到相同指令后，在本地进行一致的物理演算。</p>
+            <h4>2. 算法在峡谷中的应用</h4>
+            <ul>
+                <li><b>断线重连：</b>因为逻辑都在本地，重连时只需下载缺失的指令队列即可瞬间追上进度。</li>
+                <li><b>延迟补偿：</b>网络波动时，客户端会进行“插值(Interpolation)”和“预测”，让你感觉人物依然丝滑。</li>
+                <li><b>防作弊：</b>由于服务器只认指令，修改本地内存（如无限血量）在下一帧同步时就会被纠正。</li>
+            </ul>
+            <h4>3. 核心逻辑伪代码</h4>
+            <div class="code-block">while (gameRunning) {
+    Cmd c = Network.Receive(); // 接收服务器转发指令
+    ClientSimulate(c); // 本地按帧演算
+    Render(Interpolate(lastFrame, current));
+}</div>
+        `,
+        anim: `<div class="sync-server">服务器 (转发指令)</div>
+               <div class="packet p-up"></div>
+               <div class="packet p-down"></div>
+               <div class="sync-client">客户端 (本地演算)</div>`
+    },
+    ai: {
+        title: "🤖 绝悟 AI (强化学习)",
+        desc: "比人还会蹲草的对手",
+        text: `
+            <h4>1. 核心目的：自我进化的博弈智能</h4>
+            <p>腾讯“绝悟”基于 <b>深度强化学习 (DRL)</b>。它不依赖程序员写死的“如果敌人血量低就放大招”，而是通过数百万局 Self-Play（自我对弈），自己总结出了卡视野、绕后、卖破军等高级微观操作。</p>
+            <h4>2. 算法在峡谷中的应用</h4>
+            <ul>
+                <li><b>绝悟挑战模式：</b>全英雄池的 AI 默契配合，曾击败职业战队。</li>
+                <li><b>人机模式：</b>低星人机其实是弱化的 AI 模型，模拟人类失误。</li>
+                <li><b>匹配保护：</b>当检测到玩家即将连败退游时，可能塞入“伪装成玩家的绝悟 AI”来带飞。</li>
+            </ul>
+            <h4>3. 核心逻辑伪代码</h4>
+            <div class="code-block">State s = Env.GetState();
+Action a = PolicyNN.Predict(s); // 神经网络决策
+Reward r = CalcReward(Win=+1, Die=-1);
+Agent.Backpropagate(a, r); // 优化网络权重</div>
+        `,
+        anim: `<div class="ai-target"></div>
+               <div class="ai-agent agent1"></div>
+               <div class="ai-agent agent2"></div>
+               <div class="ai-agent agent3"></div>
+               <p style="position:absolute;bottom:10px;color:#888;font-size:0.8rem">Agent 不断寻找最优解 (红点)</p>`
+    },
+    attackspeed: {
+        title: "⚔ 攻速阈值 (离散数学)",
+        desc: "为什么攻速不是线性提升？",
+        text: `
+            <h4>1. 核心目的：基于帧率的量化模型</h4>
+            <p>王者荣耀锁定帧率为 60 FPS（部分机型 120）。攻速加成是连续的（如 30.5%），但攻击间隔必须占用整数帧。这就导致攻速被切分为多个<b>离散档位（阈值）</b>，不到阈值，多出的攻速属性质变无效。</p>
+            <h4>2. 算法在峡谷中的应用</h4>
+            <ul>
+                <li><b>出装性价比：</b>当你的攻速是 50% 时，买一件 +15% 攻速的装备如果没突破下一个阈值（如 68.2%），那这 15% 在实战中只相当于 0 帧提升。</li>
+                <li><b>卡阈值技巧：</b>顶级玩家在出装时，会精确计算铭文+装备，刚好卡在 26.2%, 51.2%, 75.8% 等阈值点。</li>
+            </ul>
+            <h4>3. 核心逻辑伪代码</h4>
+            <div class="code-block">Interval = 1 / (BaseAS * (1 + BonusAS));
+FrameCost = round(Interval * 60); // 离散化为整数帧
+ActualAS = 60 / FrameCost; // 实际生效攻速</div>
+        `,
+        anim: `<div class="as-ring">
+                  <div class="as-hero"></div>
+                  <div class="as-attack as-trigger"></div>
+              </div>
+              <p style="position:absolute;bottom:10px;color:#888;font-size:0.8rem">仅在转过特定角度(阈值)时触发攻击</p>`
+    }
+};
+
+// ================= 初始化首页 =================
+const container = document.getElementById('cardContainer');
+Object.keys(algoData).forEach(key => {
+    const data = algoData[key];
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `<div class="card-icon">${data.title.split(' ')[0]}</div>
+                      <h3>${data.title.split(' ')[1]}</h3>
+                      <p>${data.desc}</p>`;
+    card.onclick = () => showDetail(key);
+    container.appendChild(card);
+});
+
+// ================= 页面切换逻辑 =================
+function switchPage(pageId) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById(pageId).classList.add('active');
+    window.scrollTo(0, 0);
+}
+
+function showDetail(key) {
+    const data = algoData[key];
+    document.getElementById('det-title').innerText = data.title;
+    document.getElementById('det-text').innerHTML = data.text;
+    document.getElementById('det-anim').innerHTML = data.anim;
+    
+    // 如果是 A* 寻路，触发网格动画
+    if (key === 'astar') initAStarAnim();
+    
+    switchPage('detail');
+}
+
+// ================= A* 寻路专属 JS 动画 =================
+function initAStarAnim() {
+    const grid = document.getElementById('astar-grid');
+    grid.innerHTML = '';
+    const rows = 12, cols = 12;
+    const pathCoords = [[10,1],[9,1],[8,2],[7,3],[6,4],[5,5],[4,6],[3,6],[2,7],[1,8],[1,9],[1,10]];
+    const obsCoords = [[8,1],[8,3],[6,5],[4,7],[2,8]];
+    
+    // 生成网格
+    for(let i=0; i<rows*cols; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        grid.appendChild(cell);
+    }
+    const cells = grid.children;
+    
+    // 标记障碍
+    obsCoords.forEach(([r,c]) => cells[r*cols + c].classList.add('obs'));
+    
+    // 动态点亮路径
+    pathCoords.forEach(([r,c], index) => {
+        setTimeout(() => {
+            cells[r*cols + c].classList.add('path');
+        }, index * 300);
+    });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>i 的几何 —— 在三维坐标中看见 x² + 1 = 0 的解</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&family=Noto+Sans+SC:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<style>
+:root{
+  --bg:#10141a; --bg-soft:#161c24; --ink:#e9e4d8; --ink-dim:#8b93a1;
+  --amber:#e8a33d; --amber-hi:#ffc46b; --teal:#4fc3a1; --line:#2a3340;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+html,body{overflow-x:hidden}
+body{background:var(--bg);color:var(--ink);font-family:'Noto Sans SC',sans-serif;
+  line-height:1.85;font-size:16px;-webkit-font-smoothing:antialiased}
+.serif{font-family:'Noto Serif SC',serif}
+.mono{font-family:'IBM Plex Mono',monospace}
+.wrap{max-width:1120px;margin:0 auto;padding:0 28px}
+p{margin:0 0 14px;color:#c2c8d0;font-size:15.5px}
+b{color:var(--ink);font-weight:600}
+em{color:var(--amber-hi);font-style:normal}
+.tex-block{margin:24px 0;padding:14px 20px;border-left:2px solid var(--amber);
+  background:rgba(232,163,61,.05);overflow-x:auto;font-size:17px}
+.katex{font-size:1.02em}
+
+/* 顶栏 */
+#topbar{position:fixed;inset:0 0 auto;z-index:50;transition:.3s;border-bottom:1px solid transparent}
+#topbar.scrolled{background:rgba(13,17,23,.72);backdrop-filter:blur(10px);border-bottom-color:var(--line)}
+.bar-in{display:flex;justify-content:space-between;align-items:center;height:56px}
+.brand{font-weight:900;font-size:17px;letter-spacing:.06em}
+#topbar nav{display:flex;gap:22px}
+#topbar nav a{color:var(--ink-dim);text-decoration:none;font-size:13px;font-family:'IBM Plex Mono',monospace}
+#topbar nav a:hover{color:var(--amber-hi)}
+
+/* Hero */
+.hero{display:grid;grid-template-columns:7fr 5fr;gap:40px;align-items:center;min-height:92vh;padding-top:110px;padding-bottom:60px}
+.eyebrow{font-family:'IBM Plex Mono',monospace;font-size:12.5px;letter-spacing:.22em;color:var(--amber);margin-bottom:22px}
+h1{font-size:clamp(46px,7.2vw,86px);font-weight:900;line-height:1.12;margin-bottom:26px}
+.lede{color:var(--ink-dim);font-size:17.5px;max-width:34em}
+.hero-cues{display:flex;gap:26px;margin-top:44px;border-top:1px solid var(--line);padding-top:18px;flex-wrap:wrap}
+.hero-cues a{color:var(--ink-dim);text-decoration:none;font-size:13.5px}
+.hero-cues a b{font-family:'IBM Plex Mono',monospace;color:var(--amber);margin-right:8px;font-weight:500}
+.hero-cues a:hover{color:var(--ink)}
+.hero-art{display:flex;justify-content:center}
+.hero-art svg{width:min(300px,60vw);height:auto;opacity:.95}
+
+/* 章节 */
+.sec{padding-top:130px}
+.sec-head{display:flex;align-items:baseline;gap:22px;margin-bottom:44px}
+.sec-no{font-family:'Noto Serif SC',serif;font-size:60px;font-weight:900;line-height:1;
+  color:transparent;-webkit-text-stroke:1.1px rgba(232,163,61,.8)}
+h2{font-size:clamp(22px,3vw,31px);font-weight:900}
+.sec-line{flex:1;height:1px;background:var(--line);min-width:40px}
+.narrow{max-width:740px}
+.duo{display:grid;grid-template-columns:5fr 6fr;gap:52px;align-items:start}
+.duo.rev{grid-template-columns:6fr 5fr}
+
+/* 图版 */
+.panel{position:relative;background:var(--bg-soft);border:1px solid var(--line);border-radius:14px;padding:18px 18px 14px}
+.fig-tag{position:absolute;top:12px;left:16px;font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--ink-dim);letter-spacing:.08em}
+#parab{display:block;width:100%;margin-top:20px}
+#rotor{display:block;width:100%;aspect-ratio:1;margin-top:16px;border-radius:8px}
+.slider-row{display:flex;align-items:center;gap:16px;margin-top:10px}
+.slider-row .mono{font-size:13px;min-width:86px;font-variant-numeric:tabular-nums}
+
+/* SVG 图 1 样式 */
+#parab .g-line{stroke:rgba(255,255,255,.06)}
+#parab .axis{stroke:#8f8875;stroke-width:1.5}
+#parab .t-dim{fill:var(--ink-dim);font:11.5px 'IBM Plex Mono',monospace}
+#parab .t-zone{fill:rgba(232,163,61,.8);font:11.5px 'IBM Plex Mono',monospace}
+#parab .t-lab{fill:#a89f8d;font:italic 14px 'Noto Serif SC',serif}
+#parab .curve{stroke:var(--teal);stroke-width:2.5}
+#parab .c-dim{fill:none;stroke:var(--ink-dim)}
+#parab .dash{stroke:rgba(233,228,216,.35);stroke-dasharray:4 4}
+#parab .marker{fill:var(--amber)}
+#parab .t-read{fill:var(--ink);font:500 13.5px 'IBM Plex Mono',monospace}
+#parab .t-read2{fill:var(--amber-hi);font:13.5px 'IBM Plex Mono',monospace}
+#parab .scan{stroke:var(--amber);stroke-width:1.5}
+#parab .scan-dot{fill:var(--amber-hi)}
+#parab .badge-bg{fill:rgba(13,17,23,.92);stroke:var(--amber)}
+#parab .badge-t1{fill:var(--amber-hi);font:700 16px 'Noto Sans SC',sans-serif}
+#parab .badge-t2{fill:var(--ink-dim);font:12px 'Noto Sans SC',sans-serif}
+
+/* 按钮 / 滑杆 */
+.ops{display:flex;gap:10px;margin:24px 0 0;flex-wrap:wrap}
+.btn{font-family:'IBM Plex Mono',monospace;font-size:13.5px;padding:9px 18px;border:1px solid var(--amber);
+  color:var(--amber-hi);background:transparent;border-radius:8px;cursor:pointer;letter-spacing:.04em;transition:.2s}
+.btn:hover{background:rgba(232,163,61,.12)}
+.btn.solid{background:var(--amber);color:#171106;font-weight:600}
+.btn.solid:hover{background:var(--amber-hi)}
+.btn.ghost{border-color:var(--line);color:var(--ink-dim)}
+.btn.ghost:hover{color:var(--ink);background:rgba(255,255,255,.05)}
+.btn.active{background:var(--amber);color:#171106}
+.btn:disabled{opacity:.4;cursor:default}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:24px;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;
+  background:var(--amber);margin-top:-6px;box-shadow:0 0 0 3px rgba(232,163,61,.18)}
+input[type=range]::-moz-range-track{height:2px;background:var(--line)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border:none;border-radius:50%;background:var(--amber)}
+
+/* 图 2 状态区 */
+.rotor-state{margin-top:22px;border-top:1px dashed var(--line);padding-top:16px}
+.rs-eq{font-size:15px;color:var(--amber-hi);min-height:28px}
+.rs-row{display:flex;align-items:center;gap:14px;margin-top:8px;flex-wrap:wrap}
+#rotState{font-size:15px}
+#rotPill{display:none;font-size:12px;color:var(--amber-hi);border:1px solid var(--amber);border-radius:999px;padding:3px 12px;letter-spacing:.05em}
+#rotPill.on{display:inline-block;animation:pillIn .4s}
+@keyframes pillIn{from{transform:scale(.8);opacity:0}}
+.rs-cap{margin-top:10px;font-size:13.5px;color:var(--ink-dim)}
+
+/* 引导列表 */
+.guide{list-style:none;margin-top:26px;border-left:2px solid var(--line);padding-left:20px;display:grid;gap:10px}
+.guide li{font-size:14.5px;color:var(--ink-dim)}
+.guide b{color:var(--teal);font-weight:600}
+
+/* 3D 舞台 */
+.stage-wrap{position:relative;width:100vw;margin-left:calc(50% - 50vw);margin-top:46px;
+  height:min(80vh,840px);min-height:520px;background:#0d1117;
+  border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+#stage{position:absolute;inset:0;cursor:grab;user-select:none}
+#stage:active{cursor:grabbing}
+#stage canvas{display:block}
+.hud{position:absolute;top:16px;left:18px;z-index:5;background:rgba(13,17,23,.74);
+  border:1px solid var(--line);border-radius:10px;padding:12px 16px;backdrop-filter:blur(6px);
+  font-family:'IBM Plex Mono',monospace;font-size:13px;min-width:240px;font-variant-numeric:tabular-nums}
+.hud-row{display:flex;justify-content:space-between;gap:16px;padding:2px 0}
+.hud-row .k{color:var(--ink-dim);min-width:60px}
+.zero-badge{margin-top:8px;padding:5px 10px;border:1px solid var(--amber);color:var(--amber-hi);
+  border-radius:6px;font-size:12px;text-align:center;opacity:0;transform:translateY(4px);transition:.35s}
+.zero-badge.show{opacity:1;transform:none}
+.stage-tools{position:absolute;top:16px;right:18px;z-index:5;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:46vw}
+.mini-box{position:absolute;left:18px;bottom:16px;z-index:5;background:rgba(13,17,23,.74);
+  border:1px solid var(--line);border-radius:10px;padding:6px;backdrop-filter:blur(6px)}
+#mini{display:block;width:168px;height:168px}
+.axis-ctrl{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:5;display:flex;gap:30px;
+  background:rgba(13,17,23,.74);border:1px solid var(--line);border-radius:10px;padding:10px 18px;backdrop-filter:blur(6px)}
+.ax{display:flex;align-items:center;gap:10px}
+.ax-k{font-size:12px;color:var(--ink-dim);white-space:nowrap}
+.ax input{width:150px}
+.ax-v{font-size:12.5px;color:var(--amber-hi);min-width:52px;font-variant-numeric:tabular-nums}
+.hint{position:absolute;right:18px;bottom:22px;z-index:5;font-size:11.5px;color:rgba(139,147,161,.75)}
+.stage-notes{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;padding-top:34px}
+.note b{display:block;font-family:'Noto Serif SC',serif;font-size:15.5px;margin-bottom:6px}
+.note span{font-size:13.5px;color:var(--ink-dim);line-height:1.8}
+
+/* 结语 / 页脚 / 入场 */
+#s4 .narrow p{font-size:16px}
+footer{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  padding:80px 28px 46px;border-top:1px solid var(--line);margin-top:130px}
+footer span{font-size:12.5px;color:var(--ink-dim)}
+.reveal{opacity:0;transform:translateY(26px);transition:.9s cubic-bezier(.2,.7,.2,1)}
+.reveal.in{opacity:1;transform:none}
+
+@media(max-width:900px){
+  .duo{grid-template-columns:1fr !important;gap:36px}
+  .hero{grid-template-columns:1fr;min-height:auto;padding-top:96px}
+  .hero-art{display:none}
+  .stage-wrap{height:72vh;min-height:460px}
+  .mini-box,.hint{display:none}
+  .hud{font-size:11.5px;min-width:0;padding:9px 12px;top:12px;left:12px}
+  .stage-tools{top:auto;bottom:78px;right:12px;flex-direction:column;align-items:flex-end;max-width:none}
+  .axis-ctrl{gap:14px;padding:8px 12px;width:calc(100% - 24px);justify-content:center}
+  .ax input{width:32vw}
+  .stage-notes{grid-template-columns:1fr}
+  .sec{padding-top:96px}
+}
+</style>
+</head>
+<body>
+
+<header id="topbar">
+  <div class="wrap bar-in">
+    <span class="brand serif">i 的几何</span>
+    <nav><a href="#s1">01 困境</a><a href="#s2">02 旋转</a><a href="#s3">03 曲面</a><a href="#s4">04 结语</a></nav>
+  </div>
+</header>
+
+<!-- ============ HERO ============ -->
+<section class="hero wrap">
+  <div class="hero-text">
+    <p class="eyebrow">交互式数学笔记 · 复数与三维图像</p>
+    <h1 class="serif">i 的几何</h1>
+    <p class="lede">它不在数轴上——它是「逆时针旋转 90°」这个名字。把 x 换成复数 z，<span data-tex="y=x^{2}+1"></span> 就会在三维坐标里显形为一座曲面；而方程的两个解，是曲面扎进复平面的两口深谷。</p>
+    <nav class="hero-cues">
+      <a href="#s1"><b>01</b>实数的困境</a>
+      <a href="#s2"><b>02</b>i = 一次旋转</a>
+      <a href="#s3"><b>03</b>三维曲面：z² + 1 的地形</a>
+    </nav>
+  </div>
+  <div class="hero-art" aria-hidden="true">
+    <svg viewBox="-130 -130 260 260">
+      <circle r="86" fill="none" stroke="rgba(233,228,216,.25)" stroke-dasharray="3 6"/>
+      <line x1="-112" y1="0" x2="112" y2="0" stroke="rgba(233,228,216,.28)"/>
+      <line x1="0" y1="-112" x2="0" y2="112" stroke="rgba(233,228,216,.28)"/>
+      <g font-family="IBM Plex Mono" font-size="13" fill="#8b93a1" text-anchor="middle">
+        <text x="104" y="18">1</text><text x="0" y="-98" fill="#e8a33d">i</text>
+        <text x="-104" y="18">−1</text><text x="0" y="112">−i</text>
+        <text x="62" y="-60" font-size="11" fill="rgba(232,163,61,.85)">90°</text>
+      </g>
+      <circle cx="86" cy="0" r="3.5" fill="#8b93a1"/><circle cx="0" cy="-86" r="3.5" fill="#e8a33d"/>
+      <circle cx="-86" cy="0" r="3.5" fill="#8b93a1"/><circle cx="0" cy="86" r="3.5" fill="#8b93a1"/>
+      <path d="M 92 0 A 92 92 0 0 0 0 -92" fill="none" stroke="rgba(232,163,61,.5)" stroke-width="1.5"/>
+      <g stroke="#e8a33d" stroke-width="2.5" fill="#10141a">
+        <line x1="0" y1="0" x2="86" y2="0"/><circle cx="86" cy="0" r="5"/>
+        <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="9s" repeatCount="indefinite"/>
+      </g>
+      <circle r="3" fill="#e9e4d8"/>
+    </svg>
+  </div>
+</section>
+
+<main>
+<!-- ============ 01 ============ -->
+<section id="s1" class="wrap sec">
+  <div class="sec-head reveal"><span class="sec-no">01</span><h2 class="serif">实数的困境：抛物线够不着 x 轴</h2><span class="sec-line"></span></div>
+  <div class="duo">
+    <div class="reveal">
+      <p>在实数范围内，这条抛物线永远悬在 x 轴上方——最低点是 <span data-tex="(0,\,1)"></span>。方程 <span data-tex="x^{2}+1=0"></span> 其实在问：<em>哪个数自己乘自己等于 −1？</em>而任何实数的平方都非负，所以它无解。</p>
+      <div class="tex-block"><span data-tex="f(x)=x^{2}+1\;\ge\;1\qquad(x\in\mathbb{R})" data-display="1"></span></div>
+      <p>但这不等于「答案不存在」，只能说答案不住在这条数轴上。拖动滑块沿抛物线走一走；或者按下面的按钮，让程序替你把整条实数轴扫一遍。</p>
+      <div class="ops"><button id="scanBtn" class="btn solid">扫描实数轴找根</button></div>
+    </div>
+    <div class="panel reveal">
+      <span class="fig-tag">图 1 · y = x² + 1</span>
+      <svg id="parab" viewBox="0 0 560 430"></svg>
+      <div class="slider-row"><input id="xs" type="range" min="-2.4" max="2.4" step="0.01" value="1.2"><span class="mono" id="xsLabel">x = 1.20</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 02 ============ -->
+<section id="s2" class="wrap sec">
+  <div class="sec-head reveal"><span class="sec-no">02</span><h2 class="serif">i 的含义：给「旋转 90°」起的名字</h2><span class="sec-line"></span></div>
+  <div class="duo rev">
+    <div class="panel reveal">
+      <span class="fig-tag">图 2 · 复平面上的 1 → i → −1 → −i</span>
+      <canvas id="rotor"></canvas>
+    </div>
+    <div class="reveal">
+      <p>复数 <span data-tex="i"></span> 的定义不需要任何神秘感：把「逆时针旋转 90°」这个动作记作 <span data-tex="i"></span>。让它作用在 1 上，就得到虚轴上的那个单位点。</p>
+      <p>代数上，乘以 <span data-tex="i"></span> 正是坐标旋转换算 <span data-tex="(a,\,b)\to(-b,\,a)"></span>：</p>
+      <div class="tex-block"><span data-tex="(a+bi)\,i=a\,i+b\,i^{2}=-b+ai" data-display="1"></span></div>
+      <p>于是 <span data-tex="i^{2}=-1"></span> 只是一条几何事实：转一次四分之一圈到达 i，再转一次就到了 −1——<em>两次 90°，正好掉头</em>。</p>
+      <div class="ops">
+        <button id="btnMulI" class="btn solid">× i</button>
+        <button id="btnMulMi" class="btn">× (−i)</button>
+        <button id="btnRotReset" class="btn ghost">回到 1</button>
+      </div>
+      <div class="rotor-state">
+        <div class="rs-eq mono" id="rotEq">点击「× i」，看 1 如何变成 i</div>
+        <div class="rs-row"><span id="rotState" class="mono"></span><span id="rotPill">i² = −1 成立</span></div>
+        <p class="rs-cap" id="rotCap">i 是逆时针 90° 的旋转；再按一次，见证 i² = −1。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 03 ============ -->
+<section id="s3" class="sec">
+  <div class="wrap">
+    <div class="sec-head reveal"><span class="sec-no">03</span><h2 class="serif">三维坐标中的 w = z² + 1：带两口深井的曲面</h2><span class="sec-line"></span></div>
+    <div class="narrow reveal">
+      <p>把自变量升级成复数 <span data-tex="z=a+bi"></span>，它住在底面的复平面上；函数值 <span data-tex="w=z^{2}+1"></span> 也是复数。同时画出输入与输出需要四根轴，于是我们取<b>输出的大小作为第三维</b>——曲面的高度就是 <span data-tex="|w|"></span>：</p>
+      <div class="tex-block"><span data-tex="z=a+bi,\qquad w=z^{2}+1=\underbrace{(a^{2}-b^{2}+1)}_{\Re w}+\underbrace{(2ab)\,i}_{\Im w},\qquad \text{高度}=|w|" data-display="1"></span></div>
+      <p>这座曲面在 <span data-tex="(0,\,1)"></span> 与 <span data-tex="(0,\,-1)"></span> 两处恰好触到零——那正是 <span data-tex="z=\pm i"></span>。抛物线够不着 x 轴，但曲面深深地扎进了复平面：<em>两个根一直都在，只是实数轴太窄，装不下它们。</em></p>
+      <ul class="guide">
+        <li>拖动底面上的<b>青色圆环</b>（或用下方滑块）移动输入 z；琥珀色小球是曲面上的对应点，它的高度即 <span data-tex="|z^{2}+1|"></span>。</li>
+        <li>按「前往 z = i」——探针滑入虚轴上的深井，左上读数归零：这就是 <span data-tex="i^{2}+1=0"></span>。</li>
+        <li>按「沿单位圆巡游」——z 绕原点一圈，右下角小地图里 w 画出一个恰好穿过 0 的圆。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="stage-wrap reveal" id="stageWrap">
+    <div id="stage"></div>
+    <div class="hud">
+      <div class="hud-row"><span class="k">z</span><span id="hz"></span></div>
+      <div class="hud-row"><span class="k">z² + 1</span><span id="hw"></span></div>
+      <div class="hud-row"><span class="k">|z² + 1|</span><span id="hm"></span></div>
+      <div id="hzero" class="zero-badge">谷底命中：z² + 1 = 0</div>
+    </div>
+    <div class="stage-tools">
+      <button id="goI" class="btn solid">前往 z = i</button>
+      <button id="goMi" class="btn">前往 z = −i</button>
+      <button id="tourBtn" class="btn">沿单位圆巡游</button>
+      <button id="resetBtn" class="btn ghost">重置</button>
+    </div>
+    <div class="mini-box"><canvas id="mini" width="340" height="340"></canvas></div>
+    <div class="axis-ctrl">
+      <div class="ax"><span class="ax-k">a · 实部</span><input id="sa" type="range" min="-2" max="2" step="0.01" value="1.2"><span class="ax-v" id="va">+1.20</span></div>
+      <div class="ax"><span class="ax-k">b · 虚部</span><input id="sb" type="range" min="-2" max="2" step="0.01" value="0.60"><span class="ax-v" id="vb">+0.60</span></div>
+    </div>
+    <p class="hint">拖动空白处旋转视角 · 滚轮缩放 · 拖动青色圆环移动 z</p>
+  </div>
+
+  <div class="wrap stage-notes">
+    <div class="note reveal"><b>高度 = |z² + 1|</b><span>谷底即零点：|w| = 0 的位置。曲面把「解是否存在」变成了「井在哪里」。</span></div>
+    <div class="note reveal"><b>明暗 = 相角条纹</b><span>颜色沿 arg w 明暗交替，两口井周围呈放射状——这是 z² 把辐角翻倍留下的痕迹。</span></div>
+    <div class="note reveal"><b>单位圆的像</b><span>巡游时 z = e^(iθ)，则 w = z² + 1 是圆心在 1、半径为 1 的圆：它恰好经过原点两次。</span></div>
+  </div>
+</section>
+
+<!-- ============ 04 ============ -->
+<section id="s4" class="wrap sec">
+  <div class="sec-head reveal"><span class="sec-no">04</span><h2 class="serif">结语：谷底的两个名字</h2><span class="sec-line"></span></div>
+  <div class="narrow reveal">
+    <p><span data-tex="i"></span> 不是为了圆谎而发明的数——它给最日常的几何动作「旋转 90°」起了名字；<span data-tex="i^{2}=-1"></span> 只是「两次直角等于一次掉头」在代数里的回声。</p>
+    <p>而 <span data-tex="y=x^{2}+1"></span> 在三维坐标里从来不缺交点：它是一座曲面，两口深谷正好落在 <span data-tex="z=\pm i"></span>。所谓「无解」，往往只是维度不够。</p>
+    <div class="tex-block"><span data-tex="z^{2}+1=0\;\Longleftrightarrow\;z=\pm i" data-display="1"></span></div>
+  </div>
+</section>
+</main>
+
+<footer class="wrap">
+  <span class="mono">i² = −1 · 两次直角，一次掉头</span>
+  <span class="mono">Canvas / SVG / Three.js 绘制 · 全部交互均在本地运行</span>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* Three.js 主 CDN 失败时，依次尝试备用源（同步加载） */
+window.THREE||document.write('<script src="https://unpkg.com/three@0.128.0/build/three.min.js"><\/script>');
+window.THREE||document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>');
+</script>
+<script>
+/* ================= 公用工具 ================= */
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const easeIO=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+function tex(el,s,display){ if(!el)return;
+  if(window.katex) katex.render(s,el,{throwOnError:false,displayMode:!!display});
+  else el.textContent=s; }
+document.querySelectorAll('[data-tex]').forEach(el=>tex(el,el.dataset.tex,el.dataset.display));
+
+/* 滚动入场 */
+const revIO=new IntersectionObserver(es=>es.forEach(e=>{
+  if(e.isIntersecting){e.target.classList.add('in');revIO.unobserve(e.target);}
+}),{threshold:.12});
+document.querySelectorAll('.reveal').forEach(el=>revIO.observe(el));
+
+/* 顶栏状态 */
+const topbar=document.getElementById('topbar');
+addEventListener('scroll',()=>topbar.classList.toggle('scrolled',scrollY>30),{passive:true});
+
+/* ================= 图 1 · 抛物线 y = x²+1 ================= */
+(function(){
+  const svg=document.getElementById('parab'); if(!svg)return;
+  const NS='http://www.w3.org/2000/svg';
+  const E=(t,at,parent)=>{const n=document.createElementNS(NS,t);
+    for(const k in at)n.setAttribute(k,at[k]);(parent||svg).appendChild(n);return n;};
+  const X=x=>280+100*x, Y=y=>380-55*y;
+
+  // 「够不到的地带」：0 < y < 1
+  E('rect',{x:20,y:Y(1),width:520,height:Y(0)-Y(1),fill:'rgba(232,163,61,.07)'});
+  const zoneT=E('text',{x:536,y:Y(.5)+4,'text-anchor':'end',class:'t-zone'});
+  zoneT.textContent='y ∈ (0, 1)：实数够不到的地带';
+
+  // 网格与刻度
+  for(let gx=-2;gx<=2;gx++)E('line',{x1:X(gx),y1:30,x2:X(gx),y2:410,class:'g-line'});
+  for(let gy=1;gy<=6;gy++){E('line',{x1:20,y1:Y(gy),x2:540,y2:Y(gy),class:'g-line'});
+    const t=E('text',{x:272,y:Y(gy)+4,'text-anchor':'end',class:'t-dim'});t.textContent=gy;}
+  for(let gx=-2;gx<=2;gx++){if(!gx)continue;
+    const t=E('text',{x:X(gx),y:398,'text-anchor':'middle',class:'t-dim'});t.textContent=gx;}
+
+  // 坐标轴
+  E('line',{x1:20,y1:Y(0),x2:540,y2:Y(0),class:'axis'});
+  E('line',{x1:X(0),y1:414,x2:X(0),y2:36,class:'axis'});
+  E('text',{x:534,y:372,'text-anchor':'end',class:'t-lab'}).textContent='实数轴 x';
+  E('text',{x:290,y:48,class:'t-lab'}).textContent='y';
+
+  // 抛物线
+  let d='';for(let i=0;i<=96;i++){const x=-2.42+4.84*i/96;
+    d+=(i?'L':'M')+X(x).toFixed(1)+' '+Y(x*x+1).toFixed(1)+' ';}
+  E('path',{d,fill:'none',class:'curve'});
+
+  // 最低点标注
+  E('circle',{cx:X(0),cy:Y(1),r:3.2,class:'c-dim'});
+  E('text',{x:X(0)+12,y:Y(1)-10,class:'t-dim'}).textContent='最低点 (0, 1)——离 x 轴最近处';
+
+  // 探针：点 + 双虚线投影 + 读数
+  const dashV=E('line',{class:'dash'}),dashH=E('line',{class:'dash'});
+  const mk=E('circle',{r:4.5,class:'marker'});
+  const r1=E('text',{x:26,y:392,class:'t-read'}),r2=E('text',{x:26,y:412,class:'t-read2'});
+
+  // 扫描线与结论徽标
+  const scan=E('line',{y1:36,y2:Y(0),class:'scan',opacity:0});
+  const scanDot=E('circle',{r:3.5,class:'scan-dot',opacity:0});
+  const badge=E('g',{opacity:0,style:'transition:opacity .5s'});
+  E('rect',{x:130,y:64,width:300,height:60,rx:9,class:'badge-bg'},badge);
+  E('text',{x:280,y:89,'text-anchor':'middle',class:'badge-t1'},badge).textContent='在实数范围内：无解';
+  E('text',{x:280,y:110,'text-anchor':'middle',class:'badge-t2'},badge).textContent='f(x) 最小值为 1（x = 0），永远到不了 0';
+
+  const slider=document.getElementById('xs'),xsLabel=document.getElementById('xsLabel');
+  let scanRaf=null;
+  function stopScan(){if(scanRaf){cancelAnimationFrame(scanRaf);scanRaf=null;
+    scan.setAttribute('opacity',0);scanDot.setAttribute('opacity',0);}}
+  function setPoint(x){const y=x*x+1;
+    mk.setAttribute('cx',X(x));mk.setAttribute('cy',Y(y));
+    dashV.setAttribute('x1',X(x));dashV.setAttribute('y1',Y(y));
+    dashV.setAttribute('x2',X(x));dashV.setAttribute('y2',Y(0));
+    dashH.setAttribute('x1',X(x));dashH.setAttribute('y1',Y(y));
+    dashH.setAttribute('x2',X(0));dashH.setAttribute('y2',Y(y));
+    r1.textContent='x = '+x.toFixed(2);
+    r2.textContent='f(x) = '+y.toFixed(2)+' ≥ 1';
+    xsLabel.textContent='x = '+x.toFixed(2);
+    badge.setAttribute('opacity',0);}
+  slider.addEventListener('input',()=>{stopScan();setPoint(+slider.value);});
+  setPoint(1.2);
+
+  document.getElementById('scanBtn').addEventListener('click',()=>{
+    stopScan();const btn=document.getElementById('scanBtn');btn.disabled=true;
+    const t0=performance.now(),DUR=2600;
+    (function step(now){
+      const k=Math.min(1,(now-t0)/DUR),x=-2.4+4.8*k;
+      scan.setAttribute('x1',X(x));scan.setAttribute('x2',X(x));scan.setAttribute('opacity',.85);
+      scanDot.setAttribute('cx',X(x));scanDot.setAttribute('cy',Y(x*x+1));scanDot.setAttribute('opacity',1);
+      setPoint(x);
+      if(k<1)scanRaf=requestAnimationFrame(step);
+      else{scanRaf=null;btn.disabled=false;badge.setAttribute('opacity',1);
+        scan.setAttribute('opacity',0);scanDot.setAttribute('opacity',0);}
+    })(t0);
+  });
+})();
+
+/* ================= 图 2 · 复平面上的 ×i 旋转 ================= */
+(function(){
+  const cv=document.getElementById('rotor');if(!cv)return;
+  const ctx=cv.getContext('2d');
+  let W=0,dpr=1,vis=false;
+  function fit(){dpr=Math.min(devicePixelRatio||1,2);W=cv.clientWidth||480;
+    cv.width=W*dpr;cv.height=W*dpr;}
+  fit();addEventListener('resize',fit);
+  new IntersectionObserver(es=>{vis=es[0].isIntersecting;},{threshold:.05}).observe(cv);
+
+  let n=0,cur=0,anim=null,prevArc=null,animOp='i';
+  const VALS=['1','i','−1','−i'];
+  const CAPS={0:'回到起点：转满一整圈，i⁴ = 1——旋转的周期是 4。',
+    1:'i：逆时针 90°，离开实数轴，站上虚轴。',
+    2:'看，两次 90° 正好掉头——这就是 i² = −1 的全部含义。',
+    3:'i³ = −i：转过四分之三圈，再一步就回到 1。'};
+  const rotEq=document.getElementById('rotEq'),rotState=document.getElementById('rotState'),
+        rotPill=document.getElementById('rotPill'),rotCap=document.getElementById('rotCap');
+  const par=s=>s.length>1?('('+s+')'):s;
+
+  function refresh(prevIdx){
+    const idx=((n%4)+4)%4;
+    tex(rotState,'z=i^{'+n+'}='+VALS[idx]);
+    if(prevIdx!=null&&animOp)tex(rotEq,par(VALS[prevIdx])+'\\cdot '+animOp+'='+par(VALS[idx]));
+    rotPill.classList.toggle('on',idx===2);
+    rotCap.textContent=CAPS[idx];
+  }
+  document.getElementById('btnMulI').addEventListener('click',()=>{if(anim)return;animOp='i';
+    prevArc={from:cur,to:cur+Math.PI/2,born:performance.now()};
+    anim={from:cur,to:cur+Math.PI/2,t0:performance.now(),dur:680};
+    const pi=((n%4)+4)%4;n++;refresh(pi);});
+  document.getElementById('btnMulMi').addEventListener('click',()=>{if(anim)return;animOp='(-i)';
+    prevArc={from:cur,to:cur-Math.PI/2,born:performance.now()};
+    anim={from:cur,to:cur-Math.PI/2,t0:performance.now(),dur:680};
+    const pi=((n%4)+4)%4;n--;refresh(pi);});
+  document.getElementById('btnRotReset').addEventListener('click',()=>{if(anim)return;
+    const to=Math.round(cur/(2*Math.PI))*2*Math.PI;
+    prevArc=null;anim={from:cur,to,t0:performance.now(),dur:600};n=0;
+    refresh();tex(rotEq,'z=1');rotCap.textContent=CAPS[0];});
+  refresh();
+
+  function arrow(px,py,ang){const s=8;ctx.beginPath();
+    ctx.moveTo(px+Math.cos(ang)*s,py+Math.sin(ang)*s);
+    ctx.lineTo(px+Math.cos(ang+2.6)*s,py+Math.sin(ang+2.6)*s);
+    ctx.lineTo(px+Math.cos(ang-2.6)*s,py+Math.sin(ang-2.6)*s);
+    ctx.closePath();ctx.fill();}
+
+  (function draw(now){requestAnimationFrame(draw);if(!vis||!W||!now)return;
+    if(anim){const k=Math.min(1,(now-anim.t0)/anim.dur);
+      cur=anim.from+(anim.to-anim.from)*easeIO(k);
+      if(k>=1){cur=anim.to;anim=null;}}
+    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,W);
+    ctx.translate(W/2,W/2);const U=W/2/2.4;
+    // 网格与轴
+    ctx.strokeStyle='rgba(255,255,255,.05)';ctx.lineWidth=1;ctx.beginPath();
+    for(let k=-2;k<=2;k++){if(!k)continue;const p=k*U;
+      ctx.moveTo(p,-W/2);ctx.lineTo(p,W/2);ctx.moveTo(-W/2,p);ctx.lineTo(W/2,p);}
+    ctx.stroke();
+    ctx.strokeStyle='rgba(233,228,216,.35)';ctx.beginPath();
+    ctx.moveTo(-W/2+6,0);ctx.lineTo(W/2-6,0);ctx.moveTo(0,-W/2+6);ctx.lineTo(0,W/2-6);ctx.stroke();
+    ctx.fillStyle='rgba(233,228,216,.45)';ctx.font='11px "IBM Plex Mono"';
+    ctx.textAlign='left';ctx.textBaseline='middle';
+    ctx.fillText('Re',W/2-24,12);ctx.fillText('Im',8,-W/2+16);
+    // 单位圆
+    ctx.setLineDash([4,5]);ctx.strokeStyle='rgba(233,228,216,.22)';
+    ctx.beginPath();ctx.arc(0,0,U,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+    // 四个基准点
+    const idx=((n%4)+4)%4,base=[[1,0],[0,1],[-1,0],[0,-1]];
+    ctx.font='500 14px "IBM Plex Mono"';ctx.textAlign='center';
+    base.forEach((p,i)=>{const px=p[0]*U,py=-p[1]*U;
+      if(i===idx){ctx.fillStyle='#e8a33d';ctx.beginPath();ctx.arc(px,py,4.5,0,7);ctx.fill();}
+      else{ctx.strokeStyle='rgba(233,228,216,.5)';ctx.lineWidth=1.5;
+        ctx.beginPath();ctx.arc(px,py,3.5,0,7);ctx.stroke();}
+      ctx.fillStyle=i===idx?'#ffc46b':'rgba(233,228,216,.55)';
+      ctx.fillText(VALS[i],px*1.22,py*1.22+1);});
+    // 上一次的旋转弧（渐隐）
+    if(prevArc){const al=Math.max(0,1-(now-prevArc.born)/1500);
+      if(al<=0)prevArc=null;
+      else{const r=U*.52,a0=-prevArc.from,a1=-prevArc.to,acw=prevArc.to>prevArc.from;
+        ctx.fillStyle='rgba(232,163,61,'+(al*.07).toFixed(3)+')';
+        ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,r,a0,a1,acw);ctx.closePath();ctx.fill();
+        ctx.strokeStyle='rgba(232,163,61,'+(al*.45).toFixed(3)+')';ctx.lineWidth=2;
+        ctx.beginPath();ctx.arc(0,0,r,a0,a1,acw);ctx.stroke();}}
+    // 进行中的旋转弧
+    if(anim){const r=U*.52,a0=-anim.from,a1=-cur,acw=anim.to>anim.from;
+      ctx.fillStyle='rgba(232,163,61,.09)';
+      ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,r,a0,a1,acw);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='rgba(255,196,107,.95)';ctx.lineWidth=3;
+      ctx.beginPath();ctx.arc(0,0,r,a0,a1,acw);ctx.stroke();
+      const dir=acw?Math.atan2(-Math.cos(cur),-Math.sin(cur)):Math.atan2(Math.cos(cur),Math.sin(cur));
+      ctx.fillStyle='#ffc46b';arrow(Math.cos(cur)*r,-Math.sin(cur)*r,dir);}
+    // 当前向量
+    const px=Math.cos(cur)*U,py=-Math.sin(cur)*U;
+    ctx.strokeStyle='#e8a33d';ctx.lineWidth=2.5;
+    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(px,py);ctx.stroke();
+    ctx.fillStyle='#10141a';ctx.beginPath();ctx.arc(px,py,6.5,0,7);ctx.fill();
+    ctx.strokeStyle='#ffc46b';ctx.lineWidth=2.5;
+    ctx.beginPath();ctx.arc(px,py,6.5,0,7);ctx.stroke();
+    ctx.strokeStyle='rgba(255,196,107,.3)';ctx.lineWidth=1;
+    ctx.beginPath();ctx.arc(px,py,11,0,7);ctx.stroke();
+    // 角度读数
+    const deg=(((cur*180/Math.PI)%360)+360)%360;
+    ctx.fillStyle='rgba(233,228,216,.5)';ctx.font='11px "IBM Plex Mono"';ctx.textAlign='right';
+    ctx.fillText(deg.toFixed(0)+'°',W/2-14,-W/2+20);
+  })(0);
+})();
+
+/* ================= 图 3 · 三维曲面 |z²+1| ================= */
+(function(){
+  const wrapEl=document.getElementById('stage');
+  if(!wrapEl)return;
+  const showErr=m=>{wrapEl.innerHTML=
+    '<p style="padding:44px 32px;color:#8b93a1;font-size:14px;line-height:2">'+m+'</p>';};
+  if(!window.THREE){showErr('Three.js 未能从 CDN 加载（可能断网或 CDN 被拦截）。请检查网络后刷新。');
+    return;}
+  let renderer;
+  try{renderer=new THREE.WebGLRenderer({antialias:true});}
+  catch(e){showErr('当前环境不支持 WebGL，无法显示三维曲面。');return;}
+
+  try{
+
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+  renderer.outputEncoding=THREE.sRGBEncoding;
+  wrapEl.appendChild(renderer.domElement);
+
+  const scene=new THREE.Scene();
+  scene.background=new THREE.Color(0x0d1117);
+  scene.fog=new THREE.Fog(0x0d1117,18,42);
+  const camera=new THREE.PerspectiveCamera(46,1,.1,100);
+
+  // 灯光
+  scene.add(new THREE.HemisphereLight(0x9fd8c6,0x0a0d10,.7));
+  const sun=new THREE.DirectionalLight(0xffe2b8,.95);sun.position.set(6,9,4);scene.add(sun);
+  const fill=new THREE.DirectionalLight(0x4fc3a1,.28);fill.position.set(-5,3,-6);scene.add(fill);
+
+  const v3=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+
+  // 高度：|w| 的幂压缩，兼顾谷底细节与远景轮廓
+  const H=(a,b)=>{const u=a*a-b*b+1,v=2*a*b;return Math.pow(Math.sqrt(u*u+v*v),.58);};
+  const HMAX=H(2,2);
+
+  // 颜色：深青谷底 → 琥珀峰顶
+  const RAMPT=[0,.2,.42,.6,.76,1];
+  const RAMPC=[[12,51,46],[19,90,76],[43,138,110],[88,168,119],[201,165,79],[255,214,143]];
+  function ramp(t,out){t=clamp(t,0,1);let i=0;
+    while(i<RAMPT.length-2&&t>RAMPT[i+1])i++;
+    const k=(t-RAMPT[i])/(RAMPT[i+1]-RAMPT[i]);
+    out[0]=(RAMPC[i][0]+(RAMPC[i+1][0]-RAMPC[i][0])*k)/255;
+    out[1]=(RAMPC[i][1]+(RAMPC[i+1][1]-RAMPC[i][1])*k)/255;
+    out[2]=(RAMPC[i][2]+(RAMPC[i+1][2]-RAMPC[i][2])*k)/255;}
+  // 相角条纹：arg w 绕零点翻倍，井口附近呈放射状（随 |w| 增大淡出）
+  function surfColor(a,b,h,out){
+    ramp(Math.pow(h/HMAX,.9),out);
+    const uu=a*a-b*b+1, vv=2*a*b, mod=Math.sqrt(uu*uu+vv*vv);
+    const m=1+.07*Math.cos(2*Math.atan2(vv,uu))*Math.min(1,mod/.6);
+    out[0]*=m; out[1]*=m; out[2]*=m;}
+
+  // ---- 曲面 ----
+  const SEG=180;
+  const geo=new THREE.PlaneGeometry(4,4,SEG,SEG);geo.rotateX(-Math.PI/2);
+  {const p=geo.attributes.position,col=new Float32Array(p.count*3),c=[0,0,0];
+   for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),h=H(x,z);
+     p.setY(i,h);surfColor(x,z,h,c);
+     col[i*3]=c[0];col[i*3+1]=c[1];col[i*3+2]=c[2];}
+   p.needsUpdate=true;
+   geo.setAttribute('color',new THREE.BufferAttribute(col,3));
+   geo.computeVertexNormals();}
+  scene.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,
+    roughness:.88,metalness:.04,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1})));
+
+  // 稀疏线框叠层，强调「数学网格」
+  const wg=new THREE.PlaneGeometry(4,4,48,48);wg.rotateX(-Math.PI/2);
+  {const p=wg.attributes.position;
+   for(let i=0;i<p.count;i++)p.setY(i,H(p.getX(i),p.getZ(i))+.012);
+   p.needsUpdate=true;}
+  scene.add(new THREE.Mesh(wg,new THREE.MeshBasicMaterial({wireframe:true,
+    color:0x7fe0c8,transparent:true,opacity:.09})));
+
+  // ---- 底面：复平面网格、坐标轴、边界 ----
+  {const pts=[];
+   for(let x=-3;x<=3.001;x+=.5)pts.push(x,.002,-3,x,.002,3);
+   for(let z=-3;z<=3.001;z+=.5)pts.push(-3,.002,z,3,.002,z);
+   const g=new THREE.BufferGeometry();
+   g.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
+   scene.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0x223040,transparent:true,opacity:.9})));
+   const ax=[-2.7,.004,0,2.7,.004,0, 0,.004,-2.7,0,.004,2.7];
+   const ag=new THREE.BufferGeometry();
+   ag.setAttribute('position',new THREE.Float32BufferAttribute(ax,3));
+   scene.add(new THREE.LineSegments(ag,new THREE.LineBasicMaterial({color:0x8f8875,transparent:true,opacity:.85})));
+   const bp=[-2,.012,-2,2,.012,-2,2,.012,2,-2,.012,2,-2,.012,-2];
+   const bg=new THREE.BufferGeometry();
+   bg.setAttribute('position',new THREE.Float32BufferAttribute(bp,3));
+   scene.add(new THREE.Line(bg,new THREE.LineBasicMaterial({color:0x4fc3a1,transparent:true,opacity:.35})));}
+
+  // ---- 文字标签 ----
+  function makeLabel(text,color,px){px=px||46;color=color||'#e9e4d8';
+    const pad=14,cv=document.createElement('canvas'),c=cv.getContext('2d');
+    const font='500 '+px+'px "IBM Plex Mono", monospace';
+    c.font=font;const w=Math.ceil(c.measureText(text).width)+pad*2,h=px+pad*2;
+    cv.width=w;cv.height=h;
+    c.font=font;c.fillStyle=color;c.textAlign='center';c.textBaseline='middle';
+    c.fillText(text,w/2,h/2+2);
+    const t=new THREE.CanvasTexture(cv);t.minFilter=THREE.LinearFilter;
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false}));
+    const s=.0052;sp.scale.set(w*s,h*s,1);sp.renderOrder=20;return sp;}
+  const labRe=makeLabel('Re','#a89f8d',44);labRe.position.set(2.62,.1,0);scene.add(labRe);
+  const labIm=makeLabel('Im','#a89f8d',44);labIm.position.set(0,.1,2.62);scene.add(labIm);
+  [['1',1,0],['2',2,0],['i',0,1],['−i',0,-1]].forEach(d=>{
+    const l=makeLabel(d[0],'rgba(233,228,216,.75)',40);
+    l.position.set(d[1]!==0?d[1]:-.32,.12,d[2]!==0?d[2]:-.3);scene.add(l);});
+
+  // ---- 发光纹理（谷底辉光）----
+  let _glow=null;
+  function glowTex(){if(_glow)return _glow;
+    const cv=document.createElement('canvas');cv.width=cv.height=128;
+    const c=cv.getContext('2d');
+    const g=c.createRadialGradient(64,64,0,64,64,64);
+    g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.25,'rgba(255,220,150,.55)');
+    g.addColorStop(1,'rgba(255,200,110,0)');
+    c.fillStyle=g;c.fillRect(0,0,128,128);
+    _glow=new THREE.CanvasTexture(cv);return _glow;}
+
+  // ---- 两口零点深井 ----
+  const wells=[];
+  function makeWell(sgn){
+    const grp=new THREE.Group();
+    const ring=new THREE.Mesh(new THREE.RingGeometry(.09,.13,48),
+      new THREE.MeshBasicMaterial({color:0xe8a33d,transparent:true,opacity:.8,side:THREE.DoubleSide}));
+    ring.rotation.x=-Math.PI/2;ring.position.y=.02;grp.add(ring);
+    const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),color:0xe8a33d,
+      transparent:true,opacity:.4,blending:THREE.AdditiveBlending,depthWrite:false}));
+    glow.position.y=.12;glow.scale.set(.55,.55,1);grp.add(glow);
+    const light=new THREE.PointLight(0xffb454,.18,3.2);light.position.y=.35;grp.add(light);
+    const dg=new THREE.BufferGeometry().setFromPoints([v3(0,.02,0),v3(0,2.3,0)]);
+    const dash=new THREE.Line(dg,new THREE.LineDashedMaterial({color:0xe8a33d,
+      transparent:true,opacity:.45,dashSize:.09,gapSize:.07}));
+    dash.computeLineDistances();grp.add(dash);
+    const lab=makeLabel(sgn>0?'z = i':'z = −i','#ffc46b',52);
+    lab.position.set(.45,2.42,0);grp.add(lab);
+    grp.position.set(0,0,sgn);scene.add(grp);
+    wells.push({ring,glow,light,flash:0,phase:Math.random()*6});}
+  makeWell(1);makeWell(-1);
+
+  // ---- 探针 ----
+  const probe={a:1.2,b:.6};
+  const handleGrp=new THREE.Group();
+  const hitDisk=new THREE.Mesh(new THREE.CircleGeometry(.26,24),
+    new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
+  hitDisk.rotation.x=-Math.PI/2;hitDisk.position.y=.015;handleGrp.add(hitDisk);
+  const hring=new THREE.Mesh(new THREE.RingGeometry(.085,.115,40),
+    new THREE.MeshBasicMaterial({color:0x4fc3a1,transparent:true,opacity:.95,side:THREE.DoubleSide}));
+  hring.rotation.x=-Math.PI/2;hring.position.y=.02;handleGrp.add(hring);
+  const hdot=new THREE.Mesh(new THREE.SphereGeometry(.03,16,16),
+    new THREE.MeshBasicMaterial({color:0xaef0dd}));
+  hdot.position.y=.03;handleGrp.add(hdot);
+  const zlab=makeLabel('z','#aef0dd',40);zlab.position.set(0,.26,0);handleGrp.add(zlab);
+  scene.add(handleGrp);
+
+  const vgeo=new THREE.BufferGeometry().setFromPoints([v3(),v3()]);
+  const vline=new THREE.Line(vgeo,new THREE.LineDashedMaterial({color:0x4fc3a1,
+    transparent:true,opacity:.7,dashSize:.08,gapSize:.05}));
+  scene.add(vline);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.06,20,20),
+    new THREE.MeshStandardMaterial({color:0xffc46b,emissive:0xff9d2e,emissiveIntensity:.75,roughness:.35}));
+  scene.add(head);
+
+  // ---- 轨迹线（巡游 / 飞行时记录）----
+  const TRAIL_MAX=1200,trailArr=new Float32Array(TRAIL_MAX*3);let trailN=0;
+  const trailGeo=new THREE.BufferGeometry();
+  trailGeo.setAttribute('position',new THREE.BufferAttribute(trailArr,3));
+  trailGeo.setDrawRange(0,0);
+  const trail=new THREE.Line(trailGeo,new THREE.LineBasicMaterial({color:0xffc46b,transparent:true,opacity:.9}));
+  trail.frustumCulled=false;scene.add(trail);
+  function pushTrail(a,b){if(trailN>=TRAIL_MAX)trailN=0;
+    trailArr[trailN*3]=a;trailArr[trailN*3+1]=H(a,b)+.015;trailArr[trailN*3+2]=b;
+    trailN++;trailGeo.setDrawRange(0,trailN);
+    trailGeo.attributes.position.needsUpdate=true;}
+  function clearTrail(){trailN=0;trailGeo.setDrawRange(0,0);}
+
+  // ---- 轨道控制 + 探针拖拽（Pointer Events，含双指缩放）----
+  let theta=-.65,phi=1.02,radius=9.2,mode=null,pinchD=0,idleT=0;
+  const target=v3(0,1.05,0);
+  const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
+  const groundPlane=new THREE.Plane(v3(0,1,0),0);
+  const pointers=new Map();const el=renderer.domElement;
+  el.style.touchAction='none';
+
+  function setNDC(e){const r=el.getBoundingClientRect();
+    ndc.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);}
+  function pDist(){const it=[...pointers.values()];
+    return Math.hypot(it[0].x-it[1].x,it[0].y-it[1].y);}
+
+  el.addEventListener('pointerdown',e=>{
+    el.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    idleT=0;
+    if(pointers.size===2){mode='pinch';pinchD=pDist();return;}
+    setNDC(e);ray.setFromCamera(ndc,camera);
+    if(ray.intersectObject(hitDisk).length){stopTour();fly=null;mode='probe';}
+    else mode='orbit';
+  });
+  el.addEventListener('pointermove',e=>{
+    const p=pointers.get(e.pointerId);
+    if(p){if(mode==='orbit'){theta-=(e.clientX-p.x)*.0052;
+        phi=clamp(phi-(e.clientY-p.y)*.0048,.18,1.5);idleT=0;}
+      p.x=e.clientX;p.y=e.clientY;}
+    if(mode==='pinch'&&pointers.size===2){const d=pDist();
+      radius=clamp(radius*pinchD/d,4.5,18);pinchD=d;return;}
+    if(mode==='probe'){setNDC(e);ray.setFromCamera(ndc,camera);
+      const pt=v3();
+      if(ray.ray.intersectPlane(groundPlane,pt))setProbe(pt.x,pt.z);
+      return;}
+    if(!mode){setNDC(e);ray.setFromCamera(ndc,camera);
+      el.style.cursor=ray.intersectObject(hitDisk).length?'grab':'grab';}
+  });
+  function onUp(e){pointers.delete(e.pointerId);
+    if(pointers.size===1)mode='orbit';
+    else if(pointers.size===0)mode=null;}
+  el.addEventListener('pointerup',onUp);el.addEventListener('pointercancel',onUp);
+  el.addEventListener('wheel',e=>{e.preventDefault();
+    radius=clamp(radius*Math.exp(e.deltaY*.0011),4.5,18);idleT=0;},{passive:false});
+
+  // ---- HUD / 滑块 ----
+  const hz=document.getElementById('hz'),hw=document.getElementById('hw'),
+        hm=document.getElementById('hm'),hzero=document.getElementById('hzero');
+  const sa=document.getElementById('sa'),sb=document.getElementById('sb'),
+        va=document.getElementById('va'),vb=document.getElementById('vb');
+  const f3=x=>x.toFixed(3).replace('-','−');
+  const fmtC=(x,y)=>f3(x)+(y<0?' − ':' + ')+f3(Math.abs(y))+' i';
+  const f2=x=>(x>=0?'+':'−')+Math.abs(x).toFixed(2);
+  let dirty=true,wasZero=false;
+
+  function setProbe(a,b){probe.a=clamp(a,-1.98,1.98);probe.b=clamp(b,-1.98,1.98);
+    sa.value=probe.a;sb.value=probe.b;
+    va.textContent=f2(probe.a);vb.textContent=f2(probe.b);dirty=true;}
+
+  function updateHUD(){const u=probe.a*probe.a-probe.b*probe.b+1,v=2*probe.a*probe.b;
+    const mod=Math.hypot(u,v);
+    hz.textContent=fmtC(probe.a,probe.b);
+    hw.textContent=fmtC(u,v);
+    hm.textContent=mod.toFixed(3);
+    const zero=mod<.022;
+    hzero.classList.toggle('show',zero);
+    if(zero&&!wasZero)wells[probe.b>0?0:1].flash=1;
+    wasZero=zero;}
+
+  // ---- 巡游 / 飞行 ----
+  const tourBtn=document.getElementById('tourBtn');
+  const tour={on:false,ang:0};
+  let fly=null;
+  function stopTour(){if(tour.on){tour.on=false;
+    tourBtn.textContent='沿单位圆巡游';tourBtn.classList.remove('active');}}
+  function flyTo(ta,tb){stopTour();clearTrail();
+    const mx=(probe.a+ta)/2,my=(probe.b+tb)/2,ml=Math.hypot(mx,my);
+    let cx,cy;if(ml>.25){cx=mx*1.5;cy=my*1.5;}else{cx=mx+.8;cy=my+.8;}
+    fly={a0:probe.a,b0:probe.b,ta,tb,cx,cy,t0:performance.now(),dur:1300};}
+
+  document.getElementById('goI').addEventListener('click',()=>flyTo(0,1));
+  document.getElementById('goMi').addEventListener('click',()=>flyTo(0,-1));
+  tourBtn.addEventListener('click',()=>{
+    if(tour.on){stopTour();return;}
+    fly=null;clearTrail();tour.on=true;
+    tour.ang=Math.atan2(probe.b,probe.a);
+    tourBtn.textContent='停止巡游';tourBtn.classList.add('active');});
+  document.getElementById('resetBtn').addEventListener('click',()=>{
+    stopTour();fly=null;clearTrail();
+    for(const w of wells)w.flash=0;
+    setProbe(1.2,.6);
+    theta=-.65;phi=1.02;radius=9.2;idleT=0;});
+  sa.addEventListener('input',()=>{stopTour();fly=null;setProbe(+sa.value,probe.b);});
+  sb.addEventListener('input',()=>{stopTour();fly=null;setProbe(probe.a,+sb.value);});
+  setProbe(1.2,.6);
+
+  // ---- 小地图：w 平面 ----
+  const mini=document.getElementById('mini'),mc=mini.getContext('2d');
+  const tail=[];let lastTU=1e9,lastTV=1e9;
+  function pushTail(u,v){if(Math.hypot(u-lastTU,v-lastTV)<.004)return;
+    lastTU=u;lastTV=v;tail.push([u,v]);if(tail.length>260)tail.shift();}
+  function drawMini(){const S=mini.width,c=mc,u2p=S/2/3.4;
+    c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,S,S);c.translate(S/2,S/2);
+    c.strokeStyle='rgba(255,255,255,.055)';c.lineWidth=1;c.beginPath();
+    for(let k=-3;k<=3;k++){const p=k*u2p;
+      c.moveTo(p,-S/2);c.lineTo(p,S/2);c.moveTo(-S/2,p);c.lineTo(S/2,p);}
+    c.stroke();
+    c.strokeStyle='rgba(233,228,216,.4)';c.beginPath();
+    c.moveTo(-S/2,0);c.lineTo(S/2,0);c.moveTo(0,-S/2);c.lineTo(0,S/2);c.stroke();
+    // 目标 w = 0（十字圈）
+    c.strokeStyle='rgba(79,195,161,.9)';c.beginPath();
+    c.arc(0,0,6,0,7);c.moveTo(-9,0);c.lineTo(9,0);c.moveTo(0,-9);c.lineTo(0,9);c.stroke();
+    // 轨迹尾迹
+    for(let i=1;i<tail.length;i++){const A=tail[i-1],B=tail[i];
+      c.strokeStyle='rgba(255,196,107,'+(i/tail.length*.85).toFixed(3)+')';
+      c.beginPath();c.moveTo(A[0]*u2p,A[1]*u2p);c.lineTo(B[0]*u2p,B[1]*u2p);c.stroke();}
+    // 当前 w 点（越界则贴边）
+    const u=probe.a*probe.a-probe.b*probe.b+1,v=2*probe.a*probe.b;
+    let px=u*u2p,py=-v*u2p;
+    const m=Math.max(Math.abs(px),Math.abs(py)),lim=S/2-10;
+    if(m>lim){px*=lim/m;py*=lim/m;}
+    c.fillStyle='#ffc46b';c.beginPath();c.arc(px,py,4.5,0,7);c.fill();
+    c.strokeStyle='rgba(255,196,107,.4)';c.beginPath();c.arc(px,py,9,0,7);c.stroke();
+    c.fillStyle='rgba(233,228,216,.55)';c.font='11px "IBM Plex Mono"';
+    c.textAlign='right';c.fillText('Re w',S/2-10,-8);
+    c.textAlign='left';c.fillText('Im w',8,-S/2+18);
+    c.fillStyle='rgba(139,147,161,.8)';c.fillText('w = z² + 1 的像',-S/2+10,-S/2+18);}
+
+  // ---- 尺寸 / 可见性 ----
+  function resize(){const w=wrapEl.clientWidth,h=wrapEl.clientHeight;
+    renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
+  new ResizeObserver(resize).observe(wrapEl);resize();
+  let vis=false;
+  new IntersectionObserver(es=>{vis=es[0].isIntersecting;},{threshold:.01}).observe(wrapEl);
+
+  // ---- 主循环 ----
+  const _p1=v3(),_p2=v3();
+  let last=performance.now();
+  (function loop(now){requestAnimationFrame(loop);
+    const dt=Math.min((now-last)/1000,.05);last=now;
+    if(!vis)return;
+
+    if(tour.on){tour.ang+=dt*.8;
+      const r=clamp(Math.hypot(probe.a,probe.b),.001,2);
+      const rr=r+(1-r)*(1-Math.exp(-dt*2.5));   // 半径平滑收拢到单位圆
+      setProbe(rr*Math.cos(tour.ang),rr*Math.sin(tour.ang));
+      pushTrail(probe.a,probe.b);dirty=true;}
+
+    if(fly){const k=Math.min(1,(now-fly.t0)/fly.dur),e=easeIO(k),s=1-e;
+      probe.a=s*s*fly.a0+2*s*e*fly.cx+e*e*fly.ta;
+      probe.b=s*s*fly.b0+2*s*e*fly.cy+e*e*fly.tb;
+      sa.value=probe.a;sb.value=probe.b;
+      va.textContent=f2(probe.a);vb.textContent=f2(probe.b);
+      pushTrail(probe.a,probe.b);dirty=true;
+      if(k>=1){wells[fly.tb>0?0:1].flash=1;fly=null;}}
+
+    // 探针姿态
+    handleGrp.position.set(probe.a,0,probe.b);
+    const h=Math.max(H(probe.a,probe.b),.03);
+    _p1.set(probe.a,.02,probe.b);_p2.set(probe.a,h,probe.b);
+    const pa=vgeo.attributes.position;
+    pa.setXYZ(0,_p1.x,_p1.y,_p1.z);pa.setXYZ(1,_p2.x,_p2.y,_p2.z);
+    pa.needsUpdate=true;vline.computeLineDistances();
+    head.position.set(probe.a,h+.02,probe.b);
+
+    if(dirty){updateHUD();dirty=false;}
+    const u=probe.a*probe.a-probe.b*probe.b+1,v=2*probe.a*probe.b;
+    pushTail(u,v);
+
+    // 井的呼吸与命中脉冲
+    for(const w of wells){w.flash*=Math.exp(-dt*3.2);
+      const pulse=.5+.5*Math.sin(now/1000*2.1+w.phase);
+      w.ring.scale.setScalar(1+.22*pulse+1.4*w.flash);
+      w.ring.material.opacity=.55+.35*pulse;
+      w.glow.material.opacity=.3+.25*pulse+.6*w.flash;
+      w.light.intensity=.15+.12*pulse+2.4*w.flash;}
+
+    // 空闲时极慢自转，交互即停
+    if(!mode&&!fly&&!tour.on){idleT+=dt;if(idleT>4)theta+=dt*.05;}
+    camera.position.set(
+      target.x+radius*Math.sin(phi)*Math.cos(theta),
+      target.y+radius*Math.cos(phi),
+      target.z+radius*Math.sin(phi)*Math.sin(theta));
+    camera.lookAt(target);
+    renderer.render(scene,camera);
+    drawMini();
+  })(performance.now());
+
+  }catch(err){
+    console.error('三维场景出错：',err);
+    showErr('三维场景初始化失败：'+err.message+'<br>详情请看浏览器控制台（F12）。');
+  }
+})();
+</script>
+</body>
+</html>

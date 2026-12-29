@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>三个平方 · 奇数求和 / 立方和 / 勾股数</title>
+<style>
+  :root{
+    --ink:#e9edff;
+    --dim:rgba(196,206,255,.60);
+    --line:rgba(150,168,255,.16);
+    --card:rgba(14,16,38,.70);
+    --c1:#22d3ee;
+    --c2:#a78bfa;
+    --c3:#f472b6;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:#05060d;color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    line-height:1.6;
+    overflow-x:hidden;
+  }
+  .bg{position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:
+      radial-gradient(1100px 720px at 14% 4%, rgba(92,62,196,.28), transparent 62%),
+      radial-gradient(900px 680px at 88% 46%, rgba(16,152,182,.18), transparent 60%),
+      radial-gradient(820px 560px at 68% 96%, rgba(214,66,160,.13), transparent 62%),
+      linear-gradient(180deg,#080a17,#05060d 58%,#04050a);
+  }
+  .bg::after{content:"";position:absolute;inset:0;
+    background-image:
+      linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);
+    background-size:64px 64px;
+    -webkit-mask-image:radial-gradient(circle at 50% 30%,#000 20%,transparent 78%);
+    mask-image:radial-gradient(circle at 50% 30%,#000 20%,transparent 78%);
+  }
+  .prog{position:fixed;left:0;top:0;height:2px;width:0;z-index:60;
+    background:linear-gradient(90deg,var(--c1),var(--c2) 55%,var(--c3));
+    box-shadow:0 0 12px rgba(160,130,255,.7)}
+
+  /* ── 顶部 ── */
+  .hero{position:relative;z-index:2;max-width:1120px;margin:0 auto;
+    padding:clamp(56px,9vw,104px) 24px 26px}
+  .kicker{display:inline-flex;align-items:center;gap:9px;
+    font:600 11px/1 var(--mono);letter-spacing:.22em;text-transform:uppercase;
+    color:rgba(170,190,255,.66);padding:8px 13px;border-radius:100px;
+    border:1px solid rgba(150,168,255,.18);background:rgba(20,24,52,.5)}
+  .kicker i{width:6px;height:6px;border-radius:50%;background:var(--c1);
+    box-shadow:0 0 10px var(--c1);display:block}
+  .hero h1{font-size:clamp(27px,4.6vw,44px);line-height:1.28;font-weight:700;
+    letter-spacing:-.01em;margin:20px 0 0}
+  .hero h1 span{background:linear-gradient(100deg,#9fe8ff,#c7b6ff 46%,#ffb3d9);
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{max-width:660px;margin:16px 0 0;color:var(--dim);font-size:14.5px}
+  .hero p b{color:#dbe4ff;font-weight:600}
+
+  .fx-stack{margin-top:34px;display:flex;flex-wrap:wrap;gap:12px}
+  .fx-chip{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:14px;
+    background:rgba(14,16,38,.62);border:1px solid var(--line);
+    font-family:"Times New Roman",Georgia,serif;font-size:17px;color:#dce5ff;
+    text-decoration:none;transition:.25s}
+  .fx-chip:hover{transform:translateY(-2px);border-color:rgba(170,190,255,.38);
+    background:rgba(26,30,64,.8)}
+  .fx-chip i{width:8px;height:8px;border-radius:3px;flex:0 0 auto;display:block}
+  .fx-chip sup{font-size:.6em}
+  .fx-chip span{display:block;white-space:nowrap}
+  .fx-chip em{font-style:normal;color:var(--dim);font-family:var(--mono);font-size:10.5px;
+    letter-spacing:.1em;margin-left:4px}
+
+  /* ── 导航 ── */
+  .nav{position:sticky;top:0;z-index:50;background:rgba(6,8,18,.78);
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border-bottom:1px solid rgba(150,168,255,.10)}
+  .nav-in{max-width:1120px;margin:0 auto;display:flex;gap:6px;padding:9px 20px;overflow-x:auto}
+  .nav a{flex:0 0 auto;font:600 12px/1 inherit;color:rgba(200,212,255,.55);
+    text-decoration:none;padding:9px 13px;border-radius:10px;transition:.22s;
+    display:flex;align-items:center;gap:7px;white-space:nowrap}
+  .nav a b{font:600 10px/1 var(--mono);color:rgba(160,180,235,.5)}
+  .nav a.on{color:#fff;background:rgba(120,140,255,.16)}
+  .nav a.on b{color:#a7c4ff}
+  .nav a:hover{color:#dfe7ff;background:rgba(120,140,255,.10)}
+
+  /* ── 区块 ── */
+  main{position:relative;z-index:2}
+  .act{max-width:1180px;margin:0 auto;padding:clamp(44px,7vw,84px) 24px;
+    scroll-margin-top:60px}
+  .act + .act{border-top:1px solid rgba(150,168,255,.07)}
+  .act-head{display:flex;gap:16px;align-items:flex-start;margin-bottom:26px}
+  .act-no{flex:0 0 auto;width:44px;height:44px;border-radius:13px;display:grid;place-items:center;
+    font:700 15px/1 var(--mono);color:#c7d2ff;
+    background:linear-gradient(150deg,rgba(120,140,255,.26),rgba(180,90,255,.14));
+    border:1px solid rgba(160,180,255,.24);
+    box-shadow:0 8px 22px rgba(60,40,160,.30), inset 0 1px 0 rgba(255,255,255,.10)}
+  .act-t h2{font-size:clamp(19px,2.6vw,25px);font-weight:650;letter-spacing:-.005em}
+  .act-t .fx{margin-top:6px;font-family:"Times New Roman",Georgia,serif;
+    font-size:clamp(16px,2.1vw,21px);color:#b9c8f5;letter-spacing:.01em}
+  .act-t .fx sup{font-size:.62em}
+  .act-t .fx u{text-decoration:none;color:#8ef0d6}
+
+  .split{display:grid;grid-template-columns:minmax(0,1.28fr) minmax(298px,.86fr);
+    gap:22px;align-items:start}
+
+  .stage{position:relative;border-radius:20px;overflow:hidden;
+    background:linear-gradient(165deg,rgba(18,20,44,.72),rgba(9,10,24,.86));
+    border:1px solid var(--line);
+    box-shadow:0 26px 60px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.05)}
+  .stage canvas{position:absolute;inset:0;display:block;touch-action:pan-y}
+  #cv2{cursor:grab}
+  #cv2:active{cursor:grabbing}
+  #stage1,#stage3{aspect-ratio:1/1;min-height:300px}
+  #stage2{aspect-ratio:16/11;min-height:330px}
+  .stage::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:20px;
+    background:radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.05),transparent 60%)}
+
+  .panel{position:sticky;top:66px;display:flex;flex-direction:column;gap:14px;
+    background:var(--card);border:1px solid var(--line);border-radius:18px;
+    padding:16px 16px 14px;
+    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    box-shadow:0 22px 54px rgba(0,0,0,.40)}
+  .tag{font-size:10px;letter-spacing:.16em;text-transform:uppercase;
+    color:rgba(150,170,235,.7);font-family:var(--mono)}
+  .eqbig{margin-top:8px;font-family:"Times New Roman",Georgia,serif;
+    font-size:clamp(19px,2.5vw,25px);line-height:1.55;color:#e6ecff;
+    display:block;letter-spacing:.005em}
+  .eqbig .op{color:rgba(160,178,235,.55);font-size:.9em;margin:0 .3em}
+  .eqbig .res{color:#8ef0d6;font-weight:700}
+  .eqbig .sq{font-size:.62em;color:rgba(160,190,235,.7);margin-left:.2em}
+  .eqbig .hl{color:#fff;text-shadow:0 0 20px rgba(140,180,255,.55)}
+  .eqbig sup{font-size:.6em}
+  .sub{margin-top:9px;font:500 12px/1.65 var(--mono);color:var(--dim);letter-spacing:.01em}
+  .sub b{color:#9ee8ff;font-weight:600}
+  .sub u{text-decoration:none;color:#8ef0d6}
+
+  .ledger{margin-top:4px;border-top:1px solid rgba(150,168,255,.13);padding-top:10px;
+    max-height:216px;overflow-y:auto;overscroll-behavior:contain}
+  .ledger::-webkit-scrollbar{width:6px}
+  .ledger::-webkit-scrollbar-thumb{background:rgba(150,168,255,.22);border-radius:3px}
+  .lh{display:grid;gap:6px;font:600 9.5px/1 var(--mono);letter-spacing:.1em;
+    color:rgba(170,185,235,.44);padding:0 6px 8px;text-transform:uppercase}
+  .row{display:grid;gap:6px;align-items:center;padding:6px;border-radius:8px;
+    font:600 11.5px/1 var(--mono);opacity:.42;transition:opacity .3s,background .3s}
+  .row.on{opacity:1;background:rgba(120,140,255,.14)}
+  .row.done{opacity:.72}
+  .row i{font-style:normal;color:rgba(170,188,240,.72)}
+  .row b{font-weight:600;color:#dfe8ff}
+  .row u{text-decoration:none;color:#9ee8ff}
+  .row s{text-decoration:none;color:rgba(190,205,255,.66)}
+
+  .ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+    border-top:1px solid rgba(150,168,255,.13);padding-top:12px}
+  .btn{font:500 11.5px/1 inherit;color:#dbe3ff;padding:8px 12px;border-radius:9px;
+    background:rgba(30,34,72,.72);border:1px solid rgba(150,168,255,.2);cursor:pointer;
+    transition:.2s;letter-spacing:.03em}
+  .btn:hover{background:rgba(60,70,140,.78);border-color:rgba(170,190,255,.4);
+    transform:translateY(-1px)}
+  .btn:active{transform:translateY(0) scale(.98)}
+  .btn.ghost{background:rgba(20,24,52,.5)}
+  .seg{display:flex;background:rgba(20,24,52,.6);border:1px solid rgba(150,168,255,.16);
+    border-radius:9px;padding:3px;gap:2px}
+  .seg button{font:500 11px/1 inherit;color:rgba(200,212,255,.58);padding:6px 9px;
+    border:0;border-radius:7px;background:none;cursor:pointer;transition:.2s;white-space:nowrap}
+  .seg button.on{background:linear-gradient(150deg,rgba(120,140,255,.5),rgba(180,90,255,.32));
+    color:#fff;box-shadow:0 4px 12px rgba(80,60,200,.38)}
+
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+  .chips button{font:600 11px/1 var(--mono);color:rgba(200,212,255,.66);
+    padding:7px 10px;border-radius:8px;cursor:pointer;transition:.2s;
+    background:rgba(24,28,60,.7);border:1px solid rgba(150,168,255,.16)}
+  .chips button:hover{color:#fff;border-color:rgba(180,200,255,.36)}
+  .chips button.on{color:#0a0c18;font-weight:700;
+    background:linear-gradient(140deg,#7fe6ff,#c9a8ff);border-color:transparent;
+    box-shadow:0 6px 18px rgba(120,110,240,.4)}
+
+  .gen{margin-top:2px;font:500 11px/1.7 var(--mono);color:var(--dim);
+    padding:9px 11px;border-radius:10px;background:rgba(255,255,255,.035);
+    border:1px solid rgba(150,168,255,.10)}
+  .gen b{color:#dfe8ff;font-weight:600}
+  .gen u{text-decoration:none;color:#9ee8ff}
+
+  .areas{display:flex;align-items:stretch;gap:0;margin-top:2px}
+  .areas .cell{flex:1;text-align:center;padding:9px 4px 8px;border-radius:10px;
+    background:rgba(255,255,255,.032);border:1px solid rgba(150,168,255,.10);transition:.35s}
+  .areas .cell b{display:block;font:700 17px/1.2 "Times New Roman",Georgia,serif}
+  .areas .cell span{display:block;margin-top:3px;font:500 9.5px/1 var(--mono);
+    letter-spacing:.06em;color:rgba(170,185,235,.5)}
+  .areas .sep{flex:0 0 auto;display:grid;place-items:center;width:22px;
+    font:500 13px/1 var(--mono);color:rgba(160,178,235,.42)}
+
+  /* ── 收尾 ── */
+  .outro{position:relative;z-index:2;max-width:1180px;margin:0 auto;
+    padding:clamp(40px,6vw,72px) 24px 90px}
+  .outro h2{font-size:clamp(18px,2.4vw,22px);font-weight:600;margin-bottom:18px}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .cards article{padding:16px 17px;border-radius:16px;background:rgba(14,16,38,.6);
+    border:1px solid var(--line);transition:.28s}
+  .cards article:hover{transform:translateY(-3px);border-color:rgba(170,190,255,.3);
+    background:rgba(22,26,56,.75)}
+  .cards h3{font:600 11px/1 var(--mono);letter-spacing:.14em;
+    color:rgba(160,180,235,.66);text-transform:uppercase}
+  .cards p{margin-top:9px;font-size:13px;color:var(--dim)}
+  .cards p b{color:#e6ecff;font-weight:600}
+  .cards .k{display:inline-block;margin-bottom:10px;font:700 13px/1 var(--mono);
+    padding:5px 9px;border-radius:7px}
+  .end{margin-top:26px;padding:18px 20px;border-radius:16px;text-align:center;
+    background:linear-gradient(140deg,rgba(34,211,238,.09),rgba(244,114,182,.08));
+    border:1px solid rgba(150,168,255,.14);
+    font-family:"Times New Roman",Georgia,serif;font-size:clamp(16px,2.3vw,21px);color:#e6ecff}
+  .end sup{font-size:.6em}
+  .end span{color:#8ef0d6}
+
+  @media (max-width:900px){
+    .split{grid-template-columns:1fr}
+    .panel{position:static;order:2}
+    #stage1,#stage3{aspect-ratio:1/1}
+    #stage2{aspect-ratio:4/3;min-height:290px}
+    .cards{grid-template-columns:1fr}
+    .fx-stack{gap:9px}
+    .fx-chip{font-size:15px;padding:10px 13px}
+    .hero p{font-size:13.5px}
+  }
+  @media (max-width:520px){
+    .act{padding-left:16px;padding-right:16px}
+    .hero{padding-left:16px;padding-right:16px}
+    .nav-in{padding:8px 14px}
+    .ledger{max-height:170px}
+  }
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="prog" id="prog"></div>
+
+<header class="hero">
+  <div class="kicker"><i></i>三个平方 · 三个证明</div>
+  <h1>加法有三种走法，<br><span>最后都落在一个正方形上</span></h1>
+  <p>一层一层往外加，是方块的<b>边框</b>；把边框立起来再往上叠，是方块的<b>厚度</b>；
+     让三个正方形骑在三角形上，是方块的<b>面积</b>。三件事，同一个东西。</p>
+  <div class="fx-stack">
+    <a class="fx-chip" href="#act1"><i style="background:#22d3ee;color:#22d3ee"></i><span>1+3+5+⋯ = n<sup>2</sup></span><em>01</em></a>
+    <a class="fx-chip" href="#act2"><i style="background:#a78bfa;color:#a78bfa"></i><span>1<sup>3</sup>+2<sup>3</sup>+⋯ = (1+2+⋯+n)<sup>2</sup></span><em>02</em></a>
+    <a class="fx-chip" href="#act3"><i style="background:#f472b6;color:#f472b6"></i><span>a<sup>2</sup>+b<sup>2</sup> = c<sup>2</sup></span><em>03</em></a>
+  </div>
+</header>
+
+<nav class="nav">
+  <div class="nav-in" id="navIn">
+    <a href="#act1" data-sec="act1"><b>01</b>奇数求和</a>
+    <a href="#act2" data-sec="act2"><b>02</b>立方和</a>
+    <a href="#act3" data-sec="act3"><b>03</b>勾股数</a>
+  </div>
+</nav>
+
+<main>
+
+  <!-- ══════════ 01 ══════════ -->
+  <section class="act" id="act1">
+    <div class="act-head">
+      <div class="act-no">01</div>
+      <div class="act-t">
+        <h2>每补一圈，就多一个平方数</h2>
+        <div class="fx">1 + 3 + 5 + ⋯ + (2n−1) = n<sup>2</sup></div>
+      </div>
+    </div>
+
+    <div class="split">
+      <div class="stage" id="stage1">
+        <canvas id="cv1"></canvas>
+      </div>
+
+      <aside class="panel">
+        <div class="tag">现在</div>
+        <div class="eqbig" id="eq1"></div>
+        <div class="sub" id="sub1"></div>
+
+        <div class="ledger">
+          <div class="lh" style="grid-template-columns:30px 56px 1fr">
+            <span>圈</span><span>新增</span><span>累计</span>
+          </div>
+          <div id="rows1"></div>
+        </div>
+
+        <div class="ctrl">
+          <button class="btn" id="play1">暂停</button>
+          <button class="btn ghost" id="reset1">重放</button>
+          <div class="seg" id="seg1">
+            <button data-n="6">n=6</button>
+            <button data-n="8" class="on">n=8</button>
+            <button data-n="10">n=10</button>
+            <button data-n="12">n=12</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ══════════ 02 ══════════ -->
+  <section class="act" id="act2">
+    <div class="act-head">
+      <div class="act-no">02</div>
+      <div class="act-t">
+        <h2>把上面那条边框，立起来加一层厚度</h2>
+        <div class="fx">1<sup>3</sup> + 2<sup>3</sup> + ⋯ + n<sup>3</sup> = (1 + 2 + ⋯ + n)<sup>2</sup></div>
+      </div>
+    </div>
+
+    <div class="split">
+      <div class="stage" id="stage2">
+        <canvas id="cv2"></canvas>
+      </div>
+
+      <aside class="panel">
+        <div class="tag" id="tag2">思路</div>
+        <div class="eqbig" id="main2" style="font-size:clamp(16px,2.2vw,20px)"></div>
+        <div class="sub" id="sub2"></div>
+
+        <div class="ledger" style="max-height:200px">
+          <div class="lh" style="grid-template-columns:44px 1fr 44px 40px">
+            <span>块</span><span>这一块</span><span>累计</span><span>T²</span>
+          </div>
+          <div id="rows2"></div>
+        </div>
+        <div class="sub" style="margin-top:0;display:flex;justify-content:space-between;
+             border-top:1px solid rgba(150,168,255,.13);padding-top:9px">
+          <span>合计</span><span id="lf2" style="color:#8ef0d6;font-weight:600"></span>
+        </div>
+
+        <div class="ctrl">
+          <button class="btn" id="play2">暂停</button>
+          <button class="btn ghost" id="reset2">重放</button>
+          <div class="seg" id="seg2">
+            <button data-n="3" class="on">n=3</button>
+            <button data-n="4">n=4</button>
+            <button data-n="5">n=5</button>
+          </div>
+        </div>
+        <div class="gen" style="margin-top:0">拖动画面可以旋转 · 每块厚度都是 1，所以面积 = 体积</div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ══════════ 03 ══════════ -->
+  <section class="act" id="act3">
+    <div class="act-head">
+      <div class="act-no">03</div>
+      <div class="act-t">
+        <h2>两条直角边上的格子，正好填满斜边上的格子</h2>
+        <div class="fx">a<sup>2</sup> + b<sup>2</sup> = c<sup>2</sup>　（勾股数）</div>
+      </div>
+    </div>
+
+    <div class="split">
+      <div class="stage" id="stage3">
+        <canvas id="cv3"></canvas>
+      </div>
+
+      <aside class="panel">
+        <div class="tag">现在</div>
+        <div class="eqbig" id="eq3"></div>
+        <div class="sub" id="sub3"></div>
+
+        <div class="tag" style="margin-top:6px">换一组勾股数</div>
+        <div class="chips" id="chips3"></div>
+
+        <div class="areas" id="areas3"></div>
+
+        <div class="gen" id="gen3"></div>
+
+        <div class="ctrl">
+          <button class="btn" id="play3">暂停</button>
+          <button class="btn ghost" id="reset3">重放</button>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+</main>
+
+<div class="outro">
+  <h2>三件事，其实是同一件事</h2>
+  <div class="cards">
+    <article>
+      <span class="k" style="background:rgba(34,211,238,.14);color:#67e8f9">01</span>
+      <h3>边框</h3>
+      <p>第 k 圈是一条 L 形的边，宽度 <b>2k−1</b>。补上它，正方形从 (k−1)² 长到 <b>k²</b>。</p>
+    </article>
+    <article>
+      <span class="k" style="background:rgba(167,139,250,.16);color:#c4b5fd">02</span>
+      <h3>厚度</h3>
+      <p>同一个 L 形，给厚度 <b>1</b>，它就变成 <b>k³</b> 个单位立方体。n 块叠起来，正好是边长 T<sub>n</sub> 的正方形。</p>
+    </article>
+    <article>
+      <span class="k" style="background:rgba(244,114,182,.16);color:#f9a8d4">03</span>
+      <h3>面积</h3>
+      <p>把两条直角边上的正方形拆成 <b>a²</b> 与 <b>b²</b> 个格子，数一数，恰好是斜边上的 <b>c²</b> 个。</p>
+    </article>
+  </div>
+  <div class="end">
+    1+3+5+⋯ = n<sup>2</sup>　　·　　1<sup>3</sup>+2<sup>3</sup>+⋯ = (1+2+⋯+n)<sup>2</sup>　　·　　a<sup>2</sup>+b<sup>2</sup> = c<sup>2</sup>
+    <br><span>看起来是三件事，其实都是“正方形怎么拼”。</span>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ══════════════════ 通用 ══════════════════ */
+const clamp01 = v => v < 0 ? 0 : (v > 1 ? 1 : v);
+const clamp = (v,a,b) => v < a ? a : (v > b ? b : v);
+const smooth = v => { v = clamp01(v); return v*v*(3-2*v); };
+const easeOut5 = v => 1 - Math.pow(1-clamp01(v), 5);
+
+function roundRect(c, x, y, w, h, r){
+  r = Math.min(r, w/2, h/2);
+  c.beginPath();
+  c.moveTo(x+r, y);
+  c.arcTo(x+w, y, x+w, y+h, r);
+  c.arcTo(x+w, y+h, x, y+h, r);
+  c.arcTo(x, y+h, x, y, r);
+  c.arcTo(x, y, x+w, y, r);
+  c.closePath();
+}
+
+/* 让 canvas 跟随容器尺寸 */
+function fitCanvas(cv, onResize){
+  const box = cv.parentElement;
+  const apply = () => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.round(box.clientWidth));
+    const h = Math.max(1, Math.round(box.clientHeight));
+    if(cv.width === Math.round(w*dpr) && cv.height === Math.round(h*dpr)){
+      onResize && onResize(w, h);
+      return;
+    }
+    cv.width = Math.round(w*dpr);
+    cv.height = Math.round(h*dpr);
+    cv.style.width = w + 'px';
+    cv.style.height = h + 'px';
+    const c = cv.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    onResize && onResize(w, h);
+  };
+  if(window.ResizeObserver) new ResizeObserver(apply).observe(box);
+  else window.addEventListener('resize', apply);
+  apply();
+}
+
+/* ══════════════════ 01 · 奇数求和 ══════════════════ */
+function Act1(){
+  const cv   = document.getElementById('cv1');
+  const ctx  = cv.getContext('2d');
+  const elEq = document.getElementById('eq1');
+  const elSub= document.getElementById('sub1');
+  const elRows=document.getElementById('rows1');
+  const btnPlay = document.getElementById('play1');
+  const btnReset= document.getElementById('reset1');
+  const seg = document.getElementById('seg1');
+
+  let W=0, H=0;
+  let n = 8, clock = 0, playing = true, visible = false, lastS = -1;
+  const PER = 0.58, HOLD = 2.4;
+  const dur = () => n*PER + HOLD;
+
+  fitCanvas(cv, (w,h)=>{ W=w; H=h; draw(); });
+
+  function buildRows(){
+    let html = '';
+    for(let k=0;k<n;k++){
+      const hue = 190 + (n>1 ? 95*k/(n-1) : 0);
+      html += '<div class="row" data-k="'+k+'" style="grid-template-columns:30px 56px 1fr">'
+            +   '<i>'+ (k+1) +'</i>'
+            +   '<span style="color:hsl('+hue+',85%,72%)">+'+ (2*k+1) +'</span>'
+            +   '<b>'+ (k+1)*(k+1) +'</b>'
+            + '</div>';
+    }
+    elRows.innerHTML = html;
+  }
+
+  function eqHTML(s){
+    const terms = [];
+    for(let k=0;k<s;k++) terms.push(2*k+1);
+    let parts;
+    if(terms.length <= 5){
+      parts = terms.map((t,i)=> (i===terms.length-1
+        ? '<span class="hl">'+t+'</span>' : '<span>'+t+'</span>')
+      ).join('<span class="op">+</span>');
+    } else {
+      parts = '<span>1</span><span class="op">+</span><span>3</span><span class="op">+</span>'
+            + '<span>5</span><span class="op">+</span><span class="op">⋯</span>'
+            + '<span class="op">+</span><span class="hl">'+(2*s-1)+'</span>';
+    }
+    return parts
+      + '<span class="op">=</span><span class="res">'+(s*s)+'</span>'
+      + '<span class="sq">= '+s+'<sup>2</sup></span>';
+  }
+
+  function updatePanel(s){
+    elEq.innerHTML = eqHTML(s);
+    const total = s*s;
+    elSub.innerHTML = s === 1
+      ? '第 1 圈：+1 个格子，<b>1 = 1²</b>'
+      : '第 '+s+' 圈补上 <b>'+(2*s-1)+'</b> 个：'
+        + (s-1)*(s-1)+' + '+(2*s-1)+' = <u>'+total+'</u>';
+    const rows = elRows.children;
+    for(let i=0;i<rows.length;i++){
+      rows[i].classList.toggle('on', i === s-1);
+      rows[i].classList.toggle('done', i < s-1);
+    }
+    const cur = rows[s-1];
+    if(cur){
+      const box = elRows.parentElement;
+      const br = cur.getBoundingClientRect(), bb = box.getBoundingClientRect();
+      if(br.top < bb.top || br.bottom > bb.bottom)
+        box.scrollTop += br.top - bb.top - bb.height*0.35;
+    }
+  }
+
+  function draw(){
+    if(!W || !H) return;
+    ctx.clearRect(0, 0, W, H);
+
+    const pad = Math.min(W,H) * 0.09;
+    const side = Math.max(40, Math.min(W,H) - pad*2.15);
+    const cell = side / n;
+    const x0 = (W - side)/2;
+    const y0 = (H - side)/2 - Math.min(W,H)*0.015;
+
+    const prog = clock / PER;                 // 以“圈”为单位的进度
+    const gap = cell * 0.055;
+    const rr = Math.min(4.5, cell * 0.18);
+
+    /* 空格底 */
+    ctx.fillStyle = 'rgba(255,255,255,.042)';
+    for(let r=0;r<n;r++){
+      for(let c=0;c<n;c++){
+        roundRect(ctx, x0+c*cell+gap, y0+r*cell+gap, cell-gap*2, cell-gap*2, rr);
+        ctx.fill();
+      }
+    }
+
+    /* 目标正方形：先画个框，让人知道要长到多大 */
+    ctx.save();
+    ctx.setLineDash([5,5]);
+    ctx.strokeStyle = 'rgba(160,185,255,.20)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x0-2.5, y0-2.5, side+5, side+5);
+    ctx.restore();
+
+    /* 逐圈填充：第 k 圈正好占 1/PER 秒 */
+    let cur = -1;
+    for(let k=0;k<n;k++){
+      const f = clamp01(prog - k);
+      if(f <= 0) break;
+      cur = k;
+      const cnt = 2*k+1;
+      const hue = 190 + (n>1 ? 95*k/(n-1) : 0);
+      const order = [];
+      for(let c=0;c<=k;c++) order.push([k,c]);          // 先横着铺一行
+      for(let r=k-1;r>=0;r--) order.push([r,k]);        // 再顺着竖列往回收
+      const show = f * cnt;
+      const isCur = f < 1;
+      ctx.save();
+      if(isCur){
+        ctx.shadowColor = 'hsla('+hue+',92%,62%,.55)';
+        ctx.shadowBlur = Math.min(16, cell*0.9);
+      }
+      for(let i=0;i<cnt;i++){
+        if(i >= Math.ceil(show - 1e-9)) break;
+        const a = f >= 1 ? 1 : Math.min(1, show - i);
+        const [r,c] = order[i];
+        ctx.globalAlpha = (isCur ? 0.55 + 0.45*a : 0.72) * a;
+        ctx.fillStyle = 'hsl('+hue+',84%,'+(isCur?64:57)+'%)';
+        roundRect(ctx, x0+c*cell+gap, y0+r*cell+gap, cell-gap*2, cell-gap*2, rr);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    /* 完成时的描边脉冲 */
+    if(prog >= n){
+      const t = (clock - n*PER) / 0.9;
+      const glow = 0.28 + 0.5*Math.max(0, 1 - t);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(150,225,255,'+glow.toFixed(3)+')';
+      ctx.lineWidth = 2;
+      ctx.shadowColor = 'rgba(120,200,255,.55)';
+      ctx.shadowBlur = 18*Math.max(0, 1-t);
+      roundRect(ctx, x0-2, y0-2, side+4, side+4, 8);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    /* 尺寸标注 */
+    const s = Math.max(1, Math.min(n, cur + 1));
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '600 '+Math.max(10, Math.min(13, side*0.045)).toFixed(1)+'px '+'"PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.fillStyle = 'rgba(186,202,255,.60)';
+    ctx.fillText(s + ' × ' + s + (prog >= n ? '　=　' : '　→　') + s*s + ' 个格子',
+                 W/2, y0 + side + pad*0.86);
+
+    if(s !== lastS){ lastS = s; updatePanel(s); }
+  }
+
+  function frame(dt){
+    if(visible && playing){
+      clock += dt;
+      if(clock >= dur()) clock = 0;
+    }
+    draw();
+  }
+
+  function reset(){ clock = 0; lastS = -1; playing = true; btnPlay.textContent = '暂停'; draw(); }
+  function setVisible(v){ visible = v; }
+
+  btnPlay.addEventListener('click', ()=>{
+    playing = !playing;
+    btnPlay.textContent = playing ? '暂停' : '播放';
+    if(playing){ lastS = -1; draw(); }
+  });
+  btnReset.addEventListener('click', reset);
+  seg.addEventListener('click', e=>{
+    const b = e.target.closest('button'); if(!b) return;
+    Array.prototype.forEach.call(seg.children, x=>x.classList.toggle('on', x===b));
+    n = parseInt(b.dataset.n, 10);
+    buildRows(); reset();
+  });
+
+  buildRows();
+  lastS = -1;
+  draw();
+
+  function seek(t){ clock = t; playing = false; visible = true; lastS = -1; draw(); }
+
+  return {frame, setVisible, draw, seek, setN(k){ n = k; buildRows(); reset(); }};
+}
+
+/* ══════════════════ 02 · 立方和（三维） ══════════════════ */
+function Act2(){
+  const cv  = document.getElementById('cv2');
+  const ctx = cv.getContext('2d');
+  const elTag = document.getElementById('tag2');
+  const elMain= document.getElementById('main2');
+  const elSub = document.getElementById('sub2');
+  const elRows= document.getElementById('rows2');
+  const elLf  = document.getElementById('lf2');
+  const btnPlay = document.getElementById('play2');
+  const btnReset= document.getElementById('reset2');
+  const seg = document.getElementById('seg2');
+
+  const T = k => k*(k+1)/2;
+  let W=0, H=0;
+  let n = 3, slabs = [], states = [], seq = [], total = 0;
+  let clock = 0, playing = true, visible = false, lastKey = '', rowsCache = [];
+  const BASE_AZ = -Math.PI*0.75;
+  const cam = {az:BASE_AZ, el:0.60, dist:56, zoom:1};
+  let view = {};
+  const DIRN = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+  const DROP_H = 2.6;
+
+  fitCanvas(cv, (w,h)=>{ W=w; H=h; });
+
+  function faceQuad(dir,x,y,z){
+    switch(dir){
+      case 0: return [x+1,y,z,  x+1,y+1,z,  x+1,y+1,z+1,  x+1,y,z+1];
+      case 1: return [x,y,z,    x,y,z+1,    x,y+1,z+1,    x,y+1,z];
+      case 2: return [x,y+1,z,  x+1,y+1,z,  x+1,y+1,z+1,  x,y+1,z+1];
+      case 3: return [x,y,z,    x,y,z+1,    x+1,y,z+1,    x+1,y,z];
+      case 4: return [x,y,z+1,  x+1,y,z+1,  x+1,y+1,z+1,  x,y+1,z+1];
+      default:return [x,y,z,    x,y+1,z,    x+1,y+1,z,    x+1,y,z];
+    }
+  }
+  const hueFor = k => n <= 1 ? 250 : 196 + (330-196)*(k-1)/(n-1);
+
+  function rebuild(k){
+    n = k; slabs = [];
+    const occ = {};                       // 单元 → 所属块，用于消掉块与块之间的内部面
+    for(let j=1;j<=n;j++){
+      const inner = T(j-1), outer = T(j);
+      const cells = [], has = new Set();
+      for(let x=0;x<outer;x++) for(let y=0;y<outer;y++){
+        if(Math.max(x,y) >= inner && Math.max(x,y) < outer){
+          cells.push([x,y]); has.add(x*4096+y); occ[x*4096+y] = j-1;
+        }
+      }
+      const geo = [];
+      for(let ci=0;ci<cells.length;ci++){
+        const x = cells[ci][0], y = cells[ci][1];
+        for(let dir=0;dir<6;dir++){
+          const dx = DIRN[dir][0], dy = DIRN[dir][1];
+          if(dx || dy){ if(has.has((x+dx)*4096 + (y+dy))) continue; }
+          geo.push({dir:dir, q:faceQuad(dir,x,y,0), nb:-1, nx:x+dx, ny:y+dy});
+        }
+      }
+      let sx=0, sy=0;
+      for(let i=0;i<cells.length;i++){ sx+=cells[i][0]+0.5; sy+=cells[i][1]+0.5; }
+      slabs.push({k:j, cells:cells, geo:geo, hue:hueFor(j),
+                  cx:sx/cells.length, cy:sy/cells.length});
+    }
+    // 第二遍：给每个侧面记下邻居块号
+    for(let si=0;si<slabs.length;si++){
+      const geo = slabs[si].geo;
+      for(let gi=0;gi<geo.length;gi++){
+        const f = geo[gi];
+        if(f.dir > 3) continue;
+        const v = occ[f.nx*4096 + f.ny];
+        if(v !== undefined && v !== si) f.nb = v;
+      }
+    }
+    buildSeq();
+    states = slabs.map(()=>({dx:0,dy:0,dz:DROP_H,appear:0,dim:1,hi:0}));
+    buildLedger();
+    lastKey = '';
+  }
+
+  function buildSeq(){
+    seq = []; let acc = 0;
+    const add = (id,dur,k) => { seq.push({id:id, dur:dur, k:k, t0:acc}); acc += dur; };
+    add('intro', 1.9);
+    for(let j=1;j<=n;j++) add('slab', 1.5, j);
+    add('sum', 2.2);
+    for(let j=1;j<=n;j++) add('lift', 1.45, j);
+    add('hold', 3.1);
+    total = acc;
+  }
+  function segAt(t){
+    for(let i=0;i<seq.length;i++){
+      const b = seq[i];
+      if(t >= b.t0 && t < b.t0 + b.dur) return {b:b, i:i, p:(t-b.t0)/b.dur};
+    }
+    const b = seq[seq.length-1];
+    return {b:b, i:seq.length-1, p:1};
+  }
+
+  function computeStates(t){
+    const st = slabs.map(()=>({dx:0,dy:0,dz:DROP_H,appear:0,dim:1,hi:0}));
+    for(let i=0;i<slabs.length;i++){
+      const beat = seq.find(b => b.id==='slab' && b.k===slabs[i].k);
+      if(!beat || t < beat.t0) continue;
+      const p = clamp01((t - beat.t0)/beat.dur);
+      const u = easeOut5(p);
+      st[i].appear = clamp01(p/0.14);
+      st[i].dz = DROP_H*(1-u);
+      st[i].dx = st[i].dy = -2.2*(1-u);
+    }
+    for(let i=0;i<slabs.length;i++){
+      const beat = seq.find(b => b.id==='lift' && b.k===slabs[i].k);
+      if(!beat) continue;
+      if(t < beat.t0 || t > beat.t0 + beat.dur) continue;
+      const p = (t - beat.t0)/beat.dur;
+      const bell = smooth(clamp01(p/0.30)) * (1 - smooth(clamp01((p-0.74)/0.26)));
+      st[i].hi = bell;
+      for(let j=0;j<st.length;j++){
+        if(j === i) st[j].dz += 1.75*bell;
+        else st[j].dim = 1 - 0.60*bell;
+      }
+    }
+    const hd = seq[seq.length-1];
+    if(t > hd.t0 + hd.dur*0.72){
+      const f = 1 - smooth((t - hd.t0 - hd.dur*0.72)/(hd.dur*0.28));
+      for(let i=0;i<st.length;i++) st[i].appear *= f;
+    }
+    return st;
+  }
+
+  function setupView(){
+    if(!W || !H) return;
+    const S = T(n);
+    const ca=Math.cos(cam.az), sa=Math.sin(cam.az);
+    const ce=Math.cos(cam.el), se=Math.sin(cam.el);
+    const tx=S*0.5, ty=S*0.5, tz=0.6;
+    let hiMax = 0;
+    for(let i=0;i<states.length;i++) if(states[i].hi > hiMax) hiMax = states[i].hi;
+
+    let minx=1e9,maxx=-1e9,miny=1e9,maxy=-1e9;
+    const corners = [[0,0],[S,0],[S,S],[0,S]];
+    for(let c=0;c<4;c++){
+      for(let zi=0;zi<2;zi++){
+        const dx=corners[c][0]-tx, dy=corners[c][1]-ty, dz=zi-tz;
+        const sx = dx*(-sa) + dy*ca;
+        const sy = dx*(-ca*se) + dy*(-sa*se) + dz*ce;
+        const dep = dx*(ca*ce) + dy*(sa*ce) + dz*se;
+        const kk = cam.dist/Math.max(6, cam.dist-dep);
+        const X = sx*kk, Y = sy*kk;
+        if(X<minx)minx=X; if(X>maxx)maxx=X;
+        if(Y<miny)miny=Y; if(Y>maxy)maxy=Y;
+      }
+    }
+    const ew = Math.max(0.001, maxx-minx), eh = Math.max(0.001, maxy-miny);
+    const small = W < 620;
+    const boxW = W*(small?0.88:0.82), boxH = H*(small?0.74:0.80);
+    const scale = Math.min(boxW/ew, boxH/eh) * cam.zoom * (1 - 0.055*hiMax);
+
+    view = {
+      ca:ca, sa:sa, ce:ce, se:se,
+      dist:cam.dist, focal:cam.dist,
+      scale:scale,
+      cx: W*0.5 - ((minx+maxx)/2)*scale,
+      cy: H*(small?0.50:0.52) + ((miny+maxy)/2)*scale + hiMax*1.15*se*scale*0.20,
+      tx:tx, ty:ty, tz:tz
+    };
+  }
+  function projPt(px,py,pz){
+    const dx=px-view.tx, dy=py-view.ty, dz=pz-view.tz;
+    const sx = dx*(-view.sa) + dy*view.ca;
+    const sy = dx*(-view.ca*view.se) + dy*(-view.sa*view.se) + dz*view.ce;
+    const dep = dx*(view.ca*view.ce) + dy*(view.sa*view.ce) + dz*view.se;
+    const kk = view.focal / Math.max(6, view.dist - dep);
+    const s = view.scale*kk;
+    return {x:view.cx + sx*s, y:view.cy - sy*s, d:dep};
+  }
+
+  function drawGround(){
+    const S = T(n);
+    for(let k=1;k<n;k++){
+      const s = T(k);
+      const p = [[0,0],[s,0],[s,s],[0,s]].map(q=>projPt(q[0],q[1],0));
+      ctx.beginPath();
+      p.forEach((q,i)=> i ? ctx.lineTo(q.x,q.y) : ctx.moveTo(q.x,q.y));
+      ctx.closePath();
+      ctx.setLineDash([4,6]);
+      ctx.strokeStyle = 'rgba(150,172,255,.13)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    const o = [[0,0],[S,0],[S,S],[0,S]].map(q=>projPt(q[0],q[1],0));
+    ctx.beginPath();
+    o.forEach((q,i)=> i ? ctx.lineTo(q.x,q.y) : ctx.moveTo(q.x,q.y));
+    ctx.closePath();
+    ctx.setLineDash([8,7]);
+    ctx.strokeStyle = 'rgba(178,198,255,.32)';
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  function drawTicks(){
+    const fs = clamp(view.scale*0.19, 9, 15);
+    ctx.font = '600 '+fs.toFixed(1)+'px ui-monospace,Menlo,monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(198,212,255,.82)';
+    for(let k=1;k<=n;k++){
+      const a = T(k-1), b = T(k), mid = (a+b)/2;
+      let p = projPt(mid, -1.15, 0.05); ctx.fillText(String(k), p.x, p.y);
+      p = projPt(-1.15, mid, 0.05);     ctx.fillText(String(k), p.x, p.y);
+    }
+  }
+
+  function drawHoles(){
+    for(let si=0;si<slabs.length;si++){
+      const st = states[si];
+      if(st.dz < 0.06 || st.appear < 0.05) continue;
+      const cells = slabs[si].cells;
+      ctx.beginPath();
+      for(let i=0;i<cells.length;i++){
+        const x = cells[i][0], y = cells[i][1];
+        const q0 = projPt(x, y, 0.06), q1 = projPt(x+1, y, 0.06);
+        const q2 = projPt(x+1, y+1, 0.06), q3 = projPt(x, y+1, 0.06);
+        ctx.moveTo(q0.x, q0.y); ctx.lineTo(q1.x, q1.y);
+        ctx.lineTo(q2.x, q2.y); ctx.lineTo(q3.x, q3.y);
+        ctx.closePath();
+      }
+      ctx.fillStyle = 'rgba(4,6,16,'+(0.80*st.appear).toFixed(3)+')';
+      ctx.fill('nonzero');
+    }
+  }
+
+  const faceList = [];
+  function render(){
+    if(!W || !H) return;
+    setupView();
+    ctx.clearRect(0,0,W,H);
+    drawGround();
+    drawHoles();
+
+    const dv = [view.ca*view.ce, view.sa*view.ce, view.se];
+    const rtx = -view.sa, rty = view.ca;
+    faceList.length = 0;
+
+    for(let si=0;si<slabs.length;si++){
+      const s = slabs[si], st = states[si];
+      const A = st.appear * st.dim;
+      if(A <= 0.004) continue;
+      const geo = s.geo;
+      for(let gi=0;gi<geo.length;gi++){
+        const f = geo[gi], nn = DIRN[f.dir];
+        if(nn[0]*dv[0] + nn[1]*dv[1] + nn[2]*dv[2] <= 0.002) continue;
+        // 与邻块贴合（高度一致）时，这一面是内部面，不画
+        if(f.nb >= 0 && Math.abs(st.dz - states[f.nb].dz) < 0.06) continue;
+        const q = f.q, ox = st.dx, oy = st.dy, oz = st.dz;
+        const wx = (q[0]+q[3]+q[6]+q[9])*0.25 + ox;
+        const wy = (q[1]+q[4]+q[7]+q[10])*0.25 + oy;
+        const wz = (q[2]+q[5]+q[8]+q[11])*0.25 + oz;
+        const p0 = projPt(q[0]+ox, q[1]+oy, q[2]+oz);
+        const p1 = projPt(q[3]+ox, q[4]+oy, q[5]+oz);
+        const p2 = projPt(q[6]+ox, q[7]+oy, q[8]+oz);
+        const p3 = projPt(q[9]+ox, q[10]+oy, q[11]+oz);
+        const r = nn[0]*rtx + nn[1]*rty;
+        const al = st.appear;                    // 透明度只表示出现/消失
+        const dm = st.dim*st.dim;                // 压暗靠颜色，不靠透明度
+        const air = st.dz > 0.06;
+        const hue = s.hue.toFixed(1);
+        let col, edg;
+        if(nn[2] > 0.5){                         // 顶面：这一块的颜色
+          col = 'hsla('+hue+',76%,'+(10+50*dm).toFixed(1)+'%,'+al.toFixed(3)+')';
+          edg = 'hsla('+hue+',82%,'+(20+58*dm).toFixed(1)+'%,'+(al*0.26*dm).toFixed(3)+')';
+        } else if(air){                          // 悬在空中：独立的有色立方体
+          col = 'hsla('+hue+',76%,'+((r>0?33:45)*dm).toFixed(1)+'%,'+al.toFixed(3)+')';
+          edg = 'hsla('+hue+',82%,'+(66*dm).toFixed(1)+'%,'+(al*0.30*dm).toFixed(3)+')';
+        } else {                                 // 已落地：统一成同一种板材侧边
+          col = 'hsla(248,30%,'+((r>0?20:26)*dm).toFixed(1)+'%,'+al.toFixed(3)+')';
+          edg = 'hsla(248,40%,'+(48*dm).toFixed(1)+'%,'+(al*0.20*dm).toFixed(3)+')';
+        }
+        faceList.push({
+          d: (wx-view.tx)*dv[0] + (wy-view.ty)*dv[1] + (wz-view.tz)*dv[2],
+          a:p0, b:p1, c:p2, e:p3,
+          col:col, edg:edg
+        });
+      }
+    }
+    faceList.sort((A,B)=> A.d - B.d);
+
+    ctx.lineJoin = 'round';
+    for(let i=0;i<faceList.length;i++){
+      const f = faceList[i];
+      ctx.beginPath();
+      ctx.moveTo(f.a.x, f.a.y);
+      ctx.lineTo(f.b.x, f.b.y);
+      ctx.lineTo(f.c.x, f.c.y);
+      ctx.lineTo(f.e.x, f.e.y);
+      ctx.closePath();
+      ctx.fillStyle = f.col; ctx.fill();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = f.edg; ctx.stroke();
+    }
+
+    drawTicks();
+    drawSlabLabels();
+  }
+
+  function drawSlabLabels(){
+    const ph = segAt(clock);
+    const id = ph.b.id;
+    if(!(id==='sum' || id==='lift' || id==='hold')) return;
+
+    let base = 1;
+    if(id === 'hold'){
+      const hd = seq[seq.length-1];
+      base = 1 - smooth(clamp01((clock - hd.t0 - hd.dur*0.72)/(hd.dur*0.28)));
+      if(base <= 0.01) return;
+    }
+
+    const fs = clamp(view.scale*0.17, 10, 17);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    for(let i=0;i<slabs.length;i++){
+      const s = slabs[i], st = states[i];
+      if(st.appear <= 0.05) continue;
+      let a = st.appear * base;
+      if(id === 'lift'){
+        if(st.hi <= 0.06) continue;
+        a *= Math.min(1, st.hi*2.2);
+      }
+      if(a <= 0.02) continue;
+
+      const p = projPt(s.cx + st.dx, s.cy + st.dy, 1.5 + st.dz);
+      const txt = s.k + '³';
+      ctx.font = '700 '+fs.toFixed(1)+'px ui-monospace,Menlo,monospace';
+      const w = ctx.measureText(txt).width;
+      ctx.save();
+      ctx.globalAlpha = a*0.95;
+      ctx.fillStyle = 'rgba(6,8,20,.72)';
+      roundRect(ctx, p.x-w/2-8, p.y-fs*0.82, w+16, fs*1.64, 7);
+      ctx.fill();
+      ctx.strokeStyle = 'hsla('+s.hue.toFixed(0)+',80%,66%,.45)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = 'hsl('+s.hue.toFixed(0)+',88%,76%)';
+      ctx.fillText(txt, p.x, p.y+0.5);
+      ctx.restore();
+    }
+  }
+
+  function captionFor(t){
+    const {b} = segAt(t);
+    const S = T(n);
+    let totalSum = 0;
+    for(let i=1;i<=n;i++) totalSum += i*i*i;
+
+    if(b.id === 'intro'){
+      return {key:'intro', tag:'思路',
+        main:'边长 <b>1+2+⋯+n</b> 的正方形，切 n 个 L 形框',
+        sub:'第 k 框宽 k，面积 = k·k² = <u>k³</u>；厚 1，面积即体积'};
+    }
+    if(b.id === 'slab'){
+      const k = b.k;
+      const ts = [];
+      for(let i=1;i<=k;i++) ts.push(i+'³');
+      return {key:'slab'+k, tag:'第 '+k+' 块 / 共 '+n+' 块',
+        main:'<span class="hl">'+k+'³ = '+(k*k*k)+'</span> 个单位立方体',
+        sub: ts.join('+')+' = <b>'+T(k)*T(k)+'</b>，即边长 '+T(k)+' 的方形'};
+    }
+    if(b.id === 'sum'){
+      return {key:'sum', tag:'拼合',
+        main:'n 块拼成边长 <b>'+S+'</b> 的正方形',
+        sub:'体积 <b>'+totalSum+'</b>　面积 '+S+'×'+S+' = <b>'+(S*S)+'</b>'};
+    }
+    if(b.id === 'lift'){
+      const k = b.k;
+      if(k === 1){
+        return {key:'lift1', tag:'第 1 块 · 单独看',
+          main:'最小的那块只有 <span class="hl">1</span> 个单位立方体',
+          sub:'1×1 = <b>1</b> = 1³'};
+      }
+      return {key:'lift'+k, tag:'第 '+k+' 块 · 单独看',
+        main:'宽 <span class="hl">'+k+'</span> 的 L 形，两边长 '+T(k-1)+' 与 '+T(k),
+        sub: k+'×'+T(k-1)+' + '+k+'×'+T(k)+' = '+k*T(k-1)+' + '+k*T(k)+' = <b>'+k*k*k+'</b>'};
+    }
+    return {key:'hold', tag:'结论',
+      main:'1<sup>3</sup>+2<sup>3</sup>+⋯+n<sup>3</sup> = (1+2+⋯+n)<sup>2</sup>',
+      sub:'n = '+n+'：'+totalSum+' = '+S+'² = <b>'+S*S+'</b>'};
+  }
+
+  function buildLedger(){
+    const S = T(n);
+    let html = '';
+    for(let k=1;k<=n;k++){
+      const h = hueFor(k).toFixed(0);
+      html += '<div class="row" style="grid-template-columns:44px 1fr 44px 40px">'
+            +   '<i style="color:hsl('+h+',86%,66%)">'+k+'³</i>'
+            +   '<s>'+k*k*k+'</s>'
+            +   '<b>'+T(k)*T(k)+'</b>'
+            +   '<u>'+T(k)+'²</u>'
+            + '</div>';
+    }
+    elRows.innerHTML = html;
+    elLf.textContent = S*S + ' = ' + S + '²';
+    rowsCache = [];
+  }
+
+  function updateHUD(){
+    const phase = segAt(clock);
+    const c = captionFor(clock);
+    if(c.key === lastKey) return;
+    lastKey = c.key;
+    elTag.textContent = c.tag;
+    elMain.innerHTML = c.main;
+    elSub.innerHTML = c.sub;
+
+    if(rowsCache.length !== slabs.length)
+      rowsCache = Array.prototype.slice.call(elRows.children);
+    const id = phase.b.id;
+    let act = 0;
+    if(id === 'slab') act = phase.b.k;
+    else if(id === 'sum' || id === 'hold') act = -1;
+    else if(id === 'lift') act = phase.b.k;
+    for(let i=0;i<rowsCache.length;i++){
+      const k = i+1;
+      const on = (act === -1) ? true : (id==='lift' ? (k === act) : (k <= act));
+      rowsCache[i].classList.toggle('on', on);
+    }
+  }
+
+  function tick(){
+    states = computeStates(clock);
+    updateHUD();
+    render();
+  }
+
+  function frame(dt){
+    if(!visible) return;
+    if(playing){
+      clock += dt;
+      if(clock >= total) clock -= total;
+      cam.az = BASE_AZ + 0.16*Math.sin(performance.now()*0.00019);
+    }
+    tick();
+  }
+  function setVisible(v){ visible = v; if(v) tick(); }
+  function reset(){
+    clock = 0; playing = true; lastKey = '';
+    btnPlay.textContent = '暂停';
+    tick();
+  }
+
+  /* 拖动旋转 */
+  let drag = null;
+  cv.addEventListener('pointerdown', e=>{
+    drag = {x:e.clientX, y:e.clientY, az:cam.az, el:cam.el};
+    try{ cv.setPointerCapture(e.pointerId); }catch(err){}
+  });
+  cv.addEventListener('pointermove', e=>{
+    if(!drag) return;
+    cam.az = drag.az + (e.clientX - drag.x)*0.0085;
+    cam.el = clamp(drag.el + (e.clientY - drag.y)*0.006, 0.10, 1.38);
+  });
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>{
+    cv.addEventListener(ev, ()=>{ drag = null; });
+  });
+
+  btnPlay.addEventListener('click', ()=>{
+    playing = !playing;
+    btnPlay.textContent = playing ? '暂停' : '播放';
+  });
+  btnReset.addEventListener('click', reset);
+  seg.addEventListener('click', e=>{
+    const b = e.target.closest('button'); if(!b) return;
+    Array.prototype.forEach.call(seg.children, x=>x.classList.toggle('on', x===b));
+    const nn = parseInt(b.dataset.n, 10);
+    if(nn === n) return;
+    rebuild(nn); reset();
+  });
+
+  rebuild(3);
+  tick();
+
+  function seek(t){
+    clock = t; playing = false; visible = true;
+    states = computeStates(t); lastKey = ''; updateHUD(); render();
+  }
+
+  return {frame, setVisible, draw: tick, seek, setN(k){ rebuild(k); reset(); }};
+}
+
+/* ══════════════════ 03 · 勾股数 ══════════════════ */
+function Act3(){
+  const cv = document.getElementById('cv3');
+  const ctx = cv.getContext('2d');
+  const elEq = document.getElementById('eq3');
+  const elSub= document.getElementById('sub3');
+  const elGen= document.getElementById('gen3');
+  const elAreas = document.getElementById('areas3');
+  const elChips = document.getElementById('chips3');
+  const btnPlay = document.getElementById('play3');
+  const btnReset= document.getElementById('reset3');
+
+  const TRIPLES = [
+    {a:3,  b:4,  c:5,  m:2, n:1},
+    {a:5,  b:12, c:13, m:3, n:2},
+    {a:8,  b:15, c:17, m:4, n:1},
+    {a:7,  b:24, c:25, m:4, n:3},
+    {a:20, b:21, c:29, m:5, n:2}
+  ];
+  let ti = 0;
+  let W=0, H=0;
+  let clock = 0, playing = true, visible = false, lastPhase = -1;
+
+  /* 时间轴 */
+  const D = {tri:0.75, sa:0.95, sb:1.05, sc:1.25, hold:2.0};
+  const T0 = {sa:D.tri, sb:D.tri+D.sa, sc:D.tri+D.sa+D.sb, end:D.tri+D.sa+D.sb+D.sc};
+  const total = T0.end + D.hold;
+
+  fitCanvas(cv, (w,h)=>{ W=w; H=h; draw(); });
+
+  function chips(){
+    elChips.innerHTML = TRIPLES.map((t,i)=>
+      '<button data-i="'+i+'" class="'+(i===ti?'on':'')+'">'+t.a+'-'+t.b+'-'+t.c+'</button>'
+    ).join('');
+  }
+
+  function phaseOf(t){
+    if(t < T0.sa) return 0;
+    if(t < T0.sb) return 1;
+    if(t < T0.sc) return 2;
+    return 3;
+  }
+
+  function draw(){
+    if(!W || !H) return;
+    ctx.clearRect(0,0,W,H);
+    const t = TRIPLES[ti];
+    const {a,b,c} = t;
+
+    /* 包围盒：x∈[-b, a+b]，y∈[-a, a+b] */
+    const minX=-b, maxX=a+b, minY=-a, maxY=a+b;
+    const bw = maxX-minX, bh = maxY-minY;
+    const pad = Math.min(W,H)*0.07;
+    const sc = Math.min((W-pad*2)/bw, (H-pad*2)/bh);
+    const ox = W/2 - (minX+maxX)/2*sc;
+    const oy = H/2 + (minY+maxY)/2*sc;
+    const X = x => ox + x*sc;
+    const Y = y => oy - y*sc;
+
+    const triPath = () => {
+      ctx.beginPath();
+      ctx.moveTo(X(0), Y(0));
+      ctx.lineTo(X(a), Y(0));
+      ctx.lineTo(X(0), Y(b));
+      ctx.closePath();
+    };
+
+    /* 三个正方形 */
+    const squares = [
+      {o:[0,0],   u:[1,0],        v:[0,-1],      N:a, col:'34,211,238',  fill:T0.sa, dur:D.sa,  cx:a/2,   cy:-a/2},
+      {o:[0,0],   u:[0,1],        v:[-1,0],      N:b, col:'167,139,250', fill:T0.sb, dur:D.sb,  cx:-b/2,  cy:b/2},
+      {o:[a,0],   u:[-a/c,b/c],   v:[b/c,a/c],   N:c, col:'244,114,182', fill:T0.sc, dur:D.sc,  cx:a/2+b/2, cy:a/2+b/2}
+    ];
+
+    const G = 0.035;   // 单元格外缩
+    const cellPath = (s, i, j) => {
+      const x0 = s.o[0] + s.u[0]*(i+G) + s.v[0]*(j+G);
+      const y0 = s.o[1] + s.u[1]*(i+G) + s.v[1]*(j+G);
+      const ux = s.u[0]*(1-2*G), uy = s.u[1]*(1-2*G);
+      const vx = s.v[0]*(1-2*G), vy = s.v[1]*(1-2*G);
+      ctx.moveTo(X(x0), Y(y0));
+      ctx.lineTo(X(x0+ux), Y(y0+uy));
+      ctx.lineTo(X(x0+ux+vx), Y(y0+uy+vy));
+      ctx.lineTo(X(x0+vx), Y(y0+vy));
+      ctx.closePath();
+    };
+
+    squares.forEach(s => {
+      /* 方形轮廓 */
+      const cs = [[0,0],[1,0],[1,1],[0,1]].map(function(q){
+        const i = q[0], j = q[1];
+        return [s.o[0] + s.u[0]*s.N*i + s.v[0]*s.N*j,
+                s.o[1] + s.u[1]*s.N*i + s.v[1]*s.N*j];
+      });
+      ctx.beginPath();
+      cs.forEach((p,k)=> k ? ctx.lineTo(X(p[0]),Y(p[1])) : ctx.moveTo(X(p[0]),Y(p[1])));
+      ctx.closePath();
+      ctx.strokeStyle = 'rgba(180,200,255,.15)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      /* 底格 */
+      ctx.beginPath();
+      for(let j=0;j<s.N;j++) for(let i=0;i<s.N;i++) cellPath(s,i,j);
+      ctx.fillStyle = 'rgba(255,255,255,.042)';
+      ctx.fill();
+
+      /* 进度 */
+      const f = clamp01((clock - s.fill)/s.dur);
+      if(f <= 0) return;
+      const shown = f*s.N*s.N;
+      const full = Math.floor(shown);
+      const frac = shown - full;
+
+      ctx.beginPath();
+      let idx = 0;
+      for(let j=0;j<s.N;j++) for(let i=0;i<s.N;i++){
+        idx++;
+        if(idx <= full) cellPath(s,i,j);
+      }
+      ctx.fillStyle = 'rgba('+s.col+',.92)';
+      ctx.fill();
+
+      if(frac > 0.01){
+        const idx0 = full;         // 0-based 的第 full 个
+        const j = Math.floor(idx0/s.N), i = idx0 % s.N;
+        ctx.beginPath();
+        cellPath(s,i,j);
+        ctx.fillStyle = 'rgba('+s.col+','+(0.92*frac).toFixed(3)+')';
+        ctx.fill();
+      }
+
+      /* 面积数字 */
+      const la = clamp01((f-0.62)/0.38);
+      if(la > 0.02){
+        const fs = Math.max(13, Math.min(30, sc*(s.N>10?1.0:1.25)));
+        ctx.save();
+        ctx.globalAlpha = la;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '700 '+fs.toFixed(1)+'px "Times New Roman",Georgia,serif';
+        const w = ctx.measureText(String(s.N*s.N)).width;
+        ctx.fillStyle = 'rgba(6,8,20,.66)';
+        roundRect(ctx, X(s.cx)-w/2-7, Y(s.cy)-fs*0.72, w+14, fs*1.44, 6);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.96)';
+        ctx.fillText(String(s.N*s.N), X(s.cx), Y(s.cy)+1);
+        ctx.restore();
+      }
+    });
+
+    /* 三角形 */
+    const triA = clamp01(clock/0.5);
+    ctx.save();
+    ctx.globalAlpha = triA;
+    triPath();
+    ctx.fillStyle = 'rgba(255,255,255,.062)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(226,236,255,.72)';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    /* 直角标记 */
+    const r = Math.min(0.72, Math.min(a,b)*0.22);
+    ctx.beginPath();
+    ctx.moveTo(X(r), Y(0));
+    ctx.lineTo(X(r), Y(r));
+    ctx.lineTo(X(0), Y(r));
+    ctx.strokeStyle = 'rgba(226,236,255,.5)';
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+
+    /* 边长标记 */
+    const label = (x, y, txt, col, dot) => {
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      if(dot){
+        const R = Math.max(10, Math.min(14, sc*0.75));
+        ctx.beginPath();
+        ctx.arc(X(x), Y(y), R, 0, 6.2832);
+        ctx.fillStyle = 'rgba(8,10,22,.92)';
+        ctx.fill();
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+        ctx.fillStyle = col;
+        ctx.font = '700 '+Math.max(11, R*1.08).toFixed(1)+'px "Times New Roman",Georgia,serif';
+        ctx.fillText(txt, X(x), Y(y)+0.5);
+        return;
+      }
+      const fs = Math.max(10, Math.min(14, sc*0.55));
+      ctx.font = '700 '+fs.toFixed(1)+'px "PingFang SC","Microsoft YaHei",sans-serif';
+      const w = ctx.measureText(txt).width;
+      const h = fs*1.55;
+      ctx.fillStyle = 'rgba(8,10,22,.82)';
+      roundRect(ctx, X(x)-w/2-fs*0.40, Y(y)-h/2, w+fs*0.8, h, h/2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(150,175,255,.30)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = col;
+      ctx.fillText(txt, X(x), Y(y)+0.5);
+    };
+    const off = Math.min(0.62, Math.min(a,b)*0.16);
+    const wide = sc > 28;                        // 图够大才写“a = 3”，否则只写字母
+    label(a/2, off, wide ? 'a = '+a : 'a', '#7fe6ff', !wide);
+    label(-off, b/2, wide ? 'b = '+b : 'b', '#c9b0ff', !wide);
+    label(a/2 - 0.62*b/c, b/2 - 0.62*a/c, wide ? 'c = '+c : 'c', '#ffa8cf', !wide);
+    ctx.restore();
+
+    /* 面板 */
+    const ph = phaseOf(clock);
+    if(ph !== lastPhase){ lastPhase = ph; updatePanel(); }
+  }
+
+  function updatePanel(){
+    const t = TRIPLES[ti];
+    const {a,b,c} = t;
+    elEq.innerHTML =
+        '<span style="color:#7fe6ff">'+a+'<sup>2</sup></span>'
+      + '<span class="op">+</span>'
+      + '<span style="color:#c9b0ff">'+b+'<sup>2</sup></span>'
+      + '<span class="op">=</span>'
+      + '<span style="color:#ffa8cf;font-weight:700">'+c+'<sup>2</sup></span>';
+
+    const ph = phaseOf(clock);
+    if(ph === 0){
+      elSub.innerHTML = '先画直角三角形：两条直角边 <b>'+a+'</b>、<b>'+b+'</b>，斜边 <b>'+c+'</b>';
+    } else if(ph === 1){
+      elSub.innerHTML = '直角边 a 上的正方形：'+a+'×'+a+' = <u>'+(a*a)+'</u> 个格子';
+    } else if(ph === 2){
+      elSub.innerHTML = '再加上直角边 b 上的 '+b+'×'+b+' = <u>'+(b*b)+'</u> 个，两条边上一共 <u>'+(a*a+b*b)+'</u> 个';
+    } else {
+      elSub.innerHTML = (a*a)+' + '+(b*b)+' = '+c+'×'+c+' = <u>'+(c*c)+'</u>，正好填满';
+    }
+
+    const doneC = ph >= 3;
+    elAreas.innerHTML =
+        '<div class="cell" style="border-color:rgba(34,211,238,.28)">'
+      +   '<b style="color:#7fe6ff">'+(a*a)+'</b><span>a²</span></div>'
+      + '<div class="sep">+</div>'
+      + '<div class="cell" style="border-color:rgba(167,139,250,.28)">'
+      +   '<b style="color:#c9b0ff">'+(b*b)+'</b><span>b²</span></div>'
+      + '<div class="sep">=</div>'
+      + '<div class="cell" style="border-color:'+(doneC?'rgba(52,211,153,.5)':'rgba(244,114,182,.28)')
+      +   ';background:'+(doneC?'rgba(52,211,153,.10)':'rgba(255,255,255,.032)')+'">'
+      +   '<b style="color:'+(doneC?'#6ee7b7':'#ffa8cf')+'">'+(c*c)+'</b><span>c²</span></div>';
+
+    elGen.innerHTML = 'm = <b>'+t.m+'</b>，n = <b>'+t.n+'</b><br>'
+      + 'm²−n² = <u>'+(t.m*t.m-t.n*t.n)+'</u>　2mn = <u>'+(2*t.m*t.n)+'</u>　'
+      + 'm²+n² = <u>'+(t.m*t.m+t.n*t.n)+'</u>';
+  }
+
+  function frame(dt){
+    if(!visible) return;
+    if(playing){
+      clock += dt;
+      if(clock >= total) clock = 0;
+    }
+    draw();
+  }
+  function setVisible(v){ visible = v; if(v) draw(); }
+  function reset(){
+    clock = 0; lastPhase = -1; playing = true;
+    btnPlay.textContent = '暂停';
+    draw();
+  }
+
+  btnPlay.addEventListener('click', ()=>{
+    playing = !playing;
+    btnPlay.textContent = playing ? '暂停' : '播放';
+  });
+  btnReset.addEventListener('click', reset);
+  elChips.addEventListener('click', e=>{
+    const b = e.target.closest('button'); if(!b) return;
+    ti = parseInt(b.dataset.i, 10);
+    Array.prototype.forEach.call(elChips.children, x=>x.classList.toggle('on', x===b));
+    reset();
+  });
+
+  chips();
+  updatePanel();
+  draw();
+
+  function seek(t){
+    clock = t; playing = false; visible = true; lastPhase = -1; draw();
+  }
+
+  return {frame, setVisible, draw, seek, setT(i){ ti = i; Array.prototype.forEach.call(elChips.children, (x,k)=>x.classList.toggle('on', k===i)); reset(); }};
+}
+
+/* ══════════════════ 启动 ══════════════════ */
+const A1 = Act1();
+const A2 = Act2();
+const A3 = Act3();
+
+const api = {act1:A1, act2:A2, act3:A3};
+Object.keys(api).forEach(id=>{
+  const el = document.getElementById(id);
+  if(!el) return;
+  new IntersectionObserver(es=>{
+    es.forEach(e=> api[id].setVisible(e.isIntersecting));
+  }, {threshold:0.10}).observe(el);
+});
+
+let last = 0;
+function loop(ts){
+  requestAnimationFrame(loop);
+  const dt = last ? Math.min(0.05, (ts-last)/1000) : 0.016;
+  last = ts;
+  A1.frame(dt);
+  A2.frame(dt);
+  A3.frame(dt);
+}
+requestAnimationFrame(loop);
+
+/* 进度条 + 导航高亮 */
+const prog = document.getElementById('prog');
+const links = Array.prototype.slice.call(document.querySelectorAll('.nav a'));
+const secs = ['act1','act2','act3'];
+
+function onScroll(){
+  const h = document.documentElement.scrollHeight - window.innerHeight;
+  prog.style.width = (h > 0 ? (window.scrollY/h*100) : 0).toFixed(2) + '%';
+
+  const line = window.innerHeight*0.42;
+  let cur = 'act1';
+  secs.forEach(id=>{
+    const el = document.getElementById(id);
+    if(el && el.getBoundingClientRect().top <= line) cur = id;
+  });
+  links.forEach(a=> a.classList.toggle('on', a.dataset.sec === cur));
+}
+window.addEventListener('scroll', onScroll, {passive:true});
+onScroll();
+
+/* 调试用 */
+window.__A = {a1:A1, a2:A2, a3:A3};
+window.__seek = function(which, t){
+  const a = window.__A[which];
+  if(a && a.seek) a.seek(t);
+};
+})();
+</script>
+</body>
+</html>

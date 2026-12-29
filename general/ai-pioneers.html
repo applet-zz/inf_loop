@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>把 AI 造出来的 20 个人 · 人物谱</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#E9E8E3;
+  --paper:#F4F3EE;
+  --ink:#1C1E24;
+  --body:#3A3C42;
+  --muted:#71726F;
+  --amber:#B8650A;
+  --teal:#0C7C6E;
+  --line:rgba(28,30,36,.15);
+  --line-soft:rgba(28,30,36,.08);
+  --serif:'Noto Serif SC','Songti SC','SimSun',Georgia,serif;
+  --mono:'JetBrains Mono','SF Mono',Consolas,'Courier New',monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;padding:0;overflow:hidden;background:var(--bg);color:var(--ink)}
+body{
+  font-family:var(--serif);font-weight:400;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:5;
+  background:
+    radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.35),transparent 60%),
+    radial-gradient(100% 100% at 50% 100%,rgba(28,30,36,.05),transparent 55%);
+  mix-blend-mode:multiply;opacity:.55;
+}
+
+/* ---------- 顶部 ---------- */
+.top{
+  position:relative;z-index:3;
+  height:112px;padding:22px clamp(18px,2.4vw,44px) 0;
+  display:flex;align-items:flex-start;justify-content:space-between;gap:24px;
+}
+.kicker{
+  font-family:var(--mono);font-size:10px;letter-spacing:.32em;
+  color:var(--amber);text-transform:uppercase;display:block;margin-bottom:8px;
+}
+.top h1{
+  margin:0;font-size:clamp(19px,1.9vw,26px);font-weight:500;letter-spacing:.04em;line-height:1.25;
+}
+.top h1 em{font-style:normal;font-family:var(--mono);font-size:.62em;letter-spacing:.14em;color:var(--muted);margin-left:10px;vertical-align:middle}
+.top-r{
+  text-align:right;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;
+  color:var(--muted);line-height:2;padding-top:6px;white-space:nowrap;
+}
+.top-r b{color:var(--ink);font-weight:500}
+.top-r .keys{color:var(--amber)}
+
+/* ---------- 横向舞台 ---------- */
+.viewport{
+  position:relative;z-index:2;
+  height:calc(100vh - 156px);
+  overflow-x:auto;overflow-y:hidden;
+  scrollbar-width:none;-ms-overflow-style:none;
+  cursor:grab;
+  overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;
+}
+.viewport::-webkit-scrollbar{display:none}
+.viewport.drag{cursor:grabbing}
+.viewport.drag .card{transition:none}
+.track{
+  display:flex;align-items:center;height:100%;
+  width:max-content;
+  padding:0 clamp(20px,3vw,52px);
+  gap:clamp(20px,2.2vw,36px);
+}
+
+/* ---------- 引子 / 尾声 ---------- */
+.intro,.outro{
+  flex:0 0 auto;width:clamp(268px,24vw,372px);
+  align-self:center;padding-right:6px;
+}
+.intro .lbl,.outro .lbl{
+  font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:var(--amber);
+  text-transform:uppercase;display:block;margin-bottom:16px;
+}
+.intro h2,.outro h2{
+  margin:0 0 18px;font-size:clamp(22px,2.4vw,32px);font-weight:500;line-height:1.45;letter-spacing:.02em;
+}
+.intro h2 span{color:var(--amber)}
+.intro h2 .dot{color:var(--amber)}
+.intro p,.outro p{
+  margin:0 0 20px;font-size:12.5px;line-height:2;color:var(--body);letter-spacing:.02em;
+}
+.legend{display:flex;flex-direction:column;gap:11px;margin:24px 0 26px;padding-top:20px;border-top:1px solid var(--line-soft)}
+.legend div{display:flex;align-items:flex-start;gap:10px;font-size:11.5px;line-height:1.7;color:var(--body)}
+.legend i{
+  flex:0 0 auto;width:7px;height:7px;margin-top:6px;border-radius:50%;background:var(--muted);
+}
+.legend i.a{background:var(--amber)}
+.legend i.t{background:var(--teal)}
+.legend i.n{background:rgba(28,30,36,.55)}
+.legend b{font-weight:500;color:var(--ink)}
+.intro .howto{
+  font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--muted);
+  display:flex;align-items:center;gap:8px;
+}
+.intro .howto span{color:var(--amber);font-size:13px;letter-spacing:0}
+.outro a{
+  display:inline-flex;align-items:center;gap:8px;margin-top:4px;
+  font-family:var(--mono);font-size:11px;letter-spacing:.14em;
+  color:var(--ink);text-decoration:none;border-bottom:1px solid var(--ink);padding-bottom:4px;
+}
+.outro a:hover{color:var(--amber);border-color:var(--amber)}
+.outro .quote{
+  font-size:13px;line-height:2.1;color:var(--ink);
+  border-left:2px solid var(--amber);padding-left:16px;margin:0 0 22px;
+}
+
+/* ---------- 年代段 ---------- */
+.era{
+  position:relative;flex:0 0 auto;display:flex;align-items:center;
+  height:100%;gap:clamp(16px,1.6vw,26px);
+  padding-left:clamp(16px,1.6vw,26px);
+}
+.era::before{
+  content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);
+  width:1px;height:min(74%,520px);background:var(--line);
+}
+.era-label{
+  position:relative;flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+  width:26px;height:100%;
+}
+.era-label .v{
+  width:max-content;white-space:nowrap;
+  transform:rotate(-90deg);transform-origin:center;
+  font-size:12.5px;font-weight:500;line-height:1;letter-spacing:.28em;
+  color:rgba(28,30,36,.78);
+}
+
+
+/* ---------- 卡片 ---------- */
+.cards{display:flex;align-items:center;gap:clamp(14px,1.4vw,22px);height:100%}
+.card{
+  position:relative;flex:0 0 auto;
+  width:min(236px,21.5vw);min-width:194px;
+  height:min(496px,calc(100vh - 210px));min-height:372px;
+  background:var(--paper);
+  border:1px solid var(--line);
+  padding:13px 13px 14px;
+  display:flex;flex-direction:column;
+  box-shadow:0 1px 0 rgba(28,30,36,.03);
+  transition:transform .42s cubic-bezier(.2,.7,.2,1),box-shadow .42s,border-color .42s;
+}
+.card:hover{
+  transform:translateY(-7px);
+  box-shadow:0 26px 48px -28px rgba(28,30,36,.55);
+  border-color:rgba(28,30,36,.3);
+}
+.ph{
+  position:relative;flex:0 0 auto;height:54%;
+  background:#DCDAD3;overflow:hidden;
+}
+.ph img{
+  display:block;width:100%;height:100%;object-fit:cover;object-position:center 18%;
+  filter:grayscale(1) contrast(1.07) sepia(.14);
+  transition:filter .5s ease,transform .8s cubic-bezier(.2,.7,.2,1);
+}
+.card:hover .ph img{filter:grayscale(.12) contrast(1.03);transform:scale(1.035)}
+.ph .mono{
+  position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:24px;letter-spacing:.14em;color:rgba(28,30,36,.42);
+}
+.ph.noimg .mono{display:flex}
+.num{
+  position:absolute;top:19px;right:19px;z-index:2;
+  font-family:var(--mono);font-size:9px;letter-spacing:.18em;
+  color:#F4F3EE;background:rgba(28,30,36,.62);
+  padding:3px 6px;backdrop-filter:blur(3px);
+}
+.card h3{
+  margin:11px 0 0;font-size:14.5px;font-weight:600;letter-spacing:.03em;line-height:1.3;
+  display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;
+}
+.card h3 small{
+  font-family:var(--mono);font-size:8.5px;font-weight:400;letter-spacing:.1em;
+  color:var(--muted);text-transform:uppercase;
+}
+.life{font-family:var(--mono);font-size:9px;letter-spacing:.1em;color:var(--muted);margin-top:4px}
+.say{
+  margin:8px 0 0;font-size:11.5px;line-height:1.78;color:var(--body);letter-spacing:.01em;
+  display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;
+}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:auto;padding-top:9px}
+.tag{
+  font-family:var(--mono);font-size:8.5px;letter-spacing:.05em;
+  padding:3px 7px;border:1px solid var(--line);color:var(--muted);white-space:nowrap;
+}
+.tag.role{color:var(--amber);border-color:rgba(184,101,10,.34);background:rgba(184,101,10,.07)}
+.tag.role.tl{color:var(--teal);border-color:rgba(12,124,110,.3);background:rgba(12,124,110,.06)}
+
+/* ---------- 底部进度 ---------- */
+.hud{
+  position:relative;z-index:3;height:44px;
+  display:flex;align-items:center;gap:18px;
+  padding:0 clamp(20px,3vw,52px) 6px;
+}
+.prog{position:relative;flex:1;height:1px;background:var(--line)}
+.prog i{
+  position:absolute;left:0;top:-1px;height:3px;width:0;background:var(--amber);
+  transition:width .18s linear;
+}
+.pgnum{font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--muted);white-space:nowrap}
+.pgnum b{color:var(--ink);font-weight:500}
+.hud .foot{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;color:var(--muted);white-space:nowrap}
+.play{
+  display:inline-flex;align-items:center;gap:7px;
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;
+  color:var(--ink);background:transparent;border:1px solid var(--line);
+  padding:6px 11px;cursor:pointer;white-space:nowrap;
+  transition:color .25s,border-color .25s,background .25s;
+}
+.play:hover{color:var(--amber);border-color:rgba(184,101,10,.55)}
+.play:focus-visible{outline:1px solid var(--amber);outline-offset:2px}
+.play.on{background:rgba(184,101,10,.09);border-color:rgba(184,101,10,.55);color:var(--amber)}
+.play .ico{font-size:8px;letter-spacing:0;line-height:1;display:inline-block;min-width:8px;text-align:center}
+@media (max-width:760px){.play .txt{display:none}.hud .foot{display:none}}
+
+@media (max-width:900px){
+  .top{height:96px;padding-top:16px}
+  .top-r{display:none}
+  .viewport{height:calc(100vh - 132px)}
+  .card{width:min(210px,44vw)}
+  .intro,.outro{width:min(300px,74vw)}
+  .era-label .v-cn{font-size:12px}
+}
+@media (max-height:640px){
+  .card{height:calc(100vh - 200px);min-height:330px}
+  .say{-webkit-line-clamp:4;font-size:11px;line-height:1.7}
+  .top{height:88px;padding-top:14px}
+  .viewport{height:calc(100vh - 124px)}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-l">
+    <span class="kicker">AI History · People</span>
+    <h1>把 AI 造出来的 20 个人<em>1936 — 2026</em></h1>
+  </div>
+  <div class="top-r">
+    头像 · 姓名 · 主要贡献<br>
+    横滑浏览 <span class="keys">滚轮 / 拖拽 / ← →</span><br>自动播放 <span class="keys">右下 ▶ 或按 P</span>
+  </div>
+</header>
+
+<main class="viewport" id="vp">
+  <div class="track" id="track">
+
+    <article class="intro">
+      <span class="lbl">Why these people</span>
+      <h2>一条线，<br>从“什么是计算”<br>到“机器会说话”</h2>
+      <p>人工智能不是某一天被发明的。它由一连串很小的、具体的问题堆起来：怎么定义计算、怎么表示信息、怎么让机器自己调参数、怎么给它足够的数据和算力。</p>
+      <div class="legend">
+        <div><i class="t"></i><span><b>理论奠基</b>　把模糊的问题写成数学，后面的所有人都在用</span></div>
+        <div><i class="n"></i><span><b>连接主义</b>　让人工神经元从数据里自己学，而不是人写规则</span></div>
+        <div><i class="a"></i><span><b>图灵奖 / 诺奖</b>　被时间承认的那几个，年份标在标签上</span></div>
+        <div><i class="n"></i><span><b>论文与数据</b>　把一个想法变成所有人都能用的公共资产</span></div>
+        <div><i class="t"></i><span><b>公司与工程</b>　把能力做成产品，让普通人真的用上</span></div>
+      </div>
+      <div class="howto">向右 <span>→</span> 开始</div>
+    </article>
+
+    <!-- 01 -->
+    <section class="era">
+      <div class="era-label"><span class="v">01 · 奠基 · 1936 — 1958</span></div>
+      <div class="cards">
+
+        <article class="card">
+          <div class="ph"><img src="assets/ai-people/01-turing.jpg" alt="艾伦·图灵" loading="lazy" onerror="this.parentNode.classList.add('noimg');this.remove()"><span class="mono">AT</span></div>
+          <span class="num">01</span>
+          <h3>艾伦·图灵 <small>Alan Turing</small></h3>
+          <div class="life">1912 — 1954</div>
+          <p class="say">1936 年他把“什么是可计算”写成一台想象中的机器：一条纸带、一个读写头、几条规则。今天你写的每一行代码，都是它的后代。</p>
+          <div class="tags"><span class="tag role tl">理论奠基</span><span class="tag">1936 图灵机</span></div>
+        </article>
+
+        <article class="card">
+          <div class="ph"><img src="assets/ai-people/02-shannon.jpg" alt="克劳德·香农" loading="lazy" onerror="this.parentNode.classList.add('noimg');this.remove()"><span class="mono">CS</span></div>
+          <span class="num">02</span>
+          <h3>克劳德·香农 <small>Claude Shannon</small></h3>
+          <div class="life">1916 — 2001</div>
+          <p class="say">1948 年他给"信息"定了单位——比特。不管传的是文字、声音还是照片，都能拆成 0 和 1；他还证明，即使有噪声也能几乎不出错地传过去。</p>
+          <div class="tags"><span class="tag role tl">理论奠基</span><span class="tag">1948 比特</span></div>
+        </article>
+
+        <article class="card">
+          <div class="ph"><img src="assets/ai-people/03-mcculloch.jpg" alt="沃伦·麦卡洛克" loading="lazy" onerror="this.parentNode.classList.add('noimg');this.remove()"><span class="mono">WM</span></div>
+          <span class="num">03</span>
+          <h3>沃伦·麦卡洛克 <small>W. McCulloch</small></h3>
+          <div class="life">1898 — 1969</div>
+          <p class="say">1943 年他和皮茨把神经细胞写成了一个公式：把输入加权求和，超过阈值就“放电”。人工神经网络的第一颗零件，就这么被造出来了。</p>
+          <div class="tags"><span class="tag role tl">理论奠基</span><span class="tag">1943 M-P 神经元</span></div>
+        </article>
+
+        <article class="card">
+          <div class="ph"><img src="assets/ai-people/04-rosenblatt.jpg" alt="弗兰克·罗森布拉特" loading="lazy" onerror="this.parentNode.classList.add('noimg');this.remove()"><span class="mono">FR</span></div>
+          <span class="num">04</span>
+          <h3>弗兰克·罗森布拉特 <small>F. Rosenblatt</small></h3>
+          <div class="life">1928 — 1971</div>
+          <p class="say">1958 年他造出感知机 Mark I：不给它写规则，只给它看样例，它自己拧旋钮（调权重）。"机器学习"第一次变成能动手做的事。</p>
+          <div class="tags"><span class="tag role">连接主义</span><span class="tag">1958 感知机</span></div>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- 02 -->
+    <section class="era">
+      <div class="era-label"><span class="v">02 · 命名与符号 · 1956 — 1990s</span></div>
+      <div class="cards">
+
+        <article class="card">
+          <div class="ph"><img src="assets/ai-people/05-mccarthy.jpg" alt="约翰·麦卡锡" loading="lazy" onerror="this.parentNode.classList.add('noimg');this.remove()"><span class="mono">JM</span></div>
+          <span class="num">05</span>
+          <h3>约翰·麦卡锡 <small>John McCarthy</small></h3>
+          <div class="life">1927 — 2011</div>
+          <p class="say">1956 年达特茅斯会议上，“人工智能”这个词被正式定下来。他还发明了 LISP 语言，让程序第一次能方便地处理"符号"而不只是数字。</p>
+          <div class="tags"><span class="tag role">命名 AI</span><span class="tag">1971 图灵奖</span></div>
+        </article>
+
+        <article class="card">
+          <div class="ph"><img src="assets/ai-people/06-minsky.jpg" alt="马文·明斯基" loading="lazy" onerror="this.parentNode.classList.add('noimg');this.remove()"><span class="mono">MM</span></div>
+          <span class="num">06</span>
+          <h3>马文·明斯基 <small>Marvin Minsky</small></h3>
+          <div class="life">1927 — 2016</div>
+          <p class="say">他和麦卡锡一起建起 MIT 人工智能实验室。1969 年《感知机》指出单层网络的死穴——连“异或”都学不会，AI 因此转向符号与推理。</p>
+          <div class="tags"><span class="tag role">符号主义</span><span class="tag">1969 图灵奖</span></div>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- 03 -->
+    <section class="era">
+      <div class="era-label"><span class="v">03 · 连接主义归来 · 1982 — 2012</span></div>
+      <div class="cards">
+
+        <article class="card">
+          <div class="ph"><img src="assets/ai-people/07-hopfield.jpg" alt="约翰·霍普菲尔德" loading="lazy" onerror="this.parentNode.classList.add('noimg');this.remove()"><span class="mono">JH</span></div>
+          <span class="num">07</span>
+          <h3>约翰·霍普菲尔德 <small>John Hopfield</small></h3>
+          <div class="life">1933 —</div>
+          <p class="say">1982 年他借物理学的"能量"造出一台联想记忆：给它半张脸，它能想起整张脸。神经网络从此有了可以计算的物理图像，重新回到主流。</p>
+          <div class="tags"><span class="tag role">连接主义</span><span class="tag">2024 诺贝尔物理学奖</span></div>
+        </article>
+
+        <article class="card">
+          <div class="ph"><img src="assets/ai-people/08-hinton.jpg" alt="杰弗里·辛顿" loading="lazy" onerror="this.parentNode.classList.add('noimg');this.remove()"><span class="mono">GH</span></div>
+          <span class="num">08</span>
+          <h3>杰弗里·辛顿 <small>Geoffrey Hinton</small></h3>
+          <div class="life">1947 —</div>
+          <p class="say">1986 年他让"反向传播"真正跑了起来：误差一层层往回传，多层网络终于训得动。2012 年 AlexNet 一鸣惊人，深度学习时代由此打开。</p>
+          <div class="tags"><span class="tag role">连接主义</span><span class="tag">2018 图灵奖</span></div>
+        </article>
+
+        <article class="card">
+          <div class="ph"><img src="assets/ai-people/09-lecun.jpg" alt="杨立昆" loading="lazy" onerror="this.parentNode.classList.add('noimg');this.remove()"><span class="mono">YL</span></div>
+          <span class="num">09</span>
+          <h3>杨立昆 <small>Yann LeCun</small></h3>
+          <div class="life">1960 —</div>
+          <p class="say">1989 年他用卷积网络认出邮局的手写邮编：一小块"滤镜"扫过整张图，参数少、认得准。今天手机识图、自动驾驶看路，都源于此。</p>
+          <div class="tags"><span class="tag role">连接主义</span><span class="tag">2018 图灵奖</span></div>
+        </article>
+
+        <article class="card">
+          <div class="ph"><img src="assets/ai-people/10-bengio.jpg" alt="约书亚·本吉奥" loading="lazy" onerror="this.parentNode.classList.add('noimg');this.remove()"><span class="mono">YB</span></div>
+          <span class="num">10</span>
+          <h3>约书亚·本吉奥 <small>Yoshua Bengio</small></h3>
+          <div class="life">1964 —</div>
+          <p class="say">2003 年他提出用神经网络做语言模型：根据前文预测下一个词。二十年后，ChatGPT 干的就是这件事，只是规模大了几百万倍。</p>
+          <div class="tags"><span class="tag role">连接主义</span><span class="tag">2018 图灵奖</span></div>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- 04 -->
+    <section class="era">
+      <div class="era-label"><span class="v">04 · 数据 · 算力 · 因果 · 2009 — 2024</span></div>
+      <div class="cards">
+
+        <article class="card">
+          <div class="ph"><img src="assets/ai-people/11-he.jpg" alt="何恺明" loading="lazy" onerror="this.parentNode.classList.add('noimg');this.remove()"><span class="mono">KH</span></div>
+          <span class="num">11</span>
+          <h3>何恺明 <small>Kaiming He</small></h3>
+          <div class="life">1984 —</div>
+          <p class="say">网络越深越难训练，他 2015 年用一条“捷径”（残差连接）解决：让每一层只学"差别"。ResNet 成了全世界被引用最多的论文之一。</p>
+          <div class="tags"><span class="tag role">论文</span><span class="tag">2015 ResNet</span></div>
+        </article>
+
+        <article class="card">
+          <div class="ph"><img src="assets/ai-people/12-lifeifei.jpg" alt="李飞飞" loading="lazy" onerror="this.parentNode.classList.add('noimg');this.remove()"><span class="mono">FF</span></div>
+          <span class="num">12</span>
+          <h3>李飞飞 <small>Fei-Fei Li</small></h3>
+          <div class="life">1976 —</div>
+          <p class="say">她 2009 年做出 ImageNet：1400 万张人工标注的图片，免费开放。2012 年深度学习之所以突然"看得懂"图，靠的正是这份数据。</p>
+          <div class="tags"><span class="tag role">数据</span><span class="tag">2009 ImageNet</span></div>
+        </article>
+
+        <article class="card">
+          <div class="ph"><img src="assets/ai-people/13-vaswani.jpg" alt="阿希什·瓦斯瓦尼" loading="lazy" onerror="this.parentNode.classList.add('noimg');this.remove()"><span class="mono">AV</span></div>
+          <span class="num">13</span>
+          <h3>阿希什·瓦斯瓦尼 <small>Ashish Vaswani</small></h3>
+          <div class="life">Google Brain</div>
+          <p class="say">2017 年他和七位同事写出《Attention Is All You Need》：扔掉循环网络，只用“注意力”让一句话里所有词同时计算。今天所有大模型的地基都是它。</p>
+          <div class="tags"><span class="tag role">论文</span><span class="tag">2017 Transformer</span></div>
+        </article>
+
+        <article class="card">
+          <div class="ph"><img src="assets/ai-people/14-shazeer.jpg" alt="诺姆·沙泽尔" loading="lazy" onerror="this.parentNode.classList.add('noimg');this.remove()"><span class="mono">NS</span></div>
+          <span class="num">14</span>
+          <h3>诺姆·沙泽尔 <small>Noam Shazeer</small></h3>
+          <div class="life">Character.AI · Gemini</div>
+          <p class="say">那篇论文的二作，“多头注意力”出自他手。2021 年出走创办 Character.AI，2024 年被 Google 请回掌舵 Gemini，之后又转投 OpenAI 负责架构研究。</p>
+          <div class="tags"><span class="tag role">论文 · 公司</span><span class="tag">2017 多头注意力</span></div>
+        </article>
+
+        <article class="card">
+          <div class="ph"><img src="assets/ai-people/13-pearl.jpg" alt="朱迪亚·珀尔" loading="lazy" onerror="this.parentNode.classList.add('noimg');this.remove()"><span class="mono">JP</span></div>
+          <span class="num">15</span>
+          <h3>朱迪亚·珀尔 <small>Judea Pearl</small></h3>
+          <div class="life">1936 —</div>
+          <p class="say">他让 AI 从“猜相关”走向“问因果”：贝叶斯网络加因果图，能回答“如果这样做，结果会怎样”——这是今天 AI 最缺的一块能力。</p>
+          <div class="tags"><span class="tag role tl">因果推断</span><span class="tag">2011 图灵奖</span></div>
+        </article>
+
+        <article class="card">
+          <div class="ph"><img src="assets/ai-people/14-sutton.jpg" alt="理查德·萨顿" loading="lazy" onerror="this.parentNode.classList.add('noimg');this.remove()"><span class="mono">RS</span></div>
+          <span class="num">16</span>
+          <h3>理查德·萨顿 <small>Richard Sutton</small></h3>
+          <div class="life">1959 —</div>
+          <p class="say">他和巴托把“试错学习”写成公式：奖励、折扣、不断修正预期。AlphaGo 自我对弈、机器人学走路、大模型对齐人类偏好，用的都是这套。</p>
+          <div class="tags"><span class="tag role tl">强化学习</span><span class="tag">2024 图灵奖</span></div>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- 05 -->
+    <section class="era">
+      <div class="era-label"><span class="v">05 · 公司与工程 · 2010 — 2026</span></div>
+      <div class="cards">
+
+        <article class="card">
+          <div class="ph"><img src="assets/ai-people/15-hassabis.jpg" alt="德米斯·哈萨比斯" loading="lazy" onerror="this.parentNode.classList.add('noimg');this.remove()"><span class="mono">DH</span></div>
+          <span class="num">17</span>
+          <h3>德米斯·哈萨比斯 <small>Demis Hassabis</small></h3>
+          <div class="life">1976 —</div>
+          <p class="say">DeepMind 联合创始人。2016 年 AlphaGo 击败李世石，让全世界看见“机器也会直觉”；2022 年 AlphaFold 预测出两亿个蛋白质结构。</p>
+          <div class="tags"><span class="tag role">公司</span><span class="tag">2024 诺贝尔化学奖</span></div>
+        </article>
+
+        <article class="card">
+          <div class="ph"><img src="assets/ai-people/16-sutskever.jpg" alt="伊利亚·苏茨克维" loading="lazy" onerror="this.parentNode.classList.add('noimg');this.remove()"><span class="mono">IS</span></div>
+          <span class="num">18</span>
+          <h3>伊利亚·苏茨克维 <small>Ilya Sutskever</small></h3>
+          <div class="life">1986 —</div>
+          <p class="say">AlexNet 作者之一，也是"序列到序列"的提出者。作为 OpenAI 联合创始人兼首席科学家，他是 GPT 系列路线最主要的推动者。</p>
+          <div class="tags"><span class="tag role">论文 · 公司</span><span class="tag">2012 AlexNet</span></div>
+        </article>
+
+        <article class="card">
+          <div class="ph"><img src="assets/ai-people/17-altman.jpg" alt="山姆·奥特曼" loading="lazy" onerror="this.parentNode.classList.add('noimg');this.remove()"><span class="mono">SA</span></div>
+          <span class="num">19</span>
+          <h3>山姆·奥特曼 <small>Sam Altman</small></h3>
+          <div class="life">1985 —</div>
+          <p class="say">OpenAI 的 CEO。2022 年 11 月 ChatGPT 上线，两个月一亿用户——他把“大模型”从一篇论文，变成了人人都能开口用的产品。</p>
+          <div class="tags"><span class="tag role">公司</span><span class="tag">2022 ChatGPT</span></div>
+        </article>
+
+        <article class="card">
+          <div class="ph"><img src="assets/ai-people/18-huang.jpg" alt="黄仁勋" loading="lazy" onerror="this.parentNode.classList.add('noimg');this.remove()"><span class="mono">JH</span></div>
+          <span class="num">20</span>
+          <h3>黄仁勋 <small>Jensen Huang</small></h3>
+          <div class="life">1963 —</div>
+          <p class="say">英伟达创始人。GPU 本来是给游戏画面的，他押注 CUDA 让它能通用并行计算——今天训练大模型用的算力，绝大多数来自这条路线。</p>
+          <div class="tags"><span class="tag role">公司</span><span class="tag">2006 CUDA</span></div>
+        </article>
+
+      </div>
+    </section>
+
+    <article class="outro">
+      <span class="lbl">In one sentence</span>
+      <h2>他们其实只做了<br>四个动作</h2>
+      <p class="quote">把“思考”写成规则 → 让机器自己调参数 → 给它足够的数据与算力 → 把它做成普通人用得上的产品。</p>
+      <p>这四步没有一步是某个人独自完成的，也没有一步是一次成功的。中间隔着两次“AI 寒冬”、无数次被证明走不通的路。</p>
+      <a href="ai_history.html" data-local="ai_history.html"
+         data-online="https://4mrnvej66stvc.doubao.link/app/app_17mntbjr8dk">回到《AI 三十年》时间轴 →</a>
+    </article>
+
+  </div>
+</main>
+
+<footer class="hud">
+  <div class="pgnum"><b id="pos">01</b> / 20</div>
+  <div class="prog"><i id="bar"></i></div>
+  <button class="play" id="playBtn" type="button" aria-pressed="false" title="自动向右滚动播放（快捷键 P）"><span class="ico">▶</span><span class="txt">自动播放</span></button>
+  <div class="foot">AI HISTORY · PEOPLE</div>
+</footer>
+
+<script>
+(function(){
+  var vp = document.getElementById('vp');
+  var track = document.getElementById('track');
+  var bar = document.getElementById('bar');
+  var posEl = document.getElementById('pos');
+  var cards = Array.prototype.slice.call(track.querySelectorAll('.card'));
+
+  /* 滚轮 → 横向 */
+  vp.addEventListener('wheel', function(e){
+    var d = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+    if(d === 0) return;
+    e.preventDefault();
+    vp.scrollLeft += d;
+  }, {passive:false});
+
+  /* 指针拖拽 */
+  var down = false, startX = 0, startL = 0, moved = 0;
+  vp.addEventListener('pointerdown', function(e){
+    if(e.button !== 0 && e.pointerType === 'mouse') return;
+    down = true; moved = 0;
+    startX = e.clientX; startL = vp.scrollLeft;
+    vp.classList.add('drag');
+    try{ vp.setPointerCapture(e.pointerId); }catch(err){}
+  });
+  vp.addEventListener('pointermove', function(e){
+    if(!down) return;
+    var dx = e.clientX - startX;
+    moved = Math.max(moved, Math.abs(dx));
+    vp.scrollLeft = startL - dx;
+  });
+  function endDrag(e){
+    if(!down) return;
+    down = false;
+    vp.classList.remove('drag');
+    try{ vp.releasePointerCapture(e.pointerId); }catch(err){}
+  }
+  vp.addEventListener('pointerup', endDrag);
+  vp.addEventListener('pointercancel', endDrag);
+  vp.addEventListener('pointerleave', function(e){ if(down && e.pointerType==='mouse') endDrag(e); });
+
+  /* 键盘 */
+  function step(dir){
+    var w = vp.clientWidth;
+    vp.scrollBy({left: dir * Math.max(240, w * 0.55), behavior:'smooth'});
+  }
+  window.addEventListener('keydown', function(e){
+    if(e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' '){ step(1); e.preventDefault(); }
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ step(-1); e.preventDefault(); }
+    else if(e.key === 'Home'){ vp.scrollTo({left:0,behavior:'smooth'}); e.preventDefault(); }
+    else if(e.key === 'End'){ vp.scrollTo({left: vp.scrollWidth, behavior:'smooth'}); e.preventDefault(); }
+  });
+
+  /* 进度与当前序号 */
+  var ticking = false;
+  function update(){
+    ticking = false;
+    var max = vp.scrollWidth - vp.clientWidth;
+    var p = max > 0 ? vp.scrollLeft / max : 0;
+    bar.style.width = (p * 100).toFixed(2) + '%';
+
+    var vr = vp.getBoundingClientRect();
+    var center = vr.left + vr.width / 2;
+    var best = null, bestD = Infinity;
+    for(var i = 0; i < cards.length; i++){
+      var c = cards[i];
+      var cr = c.getBoundingClientRect();
+      var d = Math.abs(cr.left + cr.width / 2 - center);
+      if(d < bestD){ bestD = d; best = c; }
+    }
+    if(best){
+      var n = best.querySelector('.num').textContent.trim();
+      posEl.textContent = n;
+    }
+  }
+  vp.addEventListener('scroll', function(){
+    if(!ticking){ ticking = true; requestAnimationFrame(update); }
+  }, {passive:true});
+  window.addEventListener('resize', update);
+  update();
+
+  /* ---------- 自动播放 ---------- */
+  var btn = document.getElementById('playBtn');
+  var icoEl = btn.querySelector('.ico');
+  var txtEl = btn.querySelector('.txt');
+  var playing = false, rafId = null, lastT = 0, SPEED = 62;
+  var holdTimer = null, holdTick = null, holdLeft = 0, HOLD_SEC = 10;
+
+  function paint(on){
+    playing = on;
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    icoEl.textContent = on ? '❚❚' : '▶';
+    txtEl.textContent = on ? '停止播放' : '自动播放';
+  }
+  function clearHold(){
+    if(holdTimer){ clearTimeout(holdTimer); holdTimer = null; }
+    if(holdTick){ clearInterval(holdTick); holdTick = null; }
+    if(playing) txtEl.textContent = '停止播放';
+  }
+  function enterHold(){
+    if(holdTimer) return;
+    holdLeft = HOLD_SEC;
+    txtEl.textContent = holdLeft + ' 秒后重播';
+    holdTick = setInterval(function(){
+      holdLeft--;
+      if(holdLeft > 0 && holdTimer) txtEl.textContent = holdLeft + ' 秒后重播';
+    }, 1000);
+    holdTimer = setTimeout(function(){
+      clearHold();
+      if(!playing) return;
+      vp.scrollLeft = 0;
+      lastT = 0;
+      rafId = requestAnimationFrame(tick);
+    }, HOLD_SEC * 1000);
+  }
+  function tick(t){
+    if(!lastT) lastT = t;
+    var dt = Math.min(0.05, (t - lastT) / 1000);
+    lastT = t;
+    var max = vp.scrollWidth - vp.clientWidth;
+    if(vp.scrollLeft >= max - 1){
+      lastT = 0;
+      enterHold();
+      return;
+    }
+    vp.scrollLeft = Math.min(max, vp.scrollLeft + SPEED * dt);
+    rafId = requestAnimationFrame(tick);
+  }
+  function startPlay(){
+    if(playing) return;
+    clearHold();
+    var max = vp.scrollWidth - vp.clientWidth;
+    if(vp.scrollLeft >= max - 2) vp.scrollLeft = 0;
+    paint(true);
+    lastT = 0;
+    rafId = requestAnimationFrame(tick);
+  }
+  function stopPlay(){
+    if(!playing) return;
+    clearHold();
+    cancelAnimationFrame(rafId);
+    paint(false);
+  }
+  btn.addEventListener('click', function(){ playing ? stopPlay() : startPlay(); });
+
+  /* 手动操作即暂停 */
+  ['pointerdown','wheel','touchstart'].forEach(function(t){
+    vp.addEventListener(t, function(){ if(playing) stopPlay(); }, {passive:true});
+  });
+  window.addEventListener('keydown', function(e){
+    if(e.key === 'p' || e.key === 'P'){ playing ? stopPlay() : startPlay(); e.preventDefault(); return; }
+    if(playing) stopPlay();
+  });
+})();
+
+/* 跨页链接：本地打开走相对路径，发布到线上走绝对地址 */
+document.querySelectorAll('[data-online]').forEach(function(a){
+  if(location.protocol !== 'file:'){
+    a.setAttribute('href', a.getAttribute('data-online'));
+  }
+  a.addEventListener('click', function(){
+    a.setAttribute('href', location.protocol === 'file:'
+      ? a.getAttribute('data-local') : a.getAttribute('data-online'));
+  });
+});
+</script>
+</body>
+</html>

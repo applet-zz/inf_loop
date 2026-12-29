@@ -1,0 +1,1491 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>机器是怎么"想"的？—— 从矩阵到 AI 的一堂动手课</title>
+<style>
+  :root{
+    --bg:#070b14; --bg2:#0c1322; --card:#0f1729; --line:rgba(255,255,255,.09);
+    --tx:#e6edf9; --mu:#8fa0bb;
+    --cy:#3fe0ff; --vi:#a78bfa; --am:#ffc857; --gr:#3ddc97; --pk:#ff6b9d;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; color:var(--tx); line-height:1.78;
+    background:radial-gradient(1200px 620px at 50% -8%, #14243f 0%, #0a1020 45%, #070b14 70%) no-repeat, var(--bg);
+    font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,-apple-system,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  #pbar{position:fixed;top:0;left:0;height:3px;width:0;z-index:99;background:linear-gradient(90deg,var(--cy),var(--vi),var(--pk))}
+  .wrap{max-width:1020px;margin:0 auto;padding:0 20px}
+
+  /* ---------- 首屏 ---------- */
+  .hero{padding:88px 0 46px;text-align:center}
+  .kicker{display:inline-block;font-size:12.5px;letter-spacing:.18em;color:var(--cy);
+    border:1px solid rgba(63,224,255,.35);background:rgba(63,224,255,.07);padding:5px 14px;border-radius:999px}
+  h1{font-size:clamp(30px,5.6vw,52px);line-height:1.25;margin:20px 0 10px;letter-spacing:-.5px}
+  h1 em{font-style:normal;background:linear-gradient(100deg,var(--cy),var(--vi) 55%,var(--pk));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{color:var(--mu);font-size:17px;max-width:640px;margin:0 auto}
+  .chips{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:26px 0 0}
+  .chip{font-size:13px;color:#cfe3ff;background:rgba(255,255,255,.05);border:1px solid var(--line);
+    padding:6px 13px;border-radius:999px}
+
+  /* ---------- 章节导航 ---------- */
+  .nav{position:sticky;top:0;z-index:60;background:rgba(7,11,20,.86);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  .nav .wrap{display:flex;gap:6px;overflow-x:auto;padding:9px 20px;scrollbar-width:none}
+  .nav .wrap::-webkit-scrollbar{display:none}
+  .nav a{flex:0 0 auto;font-size:13px;color:var(--mu);text-decoration:none;padding:6px 11px;border-radius:8px;white-space:nowrap;transition:.2s}
+  .nav a:hover{color:var(--tx);background:rgba(255,255,255,.06)}
+  .nav a.act{color:#0a1420;background:var(--cy);font-weight:700}
+
+  /* ---------- 通用章节 ---------- */
+  section{padding:54px 0 46px;border-top:1px solid rgba(255,255,255,.055)}
+  .station{font-size:12px;letter-spacing:.22em;color:var(--cy);font-weight:700}
+  h2{font-size:clamp(23px,3.6vw,32px);line-height:1.4;margin:10px 0 8px}
+  .lead{color:var(--mu);font-size:16.5px;margin:0 0 6px}
+  .tldr{margin:20px 0 4px;padding:13px 18px;border-left:3px solid var(--am);border-radius:0 12px 12px 0;
+    background:linear-gradient(90deg,rgba(255,200,87,.10),rgba(255,200,87,.02));font-size:16.5px}
+  .tldr b{color:var(--am)}
+  p{margin:12px 0}
+  .muted{color:var(--mu)}
+  .hl{color:var(--cy)}
+  .hl2{color:var(--vi)}
+
+  .card{background:linear-gradient(180deg,#101a2e 0%,#0b1220 100%);border:1px solid var(--line);
+    border-radius:18px;padding:22px;margin:22px 0;box-shadow:0 24px 60px -40px #000}
+  .card-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+  .card-h h3{margin:0;font-size:16.5px}
+  .card-h .tag{font-size:11.5px;color:#0a1420;background:var(--gr);padding:2px 8px;border-radius:6px;font-weight:700}
+  .hint{font-size:13px;color:var(--mu);margin:4px 0 14px}
+
+  /* ---------- 视频链接卡 ---------- */
+  .vcard{display:flex;align-items:center;gap:16px;margin:22px 0 8px;padding:14px 18px;border-radius:16px;
+    text-decoration:none;color:inherit;background:linear-gradient(100deg,rgba(255,107,157,.13),rgba(63,224,255,.08));
+    border:1px solid rgba(63,224,255,.28);transition:.2s}
+  .vcard:hover{transform:translateY(-2px);border-color:var(--cy);box-shadow:0 18px 40px -26px #000}
+  .vplay{flex:0 0 auto;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    background:var(--cy);color:#04202c;font-size:15px;padding-left:3px}
+  .vmeta{flex:1 1 auto;min-width:0}
+  .vtitle{font-size:15.5px;font-weight:700;color:#eaf4ff;line-height:1.5}
+  .vsub{font-size:12.5px;color:var(--mu);margin-top:3px}
+  .vgo{flex:0 0 auto;font-size:13px;color:var(--cy);font-weight:700;white-space:nowrap}
+  .vhint{font-size:12.5px;color:var(--mu);margin:0 0 4px 4px;line-height:1.7}
+  @media(max-width:560px){.vcard{flex-wrap:wrap}.vgo{width:100%;text-align:right}}
+
+  .btn{background:#16233c;border:1px solid #25375a;color:var(--tx);padding:8px 15px;border-radius:10px;
+    font-size:13.5px;cursor:pointer;transition:.18s;font-family:inherit}
+  .btn:hover{background:#1d2d4c;border-color:var(--cy);transform:translateY(-1px)}
+  .btn.on{background:linear-gradient(135deg,#17506b,#2b3a72);border-color:var(--cy);color:#c8f6ff;font-weight:700}
+  .btn.ghost{background:transparent}
+  .row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+
+  details{margin:18px 0;border:1px dashed rgba(167,139,250,.4);border-radius:14px;padding:2px 16px;background:rgba(167,139,250,.05)}
+  details summary{cursor:pointer;padding:11px 0;font-size:14.5px;color:#c9bcff;font-weight:600;list-style:none}
+  details summary::-webkit-details-marker{display:none}
+  details summary::before{content:"▸ ";color:var(--vi)}
+  details[open] summary::before{content:"▾ "}
+  details .inner{font-size:14.5px;color:#c6d2e6;padding:0 0 12px}
+
+  /* ---------- 数字表格 / 卷积 ---------- */
+  .tabbar{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+  .pane{display:none}
+  .pane.on{display:block}
+
+  .mgrid{display:grid;gap:6px}
+  .mcell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:8px;
+    font-variant-numeric:tabular-nums;font-weight:700;font-size:15px;border:1px solid rgba(255,255,255,.08);
+    transition:.25s}
+  .mgrid.three{grid-template-columns:repeat(3,52px)}
+  .mgrid.six{grid-template-columns:repeat(6,42px)}
+  .mgrid.four{grid-template-columns:repeat(4,50px)}
+  .mgrid.mini5{grid-template-columns:repeat(5,20px);gap:3px}
+  .mcell.sm{font-size:10px;border-radius:4px}
+  .mcell.pop{box-shadow:0 0 0 2px var(--am), 0 0 18px rgba(255,200,87,.6);transform:scale(1.06)}
+  .mrow{display:flex;gap:22px;flex-wrap:wrap;align-items:center}
+  .op{font-size:26px;color:var(--mu);font-weight:700}
+  .cap{font-size:12.5px;color:var(--mu);margin-top:8px;text-align:center}
+
+  /* ---------- 奶茶账本 ---------- */
+  .tea-wrap{display:flex;gap:14px;justify-content:center;align-items:flex-start;flex-wrap:wrap;margin:18px 0 4px}
+  .tea-title{font-size:12.5px;color:var(--cy);font-weight:700;margin-bottom:8px}
+  .tea-sub{font-size:11.5px;color:var(--mu);margin-top:8px;text-align:center}
+  .tea-grid{display:grid;gap:6px}
+  .tea-cell{height:42px;min-width:54px;padding:0 8px;display:flex;align-items:center;justify-content:center;
+    border-radius:8px;background:#121d31;border:1px solid rgba(255,255,255,.07);
+    font-size:13.5px;font-variant-numeric:tabular-nums;transition:.2s;white-space:nowrap}
+  .tea-cell.hd{height:26px;background:transparent;border:none;color:var(--mu);font-size:12px}
+  .tea-cell.rowh{background:transparent;border:none;color:#cfe3ff;font-size:12.5px;justify-content:flex-start;padding-left:2px}
+  .tea-cell.hl{background:rgba(63,224,255,.18);border-color:var(--cy);outline:2px solid var(--cy);outline-offset:-2px}
+  .tea-cell.hlc{background:rgba(255,200,87,.14);border-color:var(--am);outline:2px solid var(--am);outline-offset:-2px}
+  .tea-cell.done{background:linear-gradient(160deg,#1b4a63,#16314c);color:#bff4ff;font-weight:700}
+  .tea-cell.big{min-width:96px;height:58px;font-size:20px;font-weight:800;color:#bff4ff;
+    background:linear-gradient(160deg,#1b4a63,#16314c);border-color:rgba(63,224,255,.42)}
+  .tea-single{border-bottom:1px dashed rgba(255,255,255,.13);padding-bottom:20px;margin-bottom:20px}
+  .tea-single-h{font-size:13.5px;font-weight:700;color:var(--cy);margin-bottom:4px}
+  .one-wrap{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;margin:14px 0 4px}
+  .one-wrap .op{padding:0;margin-top:28px}
+  @media(max-width:640px){
+    .one-wrap{flex-direction:column;align-items:flex-start;gap:14px}
+    .one-wrap .op{display:none}
+  }
+  @media(max-width:620px){.tea-wrap>.op{display:none}}
+
+  /* ---------- 单店竖式算草 ---------- */
+  .calc-h{font-size:12.5px;color:var(--mut);margin:18px 0 8px;letter-spacing:.02em}
+  .calc{max-width:620px;border:1px solid rgba(63,224,255,.18);border-radius:12px;
+    padding:10px 14px 12px;background:rgba(63,224,255,.045);font-variant-numeric:tabular-nums}
+  .calc-row{display:grid;grid-template-columns:64px 1fr 22px 1fr 22px 1fr;
+    align-items:center;column-gap:6px;padding:6px 2px;border-radius:7px;font-size:14.5px;
+    transition:background .25s,color .25s}
+  .calc-row .nm{color:#dbe6ff}
+  .calc-row .n{text-align:right;font-weight:600}
+  .calc-row .s{text-align:center;color:var(--mut)}
+  .calc-row.hd{font-size:11.5px;color:var(--mut);letter-spacing:.05em;
+    border-bottom:1px solid rgba(255,255,255,.09);padding-bottom:7px;margin-bottom:3px}
+  .calc-row.hd .n,.calc-row.hd .nm{color:var(--mut);font-weight:400}
+  .calc-row.item.hl{background:rgba(63,224,255,.13)}
+  .calc-row.item.hl .nm{color:var(--cy)}
+  .calc-row.item.hl .n{color:#bff4ff}
+  .calc-row.tt{border-top:1px solid rgba(63,224,255,.35);margin-top:7px;padding-top:10px;font-weight:800}
+  .calc-row.tt .n{color:var(--am);font-size:16px}
+  .calc-row.tt .nm{color:var(--am)}
+  @media(max-width:520px){
+    .calc{padding:8px 10px}
+    .calc-row{grid-template-columns:52px 1fr 16px 1fr 16px 1fr;font-size:13px;column-gap:3px}
+  }
+
+  /* ---------- 神经元 ---------- */
+  .nb{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:24px;align-items:center}
+  @media(max-width:760px){.nb{grid-template-columns:minmax(0,1fr)}}
+  .slider-row{display:grid;grid-template-columns:96px 1fr 46px;gap:10px;align-items:center;margin:10px 0;font-size:13.5px}
+  input[type=range]{-webkit-appearance:none;height:6px;border-radius:99px;background:#1c2b45;outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;
+    background:var(--cy);border:3px solid #0a1420;box-shadow:0 0 10px var(--cy);cursor:pointer}
+  .val{font-variant-numeric:tabular-nums;color:var(--cy);text-align:right;font-weight:700}
+  .bulb{width:160px;height:160px;border-radius:50%;margin:0 auto;display:flex;align-items:center;justify-content:center;
+    border:1px solid rgba(255,255,255,.12);background:#0a1220;font-size:64px;transition:.35s;overflow:hidden}
+  .eq{font-size:14.5px;background:#0a1322;border:1px solid var(--line);border-radius:12px;padding:12px 14px;
+    margin-top:14px;font-variant-numeric:tabular-nums;overflow-x:auto;white-space:nowrap;color:#cfe3ff;min-width:0}
+  .eq b{color:var(--am)}
+
+  /* ---------- GPU ---------- */
+  .bars{display:grid;gap:16px;margin-top:6px}
+  .bar-h{display:flex;justify-content:space-between;font-size:13px;color:var(--mu);margin-bottom:6px}
+  .track{height:12px;border-radius:99px;background:#131f33;overflow:hidden}
+  .fill{height:100%;width:0;border-radius:99px;transition:width .06s linear}
+  .fill.cpu{background:linear-gradient(90deg,#ff8a5b,#ffc857)}
+  .fill.gpu{background:linear-gradient(90deg,#3fe0ff,#a78bfa)}
+  .lanes{display:grid;grid-template-columns:repeat(32,1fr);gap:3px;margin-top:10px}
+  .lane{aspect-ratio:1;border-radius:2px;background:#16233a;transition:background .1s}
+  .lane.lit{background:var(--cy);box-shadow:0 0 6px rgba(63,224,255,.5)}
+  .lane.lit.slow{background:var(--am);box-shadow:0 0 6px rgba(255,200,87,.5)}
+  .scoreboard{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
+  .stat{flex:1 1 130px;background:#0b1424;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+  .stat span{display:block;font-size:12px;color:var(--mu)}
+  .stat strong{font-size:19px;font-variant-numeric:tabular-nums}
+
+  /* ---------- 识别器 ---------- */
+  .recog{display:grid;grid-template-columns:auto minmax(0,1fr);gap:26px;align-items:start}
+  @media(max-width:760px){.recog{grid-template-columns:minmax(0,1fr)}}
+  .pix{display:grid;grid-template-columns:repeat(5,42px);gap:5px;touch-action:none;user-select:none}
+  .px{width:42px;height:42px;border-radius:7px;background:#121d31;border:1px solid rgba(255,255,255,.07);cursor:pointer;transition:.12s}
+  .px.on{background:linear-gradient(160deg,#8ff3ff,#3fe0ff);border-color:#bff4ff;box-shadow:0 0 12px rgba(63,224,255,.55)}
+  .px:hover{border-color:rgba(63,224,255,.6)}
+  .pred{display:flex;align-items:center;gap:16px;margin-bottom:14px}
+  .big{font-size:56px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;
+    background:linear-gradient(160deg,#fff,#7ee7ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .conf{font-size:13px;color:var(--mu)}
+  .conf b{color:var(--gr);font-size:15px}
+  .scorerow{display:grid;grid-template-columns:26px 1fr 54px;gap:10px;align-items:center;font-size:13px;margin:7px 0}
+  .sbar{height:9px;border-radius:99px;background:#131f33;overflow:hidden}
+  .sbar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--vi),var(--cy));transition:width .3s}
+  .scorerow.top .sbar i{background:linear-gradient(90deg,var(--gr),var(--cy))}
+  .scorerow span:last-child{text-align:right;font-variant-numeric:tabular-nums;color:#cfe3ff}
+
+  /* ---------- 训练 ---------- */
+  .twrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+  @media(max-width:760px){.twrap{grid-template-columns:minmax(0,1fr)}}
+  .twrap>div{min-width:0}
+  canvas{display:block;width:100%;max-width:100%;height:auto;border-radius:12px;background:#080e1a;border:1px solid var(--line)}
+
+  /* ---------- 测验 ---------- */
+  .q{border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:14px 0;background:#0b1424}
+  .q p{margin:0 0 10px;font-weight:600;font-size:15px}
+  .opt{display:block;width:100%;text-align:left;margin:7px 0;background:#111c30;border:1px solid #24365a;
+    color:#dbe6f7;padding:10px 14px;border-radius:10px;font-size:14px;cursor:pointer;font-family:inherit;transition:.15s}
+  .opt:hover{border-color:var(--cy)}
+  .opt.right{background:rgba(61,220,151,.16);border-color:var(--gr);color:#b6f4d6}
+  .opt.wrong{background:rgba(255,107,157,.14);border-color:var(--pk);color:#ffc4d8}
+  .fb{font-size:13.5px;color:var(--mu);margin-top:8px;display:none}
+  .fb.show{display:block}
+
+  /* ---------- 词典 ---------- */
+  .dict{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+  .dict div{background:#0b1424;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:13.5px}
+  .dict b{color:var(--cy);display:block;margin-bottom:2px}
+
+  footer{padding:44px 0 70px;color:#6b7a92;font-size:13px;text-align:center;border-top:1px solid rgba(255,255,255,.05)}
+  .next{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+</style>
+</head>
+<body>
+<div id="pbar"></div>
+
+<header class="hero wrap">
+  <div class="kicker">AI 科普 · 小学高年级 — 初中</div>
+  <h1>机器是怎么<em>"想"</em>的？</h1>
+  <p>拆开 AI 的盒子：它不会魔法，只会做一件事——<b>把一大堆数字乘一乘、加一加</b>。这节课我们把这件"简单事"亲手做一遍。</p>
+  <div class="chips">
+    <div class="chip">🧩 6 个动手实验</div>
+    <div class="chip">⏱ 约 40 分钟</div>
+    <div class="chip">✏️ 只需会加法和乘法</div>
+  </div>
+</header>
+
+<nav class="nav"><div class="wrap">
+  <a href="#s0" class="act">开场</a>
+  <a href="#s1">① 矩阵</a>
+  <a href="#s2">② 神经元</a>
+  <a href="#s3">③ GPU</a>
+  <a href="#s4">④ 推理</a>
+  <a href="#s5">⑤ 训练</a>
+  <a href="#s6">⑥ 边界与挑战</a>
+</div></nav>
+
+<!-- ================= 0 开场 ================= -->
+<section id="s0"><div class="wrap">
+  <div class="station">开场 · 先破除一个误会</div>
+  <h2>AI 不是"懂事"，它是"算得快"</h2>
+  <p class="lead">你问它"这是什么字"，它不是在脑子里翻字典，而是在飞快地做算术。</p>
+
+  <p>想象你面前有一台超级计算器。你给它一张 1000×1000 的照片，照片对计算机来说就是 <b>100 万个数字</b>（每个像素的亮度）。
+  它把这些数字乘上一些系数、加在一起，得到几个新的数字；再把新的数字乘一乘、加一加……重复几十上百次，
+  最后输出的那几个数字，就是它给出的"答案"——比如"这是数字 7 的把握是 96%"。</p>
+
+  <div class="tldr">整节课我们只追一条线：<b>数字表格（矩阵）→ 一次乘加（神经元）→ 成千上万次乘加（GPU）→ 一个答案（推理）→ 数字怎么来的（训练）</b>。</div>
+
+  <div class="card">
+    <div class="card-h"><h3>AI 的三步循环</h3><span class="tag">全课地图</span></div>
+    <p class="hint">记住这张图，后面每一站都是它的放大版。</p>
+    <div class="mrow" style="justify-content:space-between;font-size:14px;text-align:center;gap:8px">
+      <div style="flex:1;min-width:120px;padding:14px;border-radius:12px;background:rgba(63,224,255,.08);border:1px solid rgba(63,224,255,.3)">
+        <div style="font-size:22px">🖼</div><b>① 输入</b><br><span class="muted">变成数字<br>（一张表格）</span></div>
+      <div style="color:var(--mu);font-size:20px">→</div>
+      <div style="flex:1.4;min-width:150px;padding:14px;border-radius:12px;background:rgba(167,139,250,.09);border:1px solid rgba(167,139,250,.35)">
+        <div style="font-size:22px">✖️➕</div><b>② 乘加很多轮</b><br><span class="muted">矩阵乘法<br>（权重 = 学到的数字）</span></div>
+      <div style="color:var(--mu);font-size:20px">→</div>
+      <div style="flex:1;min-width:120px;padding:14px;border-radius:12px;background:rgba(61,220,151,.08);border:1px solid rgba(61,220,151,.3)">
+        <div style="font-size:22px">🎯</div><b>③ 输出</b><br><span class="muted">每种答案<br>一个"把握分"</span></div>
+    </div>
+  </div>
+</div></section>
+
+<!-- ================= 1 矩阵 ================= -->
+<section id="s1"><div class="wrap">
+  <div class="station">第 ① 站 · 数据长什么样</div>
+  <h2>矩阵：一张会做乘法的数字表格</h2>
+  <p class="lead">照片、声音、文字，进了电脑都变成"一排排数字"。这种方块表格，数学里叫 <b class="hl">矩阵</b>。</p>
+
+  <p>别被名字吓到。一个 3×3 的矩阵，就是 3 行 3 列、一共 9 个数字的方格表——和座位表、成绩单没什么区别。
+  AI 里的"看懂图片"，本质上就是拿 <b>图片矩阵</b> 和 <b>权重矩阵</b> 做运算。</p>
+
+  <div class="card">
+    <div class="tabbar">
+      <button class="btn on" data-tab="p0">① 矩阵就是一张表格</button>
+      <button class="btn" data-tab="p1">② 矩阵会"加工"图片</button>
+    </div>
+
+    <!-- tab 0 -->
+    <div class="pane on" id="p0">
+      <p class="hint">两张表按位置相加，就是矩阵加法——规则简单到不用解释。这里有<b>两张 3×3 的照片</b>（数字是亮度），点按钮，一格一格加起来。</p>
+      <div class="mrow" style="justify-content:center">
+        <div><div class="mgrid three" id="matA"></div><div class="cap">照片一：灯在左上</div></div>
+        <div class="op">+</div>
+        <div><div class="mgrid three" id="matB"></div><div class="cap">照片二：灯在右下</div></div>
+        <div class="op">=</div>
+        <div><div class="mgrid three" id="matC"></div><div class="cap">叠加：两张图同一位置相加</div></div>
+      </div>
+      <div class="row" style="justify-content:center;margin-top:16px">
+        <button class="btn" id="addRun">▶ 逐格相加</button>
+        <button class="btn ghost" id="addReset">重来</button>
+      </div>
+      <div class="eq" style="text-align:center">加法：同一位置的数字相加 &nbsp;|&nbsp; 真正的 AI 更常用 <b>乘法</b>：<span class="hl">每个数字 × 一个"重要程度"</span>，再全部加起来</div>
+    </div>
+
+    <!-- tab 1 -->
+    <div class="pane" id="p1">
+      <p class="hint">AI 看图片，不是一眼看全图，而是拿一个 3×3 的"小窗口"（叫 <b>卷积核</b>）在图上慢慢扫过去，
+        每扫一处就做一次"乘加"，算出一个小数字。整个过程就是一场矩阵乘法接力。</p>
+      <div class="row" style="margin-bottom:14px">
+        <span style="font-size:13px;color:var(--mu)">换个滤镜：</span>
+        <button class="btn on" data-k="blur">模糊</button>
+        <button class="btn" data-k="edge">找边缘</button>
+        <button class="btn" data-k="vert">找竖线</button>
+        <button class="btn" data-k="horz">找横线</button>
+      </div>
+      <div class="mrow" style="justify-content:center;align-items:flex-start">
+        <div>
+          <div class="mgrid six" id="convIn"></div>
+          <div class="cap">输入：一张 6×6 的缩略图<br>（夜晚桌上的奶茶，数字 = 亮度）<br><span id="kName" style="color:var(--am)">模糊核</span></div>
+        </div>
+        <div style="text-align:center">
+          <div class="mgrid three" id="kernel" style="grid-template-columns:repeat(3,38px);margin:0 auto"></div>
+          <div class="cap">3×3 卷积核</div>
+        </div>
+        <div style="color:var(--mu);font-size:24px;padding-top:50px">→</div>
+        <div>
+          <div class="mgrid four" id="convOut"></div>
+          <div class="cap">输出：4×4 的"特征图"</div>
+        </div>
+      </div>
+      <div class="row" style="justify-content:center;margin-top:16px">
+        <button class="btn" id="convRun">▶ 开始扫描</button>
+        <span id="convEq" class="muted" style="font-size:13px;font-variant-numeric:tabular-nums"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-h"><h3>奶茶账本：先算一家店，再算三家店</h3><span class="tag">真账本</span></div>
+    <p class="hint">矩阵乘法只有一条规则：<b>行 × 列，对齐相乘再相加</b>。先在一家店上把它走一遍，再让它一次算完一整张表。</p>
+
+    <div class="tea-single">
+      <div class="tea-single-h">① 一家店：一行 × 一列 = 一个数</div>
+      <p class="hint" style="margin:2px 0 0">只看<b>一店</b>：三种奶茶各卖了多少杯，排成<b>一行</b>；三种奶茶的单价，排成<b>一列</b>。对齐相乘、再相加，就得到这家店的总营收。</p>
+
+      <div class="one-wrap">
+        <div>
+          <div class="tea-title">① 杯数 · 1 行 3 列</div>
+          <div class="tea-grid" id="oneA"></div>
+          <div class="tea-sub">行 = 一店 · 列 = 三个品类</div>
+        </div>
+        <div class="op">×</div>
+        <div>
+          <div class="tea-title">② 单价 · 3 行 1 列</div>
+          <div class="tea-grid" id="oneB"></div>
+          <div class="tea-sub">行 = 品类顺序 · 列 = 单价（元）</div>
+        </div>
+        <div class="op">=</div>
+        <div>
+          <div class="tea-title">③ 总营收 · 1 行 1 列</div>
+          <div class="tea-grid" id="oneC"></div>
+          <div class="tea-sub">行消掉、列消掉，只剩一个数</div>
+        </div>
+      </div>
+
+      <div class="calc-h">把算式竖着写，一项一行（1×3 乘 3×1，答案 1×1）：</div>
+      <div class="calc" id="oneCalc"></div>
+
+      <div class="row" style="margin-top:12px">
+        <button class="btn" id="oneRun">▶ 一项一项算</button>
+      </div>
+      <div class="eq" id="oneEq" style="margin-top:10px"></div>
+    </div>
+
+    <div class="tea-single-h">② 三家店一起算：同一套规则，一次算完</div>
+    <p class="hint" style="margin:6px 0 0">左边的杯数表，<b>每一行是一家店的"配置"</b>；中间的规则表，<b>每一列是一套规则</b>。点"算一格"，看一整行怎么被压成一个数。</p>
+
+    <div class="tea-wrap">
+      <div>
+        <div class="tea-title">杯数 A</div>
+        <div class="tea-grid" id="teaA"></div>
+        <div class="tea-sub">行 = 门店 · 列 = 品类</div>
+      </div>
+      <div class="op" style="align-self:center;padding-top:20px">×</div>
+      <div>
+        <div class="tea-title">规则 B</div>
+        <div class="tea-grid" id="teaB"></div>
+        <div class="tea-sub">列 = 售价 / 成本（元）</div>
+      </div>
+      <div class="op" style="align-self:center;padding-top:20px">=</div>
+      <div>
+        <div class="tea-title">结果 C（元）</div>
+        <div class="tea-grid" id="teaC"></div>
+        <div class="tea-sub">行 = 门店 · 列 = 营收 / 成本</div>
+      </div>
+    </div>
+
+    <div class="eq" id="teaEq" style="margin-top:16px">点"算一格"：C 的第 1 行第 1 列 = A 的第 1 行 · B 的第 1 列</div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn on" id="teaStep">▶ 算一格</button>
+      <button class="btn ghost" id="teaReset">重来</button>
+    </div>
+    <p class="hint" id="teaNote" style="margin-top:12px"></p>
+  </div>
+
+  <details>
+    <summary>给初中生的加料：矩阵乘法到底怎么算的？</summary>
+    <div class="inner">
+      两个矩阵相乘，规则是"<b>行 × 列，对齐相乘再相加</b>"。<br>
+      比如 A 是 2×3、B 是 3×2，那 C=A×B 就是 2×2，其中<br>
+      <span class="hl">C<sub>11</sub> = A<sub>11</sub>B<sub>11</sub> + A<sub>12</sub>B<sub>21</sub> + A<sub>13</sub>B<sub>31</sub></span>。<br>
+      为什么 AI 爱用它？因为一次矩阵乘法就能同时算完成百上千个"乘加"——这正是并行计算（下一站 GPU）最擅长的活。
+      一个模型里 99% 的计算量，都是这种乘加。
+    </div>
+  </details>
+</div></section>
+
+<!-- ================= 2 神经元 ================= -->
+<section id="s2"><div class="wrap">
+  <div class="station">第 ② 站 · AI 的最小零件</div>
+  <h2>一个"神经元"：投票 + 门槛</h2>
+  <p class="lead">整个 AI 只由一种小零件堆起来，它做的事就是——<b>收集几条线索，按重要程度加权投票，票数过线就"亮"</b>。</p>
+
+  <p>假设要判断"这张图里有没有猫"。你给它三条线索：</p>
+  <ul style="color:#cfdaeb;font-size:15.5px">
+    <li>线索 1：有几根胡须（0~1）</li>
+    <li>线索 2：耳朵尖不尖（0~1）</li>
+    <li>线索 3：有没有毛发纹路（0~1）</li>
+  </ul>
+  <p>每条线索的"重要程度"叫 <b class="hl2">权重</b>（w）。计算只有一步：</p>
+  <div class="eq">分数 = x₁×w₁ + x₂×w₂ + x₃×w₃ + b &nbsp;&nbsp;<span class="muted">（b 叫偏置，就是"门槛"的另一种写法）</span></div>
+
+  <div class="card">
+    <div class="card-h"><h3>动手调一调</h3><span class="tag">拖动滑块</span></div>
+    <p class="hint">把三条线索拉高，看右边"猫"会不会亮起来；拉到一半时，它为什么还在犹豫？</p>
+    <div class="nb">
+      <div>
+        <div class="slider-row"><span>胡须 x₁</span><input type="range" id="x1" min="0" max="1" step="0.05" value="0.8"><span class="val" id="v1">0.80</span></div>
+        <div class="slider-row"><span>耳朵 x₂</span><input type="range" id="x2" min="0" max="1" step="0.05" value="0.6"><span class="val" id="v2">0.60</span></div>
+        <div class="slider-row"><span>毛发 x₃</span><input type="range" id="x3" min="0" max="1" step="0.05" value="0.7"><span class="val" id="v3">0.70</span></div>
+        <div class="row" style="margin-top:12px">
+          <span class="muted" style="font-size:12.5px">权重：w = 0.6 / 0.8 / 0.5，门槛 b = −0.8</span>
+        </div>
+        <div class="eq" id="nEq"></div>
+      </div>
+      <div style="text-align:center">
+        <div class="bulb" id="bulb">🐱</div>
+        <div style="font-size:13px;margin-top:10px" id="nVerdict">—</div>
+      </div>
+    </div>
+  </div>
+
+  <p>注意那个"门槛"：三条线索不够强时，加起来没超过门槛，神经元就输出 0（不亮）；超过门槛就输出 1（亮）。
+  这个"过线才亮"的动作，叫 <b class="hl2">激活函数</b>。它让 AI 不是只会算平均数，而是能做出"判断"。</p>
+
+  <div class="tldr">一个神经元 = <b>加权求和 + 一道门槛</b>。把几百亿个这样的零件连成好几层，就是"神经网络"。<br>
+  <span style="font-size:14.5px;color:var(--mu)">一个关键点：这里的 w 和 b <b>不是人写的</b>，是机器自己试出来的——这就是"训练"，第 ⑤ 站见。</span></div>
+
+  <details>
+    <summary>给初中生的加料：为什么要"非线性"？</summary>
+    <div class="inner">
+      如果每个神经元都只做加权求和、没有门槛，那么不管叠多少层，结果永远等于"一个大号加权求和"——层数再多也白搭。
+      加上门槛（非线性）之后，每层都能"切一刀"，叠起来才能拼出复杂形状。<br>
+      常见的激活函数：ReLU（负数变 0，正数不变，最简单最常用）、Sigmoid（把结果压到 0~1，像"把握"）。
+    </div>
+  </details>
+</div></section>
+
+<!-- ================= 3 GPU ================= -->
+<section id="s3"><div class="wrap">
+  <div class="station">第 ③ 站 · 为什么 AI 要"吃显卡"</div>
+  <h2>GPU：一千个"笨"工人，打败 8 个"聪明"专家</h2>
+  <p class="lead">矩阵乘法有个特点：<b>每个格子都算得又简单、又互不相干</b>。这种活，人多就赢。</p>
+
+  <div class="row" style="gap:14px;align-items:stretch">
+    <div class="card" style="flex:1;min-width:260px;margin:14px 0">
+      <div class="card-h"><h3>CPU（电脑的大脑）</h3></div>
+      <p class="hint" style="margin-bottom:6px">8 个左右的核心，每个都很强：会做判断、会跳转、能处理复杂逻辑。</p>
+      <p style="font-size:14px">但同一时刻只能干 8 件事。算 1024 个乘加？那就排队，一件一件来。</p>
+    </div>
+    <div class="card" style="flex:1;min-width:260px;margin:14px 0">
+      <div class="card-h"><h3>GPU（显卡）</h3></div>
+      <p class="hint" style="margin-bottom:6px">几千个小小的核心，每个都很"笨"：只会加减乘除，不会做复杂判断。</p>
+      <p style="font-size:14px">但它是全城同时开工——1024 个乘加，一次就干完了。单个慢一点，总量碾压。</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-h"><h3>赛跑：算完 1024 个乘加</h3><span class="tag">点按钮开跑</span></div>
+    <p class="hint">上排是 CPU 的干法（8 个一个接一个地算），下排是 GPU 的干法（一大片同时亮）。点亮的每一小格 = 8 个乘加。</p>
+
+    <div class="bars">
+      <div>
+        <div class="bar-h"><span>🖥 CPU · 8 核</span><span id="cpuNum">0 / 1024</span></div>
+        <div class="track"><div class="fill cpu" id="cpuFill"></div></div>
+        <div class="lanes" id="cpuLanes"></div>
+      </div>
+      <div style="margin-top:6px">
+        <div class="bar-h"><span>🎮 GPU · 1024 核</span><span id="gpuNum">0 / 1024</span></div>
+        <div class="track"><div class="fill gpu" id="gpuFill"></div></div>
+        <div class="lanes" id="gpuLanes"></div>
+      </div>
+    </div>
+
+    <div class="scoreboard">
+      <div class="stat"><span>CPU 用时</span><strong id="cpuTime">— ms</strong></div>
+      <div class="stat"><span>GPU 用时</span><strong id="gpuTime">— ms</strong></div>
+      <div class="stat"><span>快了多少倍</span><strong id="speedup" class="hl">—</strong></div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn on" id="raceBtn">▶ 开始比赛</button>
+      <span class="muted" style="font-size:12.5px">（模型简化过：GPU 每个核的速度约为 CPU 的一半，另有启动开销）</span>
+    </div>
+  </div>
+
+  <p>所以"训练一个大模型要几千张显卡"这句新闻，说的就是这件事：模型里那些矩阵太大、乘加太多，
+  CPU 排队算不完，必须靠 GPU 的"人海战术"。这也解释了为什么 AI 公司抢显卡、显卡那么贵、机房那么费电。</p>
+
+  <div class="tldr">GPU 并不"更聪明"，它只是 <b>同时干很多简单活</b> 的高手。AI 正好全是这种活。</div>
+
+  <a class="vcard" href="https://www.bilibili.com/video/BV1wbcdeWENh?t=333.5" target="_blank" rel="noopener">
+    <div class="vplay"><span>▶</span></div>
+    <div class="vmeta">
+      <div class="vtitle">都是处理器！CPU、GPU、NPU 的区别到底是什么？</div>
+      <div class="vsub">B 站 · 工科男孙老师 · 时长 07:38 · 已定位到 05:33 那一段</div>
+    </div>
+    <div class="vgo">去观看 ↗</div>
+  </a>
+  <div class="vhint">建议在讲完上面的"赛跑"后播放这一段：它用真实芯片图讲清 CPU 的"少而精"和 GPU 的"多而专"。<b>需要联网</b>，离线课堂可跳过。</div>
+</div></section>
+
+<!-- ================= 4 推理 ================= -->
+<section id="s4"><div class="wrap">
+  <div class="station">第 ④ 站 · 亲手跑一次"AI 推理"</div>
+  <h2>它怎么认出"这是数字几"</h2>
+  <p class="lead">下面这台小机器真的在算——你画的 25 个方格，会被拿去和 10 个"学过的模板"逐一比对打分。</p>
+
+  <p>做法非常朴素：<b>每个模板就是一组权重</b>（第 ② 站的 w）。把你的图和每个模板逐格相乘再相加，
+  谁的重合度最高，谁就是答案。再把这些分数换算成"把握百分比"，你就得到了 AI 那句"我认为是 7，把握 96%"。</p>
+
+  <div class="card">
+    <div class="card-h"><h3>手写数字识别机</h3><span class="tag">真的在计算</span></div>
+    <p class="hint">在左边 5×5 格子里画一个 0~9 的数字（可以按住拖动连着画）。也可以点下面的按钮看标准答案。</p>
+
+    <div class="recog">
+      <div>
+        <div class="pix" id="pix"></div>
+        <div class="row" style="margin-top:12px;max-width:230px">
+          <button class="btn ghost" id="clearBtn">清空</button>
+          <button class="btn ghost" id="randBtn">随机出题</button>
+        </div>
+        <div class="row" style="margin-top:8px" id="presets"></div>
+      </div>
+
+      <div>
+        <div class="pred">
+          <div class="big" id="predDigit">?</div>
+          <div class="conf">AI 认为这是数字<br><b id="predConf">—</b></div>
+        </div>
+        <div id="scores"></div>
+        <div class="row" style="margin-top:14px;gap:16px;align-items:center" id="tplWrap">
+          <div>
+            <div class="cap" style="text-align:left;margin:0 0 6px">它心里的"标准答案"</div>
+            <div class="mgrid mini5" id="bestTpl"></div>
+          </div>
+          <div class="muted" style="font-size:12.5px;line-height:1.6">
+            ↑ 这就是它"学过"的样子。<br>
+            你画得越像这个模板，分数越高。<br>
+            画得歪一点、多一点，它就可能认错——<b>真实 AI 也会这样</b>。
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p>真正的 AI 比这厉害得多：它不止 10 个模板，而是有几百万个"特征模板"，而且分了很多层——
+  第一层只认横线、竖线、斜边；第二层把线条拼成"圈""钩"；再往上拼成完整的字。
+  <b>层数越多，能认的东西越复杂。</b>这就是"深度"学习的"深度"。</p>
+
+  <details>
+    <summary>给初中生的加料：这里的分数是怎么算的？</summary>
+    <div class="inner">
+      把图拉成一条 25 个数字的向量 <b>x</b>，模板也是 25 个数字的 <b>w</b>。用"余弦相似度"衡量两者方向有多一致：<br>
+      <span class="hl">相似度 = (x·w) / (|x| × |w|)</span>，其中 x·w 就是逐格相乘再相加（点积）。<br>
+      再把 10 个相似度用 Softmax 变成加起来等于 100% 的概率：<span class="hl">pᵢ = e^(sᵢ/T) / Σe^(sⱼ/T)</span>。<br>
+      T 越小，AI 越"自信"（第一名的比例越高）。真实的语言模型输出下一个词时，用的正是同一个 Softmax。
+    </div>
+  </details>
+</div></section>
+
+<!-- ================= 5 训练 ================= -->
+<section id="s5"><div class="wrap">
+  <div class="station">第 ⑤ 站 · 那些数字是谁定的</div>
+  <h2>训练：猜 → 挨骂 → 微调，重复一万次</h2>
+  <p class="lead">上一站的模板不是我"设计"的，是机器自己试出来的。它试的办法，叫 <b class="hl">梯度下降</b>。</p>
+
+  <p>用最简单的例子看清楚：让机器找一条直线 <b>y = w·x + b</b>，尽量穿过下面这些点。
+  它一开始随便猜（比如 w=−0.35，b=0.55，线是歪的）。然后循环三件事：</p>
+  <ol style="font-size:15.5px;color:#cfdaeb">
+    <li><b>猜</b>：用当前的 w、b 算一遍，得到预测值；</li>
+    <li><b>量误差</b>：预测和真实差多少，平方后平均，得到一个"罚分"（损失）；</li>
+    <li><b>微调</b>：看往哪个方向调能让罚分变小，把 w、b 挪一小步。</li>
+  </ol>
+
+  <div class="card">
+    <div class="card-h"><h3>让它自己学</h3><span class="tag">看线怎么归位</span></div>
+    <p class="hint">灰色点是"标准答案"。黄线是机器现在的猜测。点"走一步"看它每次怎么挪；点"自动训练"看它一路收敛。</p>
+    <div class="twrap">
+      <div><canvas id="tw" width="520" height="360"></canvas></div>
+      <div>
+        <canvas id="tl" width="520" height="150"></canvas>
+        <div class="scoreboard" style="margin-top:12px">
+          <div class="stat"><span>w（斜率）</span><strong id="wv">−0.90</strong></div>
+          <div class="stat"><span>b（截距）</span><strong id="bv">0.80</strong></div>
+          <div class="stat"><span>罚分（损失）</span><strong id="lv" class="hl">—</strong></div>
+        </div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn on" id="stepBtn">走一步</button>
+      <button class="btn" id="autoBtn">▶ 自动训练</button>
+      <button class="btn ghost" id="resetBtn">重新乱猜</button>
+    </div>
+  </div>
+
+  <p>真实的大模型做的完全是同一件事，只是变量多到离谱：不是 2 个数字（w、b），而是 <b>几千亿个数字</b>。
+  每看一批数据，就把这几千亿个数字朝着"罚分更小"的方向挪一点点。挪几万亿次之后，这些数字里就"长"出了我们所谓的"知识"。</p>
+
+  <div class="tldr">训练 = <b>不断改数字</b>；推理 = <b>数字固定了，只管用</b>。<br>
+  <span style="font-size:14.5px;color:var(--mu)">所以训练一次要几个月、烧掉一座小电站的电；而回答你一句话，只要几分之一秒。</span></div>
+
+  <details>
+    <summary>给初中生的加料：那"往哪边挪"是怎么知道的？</summary>
+    <div class="inner">
+      用一点微积分：损失对 w 求导，得到"罚分随 w 变化的陡峭程度"（梯度）。顺着梯度的反方向走一小步，罚分就会下降。<br>
+      <span class="hl">w ← w − 学习率 × ∂L/∂w</span><br>
+      "学习率"就是每步迈多大：太小走半天到不了，太大会一脚踩过头、来回蹦。这个公式，就是整个深度学习的核心引擎。
+    </div>
+  </details>
+</div></section>
+
+<!-- ================= 6 边界 ================= -->
+<section id="s6"><div class="wrap">
+  <div class="station">第 ⑥ 站 · 它厉害的，和它做不到的</div>
+  <h2>AI 很会"猜"，但它不知道自己在说什么</h2>
+  <p class="lead">既然它只是在做乘加，那它给出答案的方式，本质上是<b>算出一个最可能的选项</b>，而不是"查证过的事实"。</p>
+
+  <p>这就解释了三件常被误会的事：</p>
+  <ul style="font-size:15.5px;color:#cfdaeb">
+    <li><b>它会一本正经地胡说</b>（幻觉）：因为它的目标是"下一句最像样"，不是"这句是真的"。</li>
+    <li><b>它会带偏见</b>：它只学到数据里有的东西。数据里有的毛病，它一样不少地学走。</li>
+    <li><b>它不懂"为什么"</b>：能算对，不代表理解。就像计算器算得比谁都快，但它不知道什么是数。</li>
+  </ul>
+
+  <div class="tldr">所以真正重要的能力，是 <b>会提问、会验证、会判断</b>。机器负责算得快，你负责决定算什么、信不信。</div>
+
+  <div class="card">
+    <div class="card-h"><h3>通关小测</h3><span class="tag">4 题</span></div>
+    <p class="hint">点一下选项就知道对不对，答错也会告诉你为什么。</p>
+
+    <div class="q" data-ans="2">
+      <p>1. "矩阵"在 AI 里最主要的作用是什么？</p>
+      <button class="opt">存文字，像 Word 一样排版</button>
+      <button class="opt">画图，生成好看的图片</button>
+      <button class="opt">把一大批数字放在一起，一次做很多乘加</button>
+      <div class="fb">✅ 对。矩阵是"批量乘加"的容器，AI 里 99% 的计算都是它。</div>
+    </div>
+
+    <div class="q" data-ans="1">
+      <p>2. 为什么训练 AI 要用 GPU 而不是只用 CPU？</p>
+      <button class="opt">CPU 不能做乘法</button>
+      <button class="opt">矩阵乘法的每个格子互不依赖，可以几千个一起算</button>
+      <button class="opt">GPU 更聪明，会自己思考</button>
+      <div class="fb">✅ 对。GPU 单个核心更"笨"，但核心极多，正好适合这种重复活。</div>
+    </div>
+
+    <div class="q" data-ans="0">
+      <p>3. "训练"一个模型，到底在改什么？</p>
+      <button class="opt">改模型里那几千亿个权重数字</button>
+      <button class="opt">改电脑的显示器分辨率</button>
+      <button class="opt">改用户输入的提示词</button>
+      <div class="fb">✅ 对。权重就是它"学到的经验"，训练就是在不停地微调这些数字。</div>
+    </div>
+
+    <div class="q" data-ans="1">
+      <p>4. AI 有时会编造不存在的事，最根本的原因是？</p>
+      <button class="opt">它故意骗人</button>
+      <button class="opt">它在算"最像样的答案"，而不是"有证据的答案"</button>
+      <button class="opt">它内存不够</button>
+      <div class="fb">✅ 对。所以要核实：AI 给的是"高概率的猜测"，不是"已证实的事实"。</div>
+    </div>
+  </div>
+
+  <h3 style="margin-top:36px">名词小词典</h3>
+  <div class="dict">
+    <div><b>矩阵</b>一张数字表格。图片、声音进电脑后都变成它。</div>
+    <div><b>权重 w</b>某个线索的"重要程度"，是训练学出来的数字。</div>
+    <div><b>偏置 b</b>门槛的另一种写法，让判断更容易或更难触发。</div>
+    <div><b>激活函数</b>"过线才亮"的规则，让网络能表达复杂关系。</div>
+    <div><b>卷积核</b>一个 3×3 的小窗口，专门负责找某种图案（边、角、纹理）。</div>
+    <div><b>参数</b>模型里所有可训练的数字总数，常说"多少亿参数"。</div>
+    <div><b>损失</b>罚分。预测和正确答案差多少，越小越好。</div>
+    <div><b>梯度下降</b>顺着"罚分下降最快的方向"一点点挪数字的方法。</div>
+    <div><b>推理</b>训练完之后，用固定的数字算出一个答案。</div>
+    <div><b>Softmax</b>把一堆分数变成"加起来等于 100%"的把握度。</div>
+  </div>
+
+  <div class="card" style="background:linear-gradient(160deg,rgba(63,224,255,.10),rgba(167,139,250,.07));border-color:rgba(63,224,255,.3)">
+    <div class="card-h"><h3>🎒 课后三个小任务</h3></div>
+    <ol style="font-size:15px;color:#d7e3f5;margin:10px 0 0">
+      <li>在第 ④ 站故意把"7"画得特别歪，记录它认错成什么——想想为什么。</li>
+      <li>数一数你手机相册里一张照片有多少像素，算算它有多少个数字。</li>
+      <li>问 AI 一个你自己知道答案的问题，看它会不会答错，把过程记下来。</li>
+    </ol>
+  </div>
+
+  <div class="next">
+    <a class="btn" href="#s0" style="text-decoration:none">↑ 回到开头再看一遍</a>
+    <a class="btn" href="#s4" style="text-decoration:none">再玩玩识别机</a>
+  </div>
+</div></section>
+
+<footer>
+  <div class="wrap">
+    从矩阵到 AI · 面向小学高年级至初中的 AI 科普互动课<br>
+    <span style="opacity:.7">所有演示都在你的浏览器里实时计算，不联网、不上传任何内容。</span>
+  </div>
+</footer>
+
+<script>
+/* ============ 0. 进度条 + 导航高亮 ============ */
+(function(){
+  var pbar = document.getElementById('pbar');
+  var links = Array.prototype.slice.call(document.querySelectorAll('.nav a'));
+  var secs = links.map(function(a){ return document.querySelector(a.getAttribute('href')); });
+  function onScroll(){
+    var st = window.scrollY || document.documentElement.scrollTop;
+    var h = document.documentElement.scrollHeight - window.innerHeight;
+    pbar.style.width = (h > 0 ? (st / h * 100) : 0) + '%';
+    var idx = 0;
+    for (var i = 0; i < secs.length; i++){
+      if (secs[i] && secs[i].getBoundingClientRect().top <= 140) idx = i;
+    }
+    links.forEach(function(a, i){ a.classList.toggle('act', i === idx); });
+  }
+  window.addEventListener('scroll', onScroll, {passive:true});
+  onScroll();
+})();
+
+/* ============ 0.5 页签切换 ============ */
+(function(){
+  var btns = document.querySelectorAll('[data-tab]');
+  btns.forEach(function(b){
+    b.onclick = function(){
+      btns.forEach(function(x){ x.classList.remove('on'); });
+      b.classList.add('on');
+      document.querySelectorAll('.pane').forEach(function(p){ p.classList.remove('on'); });
+      var t = document.getElementById(b.getAttribute('data-tab'));
+      if (t) t.classList.add('on');
+    };
+  });
+})();
+
+/* ============ 1. 矩阵加法 ============ */
+(function(){
+  /* 两张 3×3 的真实照片亮度：左上角一盏灯、右下角一盏灯，相加=两张叠在一张纸上 */
+  var A = [[3, 8, 7], [2, 5, 4], [1, 2, 2]];
+  var B = [[1, 2, 2], [2, 4, 5], [2, 7, 8]];
+  var elA = document.getElementById('matA'), elB = document.getElementById('matB'), elC = document.getElementById('matC');
+  function tone(v, max){
+    var t = Math.min(1, v / max);
+    return 'rgba(63,224,255,' + (0.07 + t * 0.6).toFixed(3) + ')';
+  }
+  function paint(grid, mat, max, showVal){
+    grid.innerHTML = '';
+    for (var r = 0; r < 3; r++) for (var c = 0; c < 3; c++){
+      var d = document.createElement('div');
+      d.className = 'mcell';
+      d.style.background = tone(mat[r][c], max);
+      d.textContent = showVal ? mat[r][c] : '';
+      grid.appendChild(d);
+    }
+  }
+  paint(elA, A, 9, true); paint(elB, B, 9, true);
+  var C = [[0,0,0],[0,0,0],[0,0,0]];
+  for (var rr = 0; rr < 3; rr++) for (var cc = 0; cc < 3; cc++) C[rr][cc] = A[rr][cc] + B[rr][cc];
+  paint(elC, C, 12, true);
+  // 结果先显示，但压暗：像"答案已算出，等着看过程"
+  Array.prototype.forEach.call(elC.children, function(c){ c.style.opacity = '.28'; });
+
+  function dimResult(){
+    Array.prototype.forEach.call(elC.children, function(c){
+      c.style.opacity = '.28'; c.classList.remove('pop');
+    });
+  }
+
+  document.getElementById('addRun').onclick = function(){
+    dimResult();
+    var cells = elC.children;
+    var i = 0;
+    var timer = setInterval(function(){
+      if (i >= 9){ clearInterval(timer); return; }
+      var r = Math.floor(i / 3), c = i % 3;
+      C[r][c] = A[r][c] + B[r][c];
+      cells[i].style.opacity = '1';
+      cells[i].textContent = C[r][c];
+      cells[i].style.background = tone(C[r][c], 12);
+      cells[i].classList.add('pop');
+      elA.children[i].classList.add('pop'); elB.children[i].classList.add('pop');
+      (function(k){
+        setTimeout(function(){
+          cells[k].classList.remove('pop');
+          elA.children[k].classList.remove('pop');
+          elB.children[k].classList.remove('pop');
+        }, 420);
+      })(i);
+      i++;
+    }, 380);
+  };
+  document.getElementById('addReset').onclick = function(){ dimResult(); };
+})();
+
+/* ============ 2. 卷积扫描 ============ */
+(function(){
+  /* 一张真实的 6×6 缩略图：夜晚的小店桌面上，一盏灯照着一杯奶茶。
+     数字 = 亮度，9 最亮，1 最暗（真实照片里几乎没有纯黑，所以没有 0）。 */
+  var IMG = [
+    [2, 2, 2, 2, 2, 2],
+    [2, 8, 9, 8, 3, 2],
+    [2, 9, 9, 9, 3, 2],
+    [2, 9, 9, 8, 3, 2],
+    [2, 5, 6, 5, 3, 2],
+    [3, 3, 4, 3, 3, 3]
+  ];
+  var K = {
+    blur: {name:'模糊核', s:9, m:[[1,1,1],[1,1,1],[1,1,1]]},
+    edge: {name:'找边缘核', s:1, m:[[0,-1,0],[-1,4,-1],[0,-1,0]]},
+    vert: {name:'找竖线核', s:1, m:[[-1,0,1],[-1,0,1],[-1,0,1]]},
+    horz: {name:'找横线核', s:1, m:[[-1,-1,-1],[0,0,0],[1,1,1]]}
+  };
+  var cur = 'blur';
+  var elIn = document.getElementById('convIn'), elOut = document.getElementById('convOut'),
+      elK = document.getElementById('kernel'), elName = document.getElementById('kName'),
+      elEq = document.getElementById('convEq');
+
+  function paintIn(){
+    elIn.innerHTML = '';
+    for (var r = 0; r < 6; r++) for (var c = 0; c < 6; c++){
+      var d = document.createElement('div');
+      d.className = 'mcell';
+      var v = IMG[r][c];
+      d.style.background = 'rgba(63,224,255,' + (0.06 + v / 9 * 0.75).toFixed(3) + ')';
+      d.style.color = v > 4 ? '#04202c' : '#9fd9ea';
+      d.textContent = v;
+      elIn.appendChild(d);
+    }
+  }
+  function paintK(){
+    var k = K[cur];
+    elK.innerHTML = '';
+    for (var r = 0; r < 3; r++) for (var c = 0; c < 3; c++){
+      var d = document.createElement('div');
+      d.className = 'mcell';
+      var v = k.m[r][c];
+      d.textContent = v;
+      d.style.background = v > 0 ? 'rgba(255,200,87,' + (0.15 + v * 0.2) + ')'
+                                 : (v < 0 ? 'rgba(167,139,250,' + (0.15 - v * 0.15) + ')' : '#131f33');
+      d.style.color = v > 0 ? '#3a2600' : '#d9ccff';
+      elK.appendChild(d);
+    }
+    elName.textContent = k.name;
+  }
+  function conv(){
+    var k = K[cur], out = [];
+    for (var r = 0; r < 4; r++){
+      var row = [];
+      for (var c = 0; c < 4; c++){
+        var s = 0;
+        for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) s += IMG[r+i][c+j] * k.m[i][j];
+        row.push(s / k.s);
+      }
+      out.push(row);
+    }
+    return out;
+  }
+  paintIn(); paintK();
+
+  var running = false;
+  function resetOut(){
+    elOut.innerHTML = '';
+    for (var i = 0; i < 16; i++){
+      var d = document.createElement('div');
+      d.className = 'mcell'; d.style.opacity = '.25';
+      elOut.appendChild(d);
+    }
+    elEq.textContent = '';
+    Array.prototype.forEach.call(elIn.children, function(c){ c.classList.remove('pop'); });
+  }
+  resetOut();
+
+  document.querySelectorAll('[data-k]').forEach(function(b){
+    b.onclick = function(){
+      document.querySelectorAll('[data-k]').forEach(function(x){ x.classList.remove('on'); });
+      b.classList.add('on');
+      cur = b.getAttribute('data-k');
+      paintK(); resetOut();
+    };
+  });
+
+  document.getElementById('convRun').onclick = function(){
+    if (running) return;
+    running = true;
+    var out = conv(), all = out.flat();
+    var mx = Math.max.apply(null, all.map(Math.abs).concat([1]));
+    var idx = 0;
+    resetOut();
+    var timer = setInterval(function(){
+      if (idx >= 16){ clearInterval(timer); running = false; elEq.textContent = '扫描完成：6×6 的图 → 4×4 的特征图'; return; }
+      var r = Math.floor(idx / 4), c = idx % 4;
+      Array.prototype.forEach.call(elIn.children, function(x){ x.classList.remove('pop'); });
+      for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++){
+        var cell = elIn.children[(r+i) * 6 + (c+j)];
+        cell.classList.add('pop');
+      }
+      var v = out[r][c], t = Math.min(1, Math.abs(v) / mx);
+      var cell2 = elOut.children[idx];
+      cell2.style.opacity = '1';
+      cell2.textContent = Math.round(v);
+      cell2.style.background = v >= 0
+        ? 'rgba(255,200,87,' + (0.1 + t * 0.75).toFixed(2) + ')'
+        : 'rgba(167,139,250,' + (0.1 + t * 0.75).toFixed(2) + ')';
+      cell2.style.color = t > 0.55 ? '#231a00' : '#e8eef9';
+      elEq.textContent = '窗口 ' + (idx + 1) + '/16 → 算出一个数：' + Math.round(v);
+      idx++;
+    }, 300);
+  };
+})();
+
+/* ============ 2.4 单店：1×3 乘 3×1（一店 · 售价） ============ */
+(function(){
+  var CAT  = ['经典', '水果茶', '奶盖'];
+  var CUP  = [120, 80, 60];
+  var UNIT = [12, 18, 16];
+  var SUM  = CUP.reduce(function(s, v, i){ return s + v * UNIT[i]; }, 0);
+
+  var oneA = document.getElementById('oneA'), oneB = document.getElementById('oneB'),
+      oneC = document.getElementById('oneC'), oneEq = document.getElementById('oneEq'),
+      calc = document.getElementById('oneCalc');
+
+  function mk(t, cls){
+    var d = document.createElement('div');
+    d.className = 'tea-cell' + (cls ? ' ' + cls : '');
+    d.textContent = t;
+    return d;
+  }
+  oneA.style.gridTemplateColumns = 'repeat(3, 74px)';
+  oneB.style.gridTemplateColumns = '74px';
+  oneC.style.gridTemplateColumns = 'max-content';
+  CUP.forEach(function(v){ oneA.appendChild(mk(v)); });
+  UNIT.forEach(function(v){ oneB.appendChild(mk(v)); });
+  oneC.appendChild(mk(SUM, 'big'));
+
+  /* ---- 竖式算草：一行一项，等号对齐 ---- */
+  function row(cls, cells){
+    var r = document.createElement('div');
+    r.className = 'calc-row' + (cls ? ' ' + cls : '');
+    cells.forEach(function(c){
+      var s = document.createElement('span');
+      s.className = c[1] || '';
+      s.textContent = c[0];
+      r.appendChild(s);
+    });
+    calc.appendChild(r);
+    return r;
+  }
+  row('hd', [['品类', 'nm'], ['杯数(杯)', 'n'], ['', 's'], ['单价(元)', 'n'], ['', 's'], ['小计(元)', 'n']]);
+  var items = [];
+  CAT.forEach(function(name, i){
+    items.push(row('item', [[name, 'nm'], [CUP[i], 'n'], ['×', 's'], [UNIT[i], 'n'], ['=', 's'],
+      [CUP[i] * UNIT[i], 'n']]));
+  });
+  var totalRow = row('tt', [['合计', 'nm'], ['', 'n'], ['', 's'], ['', 'n'], ['=', 's'], [SUM, 'n']]);
+  var totalCell = totalRow.children[5];
+
+  function clearOne(){
+    items.forEach(function(r){ r.classList.remove('hl'); });
+    totalCell.textContent = '?';
+    totalCell.style.color = 'rgba(255,200,87,.55)';
+  }
+  function done(){
+    totalCell.textContent = SUM;
+    totalCell.style.color = '';
+    oneEq.innerHTML = '1 行 3 列 × 3 行 1 列 = <b>1 行 1 列</b>：一行杯数、一列单价，乘完加完，只剩 <b>' + SUM + ' 元</b>。';
+  }
+  function stop(){ if (window.__oneTimer){ clearInterval(window.__oneTimer); window.__oneTimer = null; } }
+
+  document.getElementById('oneRun').onclick = function(){
+    stop(); clearOne();
+    oneEq.innerHTML = '第一项：经典奶茶 ' + CUP[0] + ' 杯 × ' + UNIT[0] + ' 元';
+    var k = 0, acc = 0;
+    window.__oneTimer = setInterval(function(){
+      if (k >= 3){
+        clearInterval(window.__oneTimer); window.__oneTimer = null;
+        items.forEach(function(r){ r.classList.remove('hl'); });
+        done();
+        return;
+      }
+      var v = CUP[k] * UNIT[k];
+      acc += v;
+      items.forEach(function(r, idx){ r.classList.toggle('hl', idx === k); });
+      totalCell.textContent = acc;
+      totalCell.style.color = 'rgba(255,200,87,.55)';
+      oneEq.innerHTML = '第 ' + (k + 1) + ' 项：' + CAT[k] + ' ' + CUP[k] + ' 杯 × ' + UNIT[k] +
+        ' 元 = <b>' + v + ' 元</b>，累计 <b>' + acc + '</b>';
+      k++;
+    }, 700);
+  };
+
+  done();
+})();
+
+/* ============ 2.5 奶茶账本（矩阵乘法） ============ */
+(function(){
+  var CAT = ['经典', '水果茶', '奶盖'];
+  var MET = ['营收', '成本'];
+  var PRICE = [[12, 4.5], [18, 7.5], [16, 6.5]];       // 品类 × (售价, 成本)
+  var A = [['一店', 120, 80, 60], ['二店', 60, 140, 60], ['三店', 100, 60, 40]];
+  var elA = document.getElementById('teaA'), elB = document.getElementById('teaB'), elC = document.getElementById('teaC');
+  var eq = document.getElementById('teaEq'), note = document.getElementById('teaNote');
+  var step = 0, TOTAL = 6;
+
+  function mk(text, cls){
+    var d = document.createElement('div');
+    d.className = 'tea-cell' + (cls ? ' ' + cls : '');
+    d.textContent = text;
+    return d;
+  }
+  function buildA(){
+    elA.style.gridTemplateColumns = 'auto repeat(3, auto)';
+    elA.innerHTML = '';
+    elA.appendChild(mk('门店', 'hd'));
+    CAT.forEach(function(c){ elA.appendChild(mk(c, 'hd')); });
+    A.forEach(function(row, i){
+      elA.appendChild(mk(row[0], 'rowh'));
+      for (var k = 1; k <= 3; k++){
+        var c = mk(row[k], '');
+        c.dataset.r = i; c.dataset.c = k - 1;
+        elA.appendChild(c);
+      }
+    });
+  }
+  function buildB(){
+    elB.style.gridTemplateColumns = 'auto auto auto';
+    elB.innerHTML = '';
+    elB.appendChild(mk('品类', 'hd'));
+    ['售价', '成本'].forEach(function(m){ elB.appendChild(mk(m, 'hd')); });
+    CAT.forEach(function(name, k){
+      elB.appendChild(mk(name, 'rowh'));
+      for (var j = 0; j < 2; j++){
+        var c = mk(PRICE[k][j], '');
+        c.dataset.r = k; c.dataset.c = j;
+        elB.appendChild(c);
+      }
+    });
+  }
+  function buildC(){
+    elC.style.gridTemplateColumns = 'auto auto auto';
+    elC.innerHTML = '';
+    elC.appendChild(mk('门店', 'hd'));
+    MET.forEach(function(m){ elC.appendChild(mk(m, 'hd')); });
+    A.forEach(function(row, i){
+      elC.appendChild(mk(row[0], 'rowh'));
+      for (var j = 0; j < 2; j++){
+        var c = mk('?', '');
+        c.dataset.r = i; c.dataset.c = j;
+        elC.appendChild(c);
+      }
+    });
+  }
+  function clearHL(){
+    Array.prototype.forEach.call(document.querySelectorAll('.tea-cell.hl, .tea-cell.hlc'), function(c){
+      c.classList.remove('hl', 'hlc');
+    });
+  }
+  function reset(){
+    step = 0; clearHL(); buildC();
+    eq.textContent = '点"算一格"：C 的第 1 行第 1 列 = A 的第 1 行 · B 的第 1 列';
+    note.textContent = '';
+  }
+  function oneStep(){
+    if (step >= TOTAL) return;
+    var j = Math.floor(step / 3), i = step % 3;
+    var sum = 0, parts = [];
+    for (var k = 0; k < 3; k++){
+      sum += A[i][k + 1] * PRICE[k][j];
+      parts.push(A[i][k + 1] + '×' + PRICE[k][j]);
+    }
+    sum = Math.round(sum * 10) / 10;
+    clearHL();
+    Array.prototype.forEach.call(elA.querySelectorAll('[data-r="' + i + '"]'), function(c){ c.classList.add('hl'); });
+    Array.prototype.forEach.call(elB.querySelectorAll('[data-c="' + j + '"]'), function(c){ c.classList.add('hlc'); });
+    var t = elC.querySelector('[data-r="' + i + '"][data-c="' + j + '"]');
+    t.textContent = sum;
+    t.classList.add('done');
+    eq.innerHTML = A[i][0] + ' · ' + MET[j] + ' = ' + parts.join(' + ') + ' = <b>' + sum + ' 元</b>';
+    step++;
+    if (step >= TOTAL){
+      note.innerHTML = '三行两列 → 六个结果，一次矩阵乘法全部算完。两列一减就是毛利：<b>一店 2310 元、二店 2490 元、三店 1760 元</b>。' +
+        '一店和二店都卖了 260 杯，二店却多赚 180 元——差的就是"配置"：水果茶单杯毛利最高（18 − 7.5 = 10.5 元），二店卖得最多。<br>' +
+        '另外注意：同一批杯数 A，把规则 B 从"售价"换成"成本"，就算出了另一个视角。这正是神经网络里"一套权重矩阵"在做的事。';
+    }
+  }
+  buildA(); buildB(); buildC();
+  document.getElementById('teaStep').onclick = oneStep;
+  document.getElementById('teaReset').onclick = reset;
+})();
+
+/* ============ 3. 神经元 ============ */
+(function(){
+  var W = [0.6, 0.8, 0.5], B = -0.8;
+  var ids = ['x1','x2','x3'], vids = ['v1','v2','v3'];
+  var bulb = document.getElementById('bulb'), eq = document.getElementById('nEq'), verdict = document.getElementById('nVerdict');
+  function upd(){
+    var xs = ids.map(function(id){ return parseFloat(document.getElementById(id).value); });
+    xs.forEach(function(v, i){ document.getElementById(vids[i]).textContent = v.toFixed(2); });
+    var s = xs[0]*W[0] + xs[1]*W[1] + xs[2]*W[2] + B;
+    var p = 1 / (1 + Math.exp(-s * 3));
+    eq.innerHTML = '分数 = ' + xs[0].toFixed(2) + '×0.6 + ' + xs[1].toFixed(2) + '×0.8 + ' +
+      xs[2].toFixed(2) + '×0.5 + (−0.8) = <b>' + s.toFixed(2) + '</b>';
+    bulb.style.background = 'radial-gradient(circle at 50% 45%, rgba(255,200,87,' + (0.1 + p * 0.85) + '), rgba(255,140,60,' + (p * 0.35) + '))';
+    bulb.style.boxShadow = '0 0 ' + (p * 60) + 'px rgba(255,200,87,' + (p * 0.75) + ')';
+    bulb.style.filter = 'grayscale(' + (1 - p).toFixed(2) + ')';
+    verdict.innerHTML = s > 0
+      ? '<span style="color:var(--gr)">过线了 → 输出 1："有猫！"</span>'
+      : '<span style="color:var(--pk)">没过线 → 输出 0："没看到猫"</span>';
+  }
+  ids.forEach(function(id){ document.getElementById(id).addEventListener('input', upd); });
+  upd();
+})();
+
+/* ============ 4. GPU 赛跑 ============ */
+(function(){
+  var TOTAL = 1024, CELLS = 128; // 每格 = 8 个任务
+  var cpuLanes = document.getElementById('cpuLanes'), gpuLanes = document.getElementById('gpuLanes');
+  function build(el, cls){
+    for (var i = 0; i < CELLS; i++){
+      var d = document.createElement('div');
+      d.className = 'lane ' + cls;
+      el.appendChild(d);
+    }
+  }
+  build(cpuLanes, 'c'); build(gpuLanes, 'g');
+
+  var cpuFill = document.getElementById('cpuFill'), gpuFill = document.getElementById('gpuFill'),
+      cpuNum = document.getElementById('cpuNum'), gpuNum = document.getElementById('gpuNum'),
+      cpuTime = document.getElementById('cpuTime'), gpuTime = document.getElementById('gpuTime'),
+      sp = document.getElementById('speedup'), btn = document.getElementById('raceBtn');
+
+  var frame = 0, cpuCells = 0, gpuCells = 0, running = false, raf = null;
+
+  function reset(){
+    frame = 0; cpuCells = 0; gpuCells = 0;
+    Array.prototype.forEach.call(cpuLanes.children, function(c){ c.classList.remove('lit','slow'); c.style.background = ''; });
+    Array.prototype.forEach.call(gpuLanes.children, function(c){ c.classList.remove('lit','slow'); c.style.background = ''; });
+    cpuFill.style.width = '0'; gpuFill.style.width = '0';
+    cpuNum.textContent = '0 / 1024'; gpuNum.textContent = '0 / 1024';
+    cpuTime.textContent = '— ms'; gpuTime.textContent = '— ms'; sp.textContent = '—';
+    btn.textContent = '▶ 开始比赛';
+  }
+  function paint(){
+    for (var i = 0; i < cpuCells; i++) cpuLanes.children[i].style.background = '#ffb45b';
+    for (var j = 0; j < gpuCells; j++) gpuLanes.children[j].style.background = '#3fe0ff';
+    var cTasks = Math.min(TOTAL, cpuCells * 8), gTasks = Math.min(TOTAL, gpuCells * 8);
+    cpuFill.style.width = (cTasks / TOTAL * 100) + '%';
+    gpuFill.style.width = (gTasks / TOTAL * 100) + '%';
+    cpuNum.textContent = cTasks + ' / 1024';
+    gpuNum.textContent = gTasks + ' / 1024';
+  }
+  function loop(){
+    if (!running) return;
+    frame++;
+    // CPU：8 核 × 1 任务/帧 = 8 任务 → 1 格/帧
+    if (cpuCells < CELLS) cpuCells = Math.min(CELLS, cpuCells + 1);
+    // GPU：1024 核 × 0.5 任务/帧 = 512 任务/帧，但有 10 帧启动开销
+    if (frame > 10 && gpuCells < CELLS) gpuCells = Math.min(CELLS, gpuCells + 16);
+    paint();
+    if (cpuCells >= CELLS) cpuTime.textContent = Math.round(frame * 16) + ' ms';
+    if (gpuCells >= CELLS && gpuTime.textContent === '— ms') gpuTime.textContent = Math.round(frame * 16) + ' ms';
+    if (cpuCells >= CELLS && gpuCells >= CELLS){
+      var c = frame * 16, g = (10 + 8) * 16;
+      sp.textContent = (c / g).toFixed(1) + '×';
+      running = false;
+      btn.textContent = '↻ 再跑一次';
+      return;
+    }
+    raf = requestAnimationFrame(loop);
+  }
+  btn.onclick = function(){ reset(); running = true; btn.textContent = '跑着呢…'; loop(); };
+  reset();
+})();
+
+/* ============ 5. 手写数字识别机 ============ */
+(function(){
+  var TPL = {
+    '0': ['01110','10001','10001','10001','01110'],
+    '1': ['00100','01100','00100','00100','01110'],
+    '2': ['01110','10001','00010','00100','11111'],
+    '3': ['11110','00001','01110','00001','11110'],
+    '4': ['00010','00110','01010','11111','00010'],
+    '5': ['11111','10000','11110','00001','11110'],
+    '6': ['00110','01000','11110','10001','01110'],
+    '7': ['11111','00001','00010','00100','00100'],
+    '8': ['01110','10001','01110','10001','01110'],
+    '9': ['01110','10001','01111','00010','01100']
+  };
+  var vec = {};
+  Object.keys(TPL).forEach(function(k){ vec[k] = TPL[k].join('').split('').map(Number); });
+
+  var cur = new Array(25).fill(0);
+  var pix = document.getElementById('pix');
+  var cells = [];
+  for (var i = 0; i < 25; i++){
+    var d = document.createElement('div');
+    d.className = 'px';
+    d.dataset.i = i;
+    pix.appendChild(d); cells.push(d);
+  }
+
+  var drawing = false, mode = 1;
+  function setCell(i, on){
+    if (i < 0 || i > 24) return;
+    cur[i] = on ? 1 : 0;
+    cells[i].classList.toggle('on', !!on);
+  }
+  function posToIdx(e){
+    var t = e.target;
+    return t.classList && t.classList.contains('px') ? parseInt(t.dataset.i, 10) : -1;
+  }
+  pix.addEventListener('pointerdown', function(e){
+    var i = posToIdx(e); if (i < 0) return;
+    drawing = true; mode = cur[i] ? 0 : 1;
+    setCell(i, mode); update(); e.preventDefault();
+  });
+  pix.addEventListener('pointerover', function(e){
+    if (!drawing) return;
+    var i = posToIdx(e); if (i < 0) return;
+    setCell(i, mode); update();
+  });
+  document.addEventListener('pointerup', function(){ drawing = false; });
+
+  document.getElementById('clearBtn').onclick = function(){
+    for (var i = 0; i < 25; i++) setCell(i, 0);
+    update();
+  };
+  document.getElementById('randBtn').onclick = function(){
+    var keys = Object.keys(TPL);
+    var k = keys[Math.floor(Math.random() * keys.length)];
+    load(k);
+  };
+
+  var presets = document.getElementById('presets');
+  Object.keys(TPL).forEach(function(k){
+    var b = document.createElement('button');
+    b.className = 'btn ghost';
+    b.textContent = k;
+    b.style.padding = '4px 10px';
+    b.style.minWidth = '34px';
+    b.onclick = function(){ load(k); };
+    presets.appendChild(b);
+  });
+
+  function load(k){
+    var v = vec[k];
+    for (var i = 0; i < 25; i++) setCell(i, v[i]);
+    update();
+  }
+
+  function cos(a, b){
+    var dot = 0, na = 0, nb = 0;
+    for (var i = 0; i < 25; i++){ dot += a[i]*b[i]; na += a[i]*a[i]; nb += b[i]*b[i]; }
+    if (na === 0 || nb === 0) return 0;
+    return dot / (Math.sqrt(na) * Math.sqrt(nb));
+  }
+
+  function update(){
+    var ink = cur.reduce(function(s, v){ return s + v; }, 0);
+    var scores = Object.keys(TPL).map(function(k){ return {k: k, s: cos(cur, vec[k])}; });
+    scores.sort(function(a, b){ return b.s - a.s; });
+
+    var best = scores[0];
+    if (ink === 0){
+      document.getElementById('predDigit').textContent = '?';
+      document.getElementById('predConf').textContent = '还没画东西';
+      document.getElementById('scores').innerHTML = '<div class="muted" style="font-size:13px">在左边格子里画一个数字试试。</div>';
+      document.getElementById('bestTpl').innerHTML = '';
+      document.getElementById('tplWrap').style.display = 'none';
+      return;
+    }
+    document.getElementById('tplWrap').style.display = 'flex';
+    // softmax
+    var T = 0.06, exps = scores.map(function(o){ return Math.exp(o.s / T); });
+    var sum = exps.reduce(function(a, b){ return a + b; }, 0);
+    var probs = scores.map(function(o, i){ return {k: o.k, p: exps[i] / sum}; });
+    probs.sort(function(a, b){ return b.p - a.p; });
+
+    document.getElementById('predDigit').textContent = probs[0].k;
+    document.getElementById('predConf').textContent = '把握 ' + (probs[0].p * 100).toFixed(1) + '%';
+
+    var html = '';
+    for (var i = 0; i < 3; i++){
+      var o = probs[i];
+      html += '<div class="scorerow' + (i === 0 ? ' top' : '') + '">' +
+        '<span style="color:' + (i === 0 ? 'var(--gr)' : 'var(--mu)') + ';font-weight:700">' + o.k + '</span>' +
+        '<span class="sbar"><i style="width:' + Math.max(1, o.p * 100) + '%"></i></span>' +
+        '<span>' + (o.p * 100).toFixed(1) + '%</span></div>';
+    }
+    document.getElementById('scores').innerHTML = html;
+
+    var bt = document.getElementById('bestTpl');
+    bt.innerHTML = '';
+    var tv = vec[probs[0].k];
+    for (var j = 0; j < 25; j++){
+      var c = document.createElement('div');
+      c.className = 'mcell sm';
+      c.style.background = tv[j] ? '#3fe0ff' : '#131f33';
+      bt.appendChild(c);
+    }
+  }
+  load('7');
+})();
+
+/* ============ 6. 训练：梯度下降 ============ */
+(function(){
+  var PTS = [[-1,-0.35],[-0.62,-0.10],[-0.2,0.16],[0.25,0.5],[0.62,0.72],[1,1.02]];
+  var w = -0.35, b = 0.55, lr = 0.12, step = 0, hist = [];
+  var tw = document.getElementById('tw'), ctx = tw.getContext('2d');
+  var tl = document.getElementById('tl'), ltx = tl.getContext('2d');
+  var wv = document.getElementById('wv'), bv = document.getElementById('bv'), lv = document.getElementById('lv');
+  var timer = null;
+
+  var W = tw.width, H = tw.height;
+  function X(x){ return 50 + (x + 1.2) / 2.4 * (W - 80); }
+  function Y(y){ return H - 45 - (y + 0.9) / 2.4 * (H - 80); }
+
+  function loss(){
+    var s = 0;
+    for (var i = 0; i < PTS.length; i++){
+      var e = (w * PTS[i][0] + b) - PTS[i][1];
+      s += e * e;
+    }
+    return s / PTS.length;
+  }
+
+  function drawMain(){
+    ctx.clearRect(0, 0, W, H);
+    // 网格
+    ctx.strokeStyle = 'rgba(255,255,255,.06)'; ctx.lineWidth = 1;
+    for (var gx = -1; gx <= 1; gx += 0.5){
+      ctx.beginPath(); ctx.moveTo(X(gx), Y(-0.9)); ctx.lineTo(X(gx), Y(1.5)); ctx.stroke();
+    }
+    for (var gy = -0.5; gy <= 1.5; gy += 0.5){
+      ctx.beginPath(); ctx.moveTo(X(-1.2), Y(gy)); ctx.lineTo(X(1.2), Y(gy)); ctx.stroke();
+    }
+    // 坐标轴
+    ctx.strokeStyle = 'rgba(143,160,187,.45)';
+    ctx.beginPath(); ctx.moveTo(X(-1.2), Y(0)); ctx.lineTo(X(1.2), Y(0)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(X(0), Y(-0.9)); ctx.lineTo(X(0), Y(1.5)); ctx.stroke();
+
+    // 数据点
+    PTS.forEach(function(p){
+      ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#8fa0bb'; ctx.fill();
+      ctx.strokeStyle = '#0b1220'; ctx.lineWidth = 2; ctx.stroke();
+    });
+
+    // 当前直线
+    var x1 = -1.2, x2 = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(X(x1), Y(w * x1 + b));
+    ctx.lineTo(X(x2), Y(w * x2 + b));
+    ctx.strokeStyle = '#ffc857'; ctx.lineWidth = 3;
+    ctx.shadowColor = 'rgba(255,200,87,.6)'; ctx.shadowBlur = 14; ctx.stroke(); ctx.shadowBlur = 0;
+
+    ctx.fillStyle = '#6b7a92'; ctx.font = '12px sans-serif';
+    ctx.fillText('y = w·x + b', 14, 22);
+    ctx.fillText('第 ' + step + ' 步', W - 78, 22);
+  }
+
+  function drawLoss(){
+    var w2 = tl.width, h2 = tl.height;
+    ltx.clearRect(0, 0, w2, h2);
+    ltx.strokeStyle = 'rgba(255,255,255,.07)';
+    ltx.beginPath(); ltx.moveTo(30, 10); ltx.lineTo(30, h2 - 20); ltx.lineTo(w2 - 10, h2 - 20); ltx.stroke();
+    if (hist.length < 2) {
+      ltx.fillStyle = '#6b7a92'; ltx.font = '12px sans-serif';
+      ltx.fillText('罚分曲线（损失）', 36, 22);
+      ltx.beginPath(); ltx.arc(30, h2 - 20, 3.5, 0, Math.PI * 2);
+      ltx.fillStyle = '#3fe0ff'; ltx.fill();
+      ltx.fillStyle = '#6b7a92';
+      ltx.fillText('还没开始训练', 44, h2 - 26);
+      return;
+    }
+    var mx = Math.max.apply(null, hist), n = hist.length;
+    ltx.beginPath();
+    for (var i = 0; i < n; i++){
+      var px = 30 + i / Math.max(1, n - 1) * (w2 - 45);
+      var py = (h2 - 20) - (hist[i] / mx) * (h2 - 45);
+      if (i === 0) ltx.moveTo(px, py); else ltx.lineTo(px, py);
+    }
+    ltx.strokeStyle = '#3fe0ff'; ltx.lineWidth = 2.5; ltx.stroke();
+    ltx.fillStyle = '#6b7a92'; ltx.font = '12px sans-serif';
+    ltx.fillText('罚分曲线（损失）', 36, 22);
+    ltx.fillStyle = '#3fe0ff';
+    ltx.fillText('现在 ' + hist[n-1].toFixed(4), 36, 40);
+  }
+
+  function refresh(){
+    wv.textContent = w.toFixed(2);
+    bv.textContent = b.toFixed(2);
+    lv.textContent = loss().toFixed(4);
+    drawMain(); drawLoss();
+  }
+
+  function oneStep(){
+    var dw = 0, db = 0, n = PTS.length;
+    for (var i = 0; i < n; i++){
+      var e = (w * PTS[i][0] + b) - PTS[i][1];
+      dw += 2 * e * PTS[i][0] / n;
+      db += 2 * e / n;
+    }
+    w -= lr * dw; b -= lr * db;
+    step++;
+    hist.push(loss());
+    if (hist.length > 60) hist.shift();
+    refresh();
+  }
+
+  document.getElementById('stepBtn').onclick = function(){ if (timer) return; oneStep(); };
+  document.getElementById('autoBtn').onclick = function(){
+    if (timer){ clearInterval(timer); timer = null; document.getElementById('autoBtn').textContent = '▶ 自动训练'; return; }
+    document.getElementById('autoBtn').textContent = '⏸ 暂停';
+    timer = setInterval(function(){
+      oneStep();
+      if (loss() < 0.003 || step > 200){
+        clearInterval(timer); timer = null;
+        document.getElementById('autoBtn').textContent = '▶ 自动训练';
+      }
+    }, 110);
+  };
+  document.getElementById('resetBtn').onclick = function(){
+    if (timer){ clearInterval(timer); timer = null; document.getElementById('autoBtn').textContent = '▶ 自动训练'; }
+    w = -0.35; b = 0.55; step = 0; hist = [];
+    refresh();
+  };
+  hist.push(loss());
+  refresh();
+})();
+
+/* ============ 7. 小测 ============ */
+(function(){
+  document.querySelectorAll('.q').forEach(function(q){
+    var ans = parseInt(q.dataset.ans, 10);
+    var opts = q.querySelectorAll('.opt');
+    var fb = q.querySelector('.fb');
+    opts.forEach(function(o, i){
+      o.onclick = function(){
+        opts.forEach(function(x){ x.classList.remove('right','wrong'); });
+        if (i === ans){ o.classList.add('right'); }
+        else { o.classList.add('wrong'); opts[ans].classList.add('right'); }
+        fb.classList.add('show');
+      };
+    });
+  });
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>神经网络基础原理可视化：从输入到学习</title>
+    <style>
+        body {
+            margin: 0; background-color: #0b0c10; color: #c5c6c7;
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            display: flex; flex-direction: column; align-items: center; padding: 20px;
+        }
+        header { text-align: center; max-width: 1000px; margin-bottom: 20px; }
+        h1 { color: #66fcf1; text-shadow: 0 0 10px rgba(102,252,241,0.4); margin: 0 0 5px 0; font-size: 1.8em; }
+        p.subtitle { color: #888; font-size: 0.9em; margin: 0; }
+        
+        /* 四阶段卡片 */
+        .steps-container { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; width: 1000px; margin-bottom: 20px; }
+        .step-card {
+            background: #1f2833; border: 1px solid #333; border-radius: 8px; padding: 15px;
+            transition: all 0.4s ease; opacity: 0.5; position: relative; overflow: hidden;
+        }
+        .step-card .num { font-size: 1.4em; font-weight: bold; color: #45a29e; margin-bottom: 5px; }
+        .step-card .title { font-size: 0.95em; font-weight: bold; color: #fff; margin-bottom: 8px; }
+        .step-card .desc { font-size: 0.8em; color: #aaa; line-height: 1.4; }
+        
+        .step-card.active { opacity: 1; transform: translateY(-5px); }
+        .step-card.active.s1 { border-color: #66fcf1; box-shadow: 0 0 20px rgba(102,252,241,0.3); }
+        .step-card.active.s2 { border-color: #45a29e; box-shadow: 0 0 20px rgba(69,162,158,0.3); }
+        .step-card.active.s3 { border-color: #f2a900; box-shadow: 0 0 20px rgba(242,169,0,0.3); }
+        .step-card.active.s4 { border-color: #ff2a4b; box-shadow: 0 0 20px rgba(255,42,75,0.3); }
+        .step-card.active.s1 .num { color: #66fcf1; }
+        .step-card.active.s2 .num { color: #45a29e; }
+        .step-card.active.s3 .num { color: #f2a900; }
+        .step-card.active.s4 .num { color: #ff2a4b; }
+
+        /* 画布与面板 */
+        .canvas-container {
+            border: 1px solid rgba(69, 162, 158, 0.4); border-radius: 8px; background: #050608;
+            box-shadow: 0 0 30px rgba(102, 252, 241, 0.05); overflow: hidden; width: 1000px; max-width: 100%;
+        }
+        canvas { display: block; width: 100%; height: auto; }
+        .edu-panel {
+            margin-top: 20px; width: 960px; max-width: 95%; background: #111820; border-left: 4px solid #f2a900;
+            border-radius: 6px; padding: 20px 25px; min-height: 60px; box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        }
+        .edu-text { font-size: 15px; line-height: 1.6; }
+        .hl-cyan { color: #66fcf1; font-weight: bold; }
+        .hl-gold { color: #f2a900; font-weight: bold; }
+        .hl-red { color: #ff2a4b; font-weight: bold; }
+        .hl-green { color: #45a29e; font-weight: bold; }
+
+        @media(max-width: 1050px) {
+            .steps-container, .canvas-container, .edu-panel { width: 95%; }
+            .steps-container { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>神经网络 (Neural Network) 基础原理</h1>
+        <p class="subtitle">拆解 AI 的“脑细胞”：从加权求和、激活函数，到前向预测与反向传播</p>
+    </header>
+
+    <!-- 四阶段卡片 -->
+    <div class="steps-container">
+        <div class="step-card s1" id="card1">
+            <div class="num">阶段 1</div>
+            <div class="title">➕ 加权求和 (Z = W·X + b)</div>
+            <div class="desc">输入数据 (如像素) 乘以神经元内部的连接权重 (W) 并加总，得到一个线性分数 Z。</div>
+        </div>
+        <div class="step-card s2" id="card2">
+            <div class="num">阶段 2</div>
+            <div class="title">🎢 激活函数 (Activation)</div>
+            <div class="desc">将线性分数 Z 丢进非线性函数 (如 Sigmoid/ReLU)。引入“弯折”，让网络能拟合复杂规律。</div>
+        </div>
+        <div class="step-card s3" id="card3">
+            <div class="num">阶段 3</div>
+            <div class="title">⚡ 前向传播与预测</div>
+            <div class="desc">信号一层层向右传导，最终在输出层“点亮”结果（例如判断图片是“猫”还是“狗”）。</div>
+        </div>
+        <div class="step-card s4" id="card4">
+            <div class="num">阶段 4</div>
+            <div class="title">🔄 误差与反向传播</div>
+            <div class="desc">对比预测与真相算出 Loss，金色流光从右向左回溯，微调所有权重 (W) 完成“学习”。</div>
+        </div>
+    </div>
+
+    <div class="canvas-container">
+        <canvas id="eduCanvas" width="1000" height="450"></canvas>
+    </div>
+
+    <div class="edu-panel">
+        <div id="eduText" class="edu-text">初始化中...</div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('eduCanvas');
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width, h = canvas.height;
+        const eduText = document.getElementById('eduText');
+        const cards = [document.getElementById('card1'), document.getElementById('card2'), document.getElementById('card3'), document.getElementById('card4')];
+
+        // 定义网络结构：输入层(3) -> 隐藏层(4) -> 输出层(2)
+        const net = {
+            layers: [
+                { x: 150, nodes: [150, 250, 350] }, // Input
+                { x: 500, nodes: [100, 200, 300, 400] }, // Hidden
+                { x: 850, nodes: [200, 300] }  // Output
+            ]
+        };
+
+        let frameCount = 0;
+        let phase = 0; // 0:初始化, 1:加权, 2:激活, 3:前向, 4:反向
+
+        function updateEduPanel() {
+            cards.forEach(c => c.classList.remove('active'));
+            if (phase >= 1 && phase <= 4) cards[phase-1].classList.add('active');
+
+            if (phase === 1) {
+                eduText.innerHTML = `<span class="hl-cyan">【当前执行：阶段 1 - 加权求和】</span><br>最左侧的输入特征（如图像的红绿蓝像素值）被送入网络。每个神经元将接收到的所有信号，乘以对应的<strong>连接权重 (Weights)</strong> 并相加，再叠加一个偏置 (Bias)。此时数据只是进行了简单的线性数学运算。`;
+            } else if (phase === 2) {
+                eduText.innerHTML = `<span class="hl-green">【当前执行：阶段 2 - 激活函数变换】</span><br>如果只有加权求和，无论多少层网络都等价于一条直线。此时隐藏层节点调用 <strong>激活函数 (如 Sigmoid)</strong> 对分数进行“非线性挤压”（下方面板展示 S 型曲线）。这使得 AI 拥有了处理弯曲复杂边界的能力（比如区分猫和狗的轮廓）。`;
+            } else if (phase === 3) {
+                eduText.innerHTML = `<span class="hl-gold">【当前执行：阶段 3 - 前向传播与预测】</span><br>经过激活的隐藏层信号继续向右流动，抵达输出层。在这里，两个输出节点分别代表“类别A”和“类别B”。模型以最高激活度（发光最强）<strong>预测当前输入属于类别 A</strong>。`;
+            } else if (phase === 4) {
+                eduText.innerHTML = `<span class="hl-red">【当前执行：阶段 4 - 误差与反向传播 (学习)】</span><br>如果真相其实是“类别 B”，模型就产生了 <strong>Loss (误差)</strong>。此时爆发<strong>金色流光向左回溯 (Backpropagation)</strong>，利用微积分链式法则计算每个权重该改多少，并实时更新（节点闪烁金光），下次就能猜得更准！`;
+            } else {
+                eduText.innerHTML = `准备下一轮推演...`;
+            }
+        }
+
+        // 画节点
+        function drawNodes() {
+            net.layers.forEach((layer, lIdx) => {
+                layer.nodes.forEach((ny, nIdx) => {
+                    let nx = layer.x;
+                    let isHiddenActive = (lIdx === 1 && phase === 2);
+                    let isOutputActive = (lIdx === 2 && phase >= 3);
+                    
+                    ctx.beginPath(); ctx.arc(nx, ny, 14, 0, Math.PI*2);
+                    ctx.fillStyle = '#0b0c10'; ctx.fill();
+                    
+                    // 边框发光逻辑
+                    if (isHiddenActive) { ctx.strokeStyle = '#45a29e'; ctx.lineWidth = 2; ctx.shadowColor = '#45a29e'; ctx.shadowBlur = 15; }
+                    else if (isOutputActive && nIdx === 0) { ctx.strokeStyle = '#f2a900'; ctx.lineWidth = 3; ctx.shadowColor = '#f2a900'; ctx.shadowBlur = 20; }
+                    else if (phase === 4) { ctx.strokeStyle = '#f2a900'; ctx.lineWidth = 2; ctx.shadowColor = '#f2a900'; ctx.shadowBlur = 10; }
+                    else { ctx.strokeStyle = '#45a29e'; ctx.lineWidth = 2; ctx.shadowBlur = 0; }
+                    
+                    ctx.stroke(); ctx.shadowBlur = 0;
+                    
+                    // 标签
+                    ctx.fillStyle = '#fff'; ctx.font = '10px monospace'; ctx.textAlign='center'; ctx.textBaseline='middle';
+                    if(lIdx===0) ctx.fillText('X'+nIdx, nx, ny);
+                    if(lIdx===2) ctx.fillText('Y'+nIdx, nx, ny);
+                });
+            });
+        }
+
+        // 画连线与数据流
+        function drawConnections() {
+            for(let l=0; l<net.layers.length-1; l++) {
+                let l1 = net.layers[l], l2 = net.layers[l+1];
+                l1.nodes.forEach(ny1 => {
+                    l2.nodes.forEach(ny2 => {
+                        let x1 = l1.x, x2 = l2.x, y1 = ny1, y2 = ny2;
+                        
+                        // 底层连线
+                        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+                        ctx.strokeStyle = 'rgba(69, 162, 158, 0.15)'; ctx.lineWidth = 1; ctx.stroke();
+                        
+                        // 前向流光 (青色)
+                        if ((phase === 1 || phase === 3) && l < 2) {
+                            ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+                            ctx.setLineDash([5, 10]); ctx.lineDashOffset = -frameCount * 2;
+                            ctx.strokeStyle = 'rgba(102, 252, 241, 0.9)'; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
+                        }
+                        
+                        // 阶段 3 的隐藏层到输出层特写流光
+                        if (phase === 3 && l === 1) {
+                            ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+                            ctx.setLineDash([5, 10]); ctx.lineDashOffset = -frameCount * 2;
+                            ctx.strokeStyle = 'rgba(242, 169, 0, 0.9)'; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
+                        }
+
+                        // 反向传播流光 (金色)
+                        if (phase === 4 && l < 2) {
+                            ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x1, y1); // 反向
+                            ctx.setLineDash([4, 8]); ctx.lineDashOffset = -frameCount * 2;
+                            ctx.strokeStyle = 'rgba(242, 169, 0, 0.9)'; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
+                        }
+                    });
+                });
+            }
+        }
+
+        // 画激活函数示意面板 (Sigmoid)
+        function drawActivationFunc() {
+            if (phase !== 2) return;
+            let ax = 450, ay = 410, aw = 100, ah = 30;
+            ctx.fillStyle = 'rgba(11, 12, 16, 0.8)'; ctx.fillRect(ax, ay - ah, aw, ah);
+            ctx.strokeStyle = '#45a29e'; ctx.lineWidth = 1; ctx.strokeRect(ax, ay - ah, aw, ah);
+            
+            ctx.fillStyle = '#fff'; ctx.font = '10px sans-serif'; ctx.textAlign='center'; ctx.fillText('Sigmoid (z) => 0~1', ax + aw/2, ay + 15);
+            
+            // 画 S 曲线
+            ctx.beginPath();
+            for(let i=0; i<=aw; i+=2) {
+                let z = (i/aw - 0.5) * 10; // -5 to 5
+                let sig = 1 / (1 + Math.exp(-z));
+                let py = ay - sig * ah;
+                if(i===0) ctx.moveTo(ax + i, py); else ctx.lineTo(ax + i, py);
+            }
+            ctx.strokeStyle = '#66fcf1'; ctx.lineWidth = 2; ctx.shadowColor='#66fcf1'; ctx.shadowBlur=10; ctx.stroke(); ctx.shadowBlur=0;
+        }
+
+        // 画误差标志 (Loss)
+        function drawLoss() {
+            if (phase !== 4) return;
+            let ox = net.layers[2].x, oy = net.layers[2].nodes[0]; // 指向未点亮的输出
+            ctx.fillStyle = '#ff2a4b'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign='left';
+            if ((frameCount % 20) < 10) {
+                ctx.fillText('❌ 误差 (Loss)!', ox + 20, oy - 20);
+            }
+            // 连接线
+            ctx.beginPath(); ctx.moveTo(ox + 14, oy); ctx.lineTo(ox + 20, oy - 10);
+            ctx.strokeStyle = '#ff2a4b'; ctx.lineWidth = 2; ctx.setLineDash([2,2]); ctx.stroke(); ctx.setLineDash([]);
+        }
+
+        // 主循环
+        function loop() {
+            frameCount++;
+            if (frameCount % 15 === 0) updateEduPanel();
+
+            // 状态推进
+            if (phase === 0 && frameCount > 30) { phase = 1; }
+            else if (phase === 1 && frameCount > 100) { phase = 2; frameCount = 0; } 
+            else if (phase === 2 && frameCount > 120) { phase = 3; frameCount = 0; } 
+            else if (phase === 3 && frameCount > 100) { phase = 4; frameCount = 0; } 
+            else if (phase === 4 && frameCount > 150) { phase = 0; frameCount = 0; } 
+
+            ctx.clearRect(0, 0, w, h);
+            
+            // 辅助文字
+            ctx.fillStyle = '#45a29e'; ctx.font = '14px sans-serif'; ctx.textAlign='center';
+            ctx.fillText('输入层 (Input)', net.layers[0].x, 80);
+            ctx.fillText('隐藏层 (Hidden)', net.layers[1].x, 80);
+            ctx.fillText('输出层 (Output)', net.layers[2].x, 80);
+
+            drawConnections();
+            drawNodes();
+            drawActivationFunc();
+            drawLoss();
+            
+            requestAnimationFrame(loop);
+        }
+
+        loop();
+    </script>
+</body>
+</html>

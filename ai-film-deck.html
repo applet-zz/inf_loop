@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 能力进化论 · 胶片放映</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:#07080b;color:#17202b;overflow:hidden;
+  font-family:"Avenir Next","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.mono{font-family:"SF Mono",Consolas,"Courier New",monospace}
+
+/* ============ 胶片底 ============ */
+:root{--strip:clamp(20px,2.6vh,34px)}
+.stage{position:fixed;inset:0;z-index:2;background:#07080b}
+.stage::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background-image:radial-gradient(rgba(255,255,255,.05) .6px,transparent .6px);
+  background-size:3px 3px;
+}
+.rain{position:fixed;left:0;right:0;height:var(--strip);z-index:15;display:flex;align-items:center;gap:14px;padding:0 6px;overflow:hidden;
+  background:linear-gradient(180deg,#14181f,#0a0c10);}
+.rain.top{top:0;box-shadow:inset 0 -1px 0 rgba(255,255,255,.07)}
+.rain.bot{bottom:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+.hole{flex:0 0 auto;width:calc(var(--strip) * .46);height:calc(var(--strip) * .55);border-radius:3px;background:#c9cfd8;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.65),0 0 6px rgba(0,0,0,.45);opacity:.9}
+
+/* ============ 帧：横向铺满，上下只留胶片齿孔带 ============ */
+.frame{
+  position:fixed;left:0;right:0;top:var(--strip);bottom:var(--strip);
+  overflow:hidden;background:#fbfcfe;
+  /* 字号 = min(宽/58em, 高/32.8em) → 任意比例都铺满，且纵向永远留够 32.8em 的内容空间 */
+  font-size:clamp(10.5px,min(1.72vw,3.02vh),72px);
+  z-index:3;
+}
+.slide{
+  position:absolute;inset:0;padding:2.45em 3em 2em;display:flex;flex-direction:column;
+  opacity:0;transform:translateX(2.4%) scale(.988);pointer-events:none;overflow:hidden;
+  transition:opacity .42s ease,transform .55s cubic-bezier(.2,.75,.3,1);
+  background:#fbfcfe;
+}
+.slide.active{opacity:1;transform:none;pointer-events:auto}
+
+/* 顶部蓝色缎带（原系列标志，故意被画面裁切） */
+.ribbon{position:absolute;top:.5em;left:-1.1em;transform:rotate(-2.2deg);z-index:6;
+  background:linear-gradient(180deg,#3b74ef,#1d51c4);color:#fff;font-size:.74em;font-weight:900;
+  letter-spacing:.05em;padding:.36em 1.5em .36em 2em;border-radius:.18em;
+  border-bottom:.24em solid #f7c948;box-shadow:0 .35em .9em rgba(29,81,196,.4)}
+.ribbon::after{content:'';position:absolute;inset:.08em .1em .3em;border-top:1px solid rgba(255,255,255,.35);border-radius:.12em}
+
+/* 页头 */
+.shead{display:flex;align-items:flex-start;gap:1.05em;position:relative;z-index:4}
+.num{flex:0 0 auto;min-width:2.1em;height:2.1em;padding:0 .42em;border-radius:.5em;display:grid;place-items:center;
+  font-weight:900;font-size:1.18em;letter-spacing:.02em;background:var(--soft,#eef2ff);color:var(--ac,#6366f1);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.7)}
+.shead h2{font-size:2.05em;line-height:1.08;font-weight:900;letter-spacing:-.015em;color:#141c26}
+.shead h2 .en{color:var(--ac,#6366f1)}
+.shead p{margin-top:.55em;font-size:.94em;font-weight:600;color:#6b7583}
+.shead .mark{background:linear-gradient(180deg,transparent 58%,rgba(255,214,102,.75) 58%);padding:0 .1em}
+.body{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;margin-top:1em}
+
+/* 入场动画 */
+.a{opacity:0}
+.slide.active .a{animation:rise .62s cubic-bezier(.2,.72,.28,1) both;animation-delay:var(--d,0s)}
+@keyframes rise{from{opacity:0;transform:translateY(1.1em)}to{opacity:1;transform:none}}
+
+/* 通用卡 */
+.card{background:#fff;border:1px solid #e7ecf3;border-radius:.9em;box-shadow:0 .55em 1.7em rgba(23,32,43,.055)}
+.ic{width:1.55em;height:1.55em;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block}
+.dot{width:.52em;height:.52em;border-radius:50%;display:inline-block;flex:0 0 auto}
+
+/* ============ 封面 ============ */
+.s0{background:radial-gradient(130% 120% at 18% 0%,#2a1f56 0%,#141026 42%,#0b0d13 100%);color:#fff;padding:0 4.2em;justify-content:center}
+/* 右侧：放大的胶片齿孔边 + 光晕，填住大面积留白 */
+.s0::before{content:'';position:absolute;right:0;top:0;bottom:0;width:42%;pointer-events:none;
+  background:
+    radial-gradient(58% 46% at 100% 26%,rgba(124,58,237,.34),transparent 72%),
+    radial-gradient(52% 40% at 96% 82%,rgba(56,189,248,.16),transparent 72%)}
+.s0::after{content:'';position:absolute;right:6.5%;top:0;bottom:0;width:calc(var(--strip) * 1.05);pointer-events:none;
+  background:repeating-linear-gradient(180deg,#d5dae2 0 13px,transparent 13px 33px);
+  border-radius:5px;opacity:.14;
+  -webkit-mask-image:linear-gradient(180deg,transparent,#000 16%,#000 84%,transparent);
+  mask-image:linear-gradient(180deg,transparent,#000 16%,#000 84%,transparent)}
+.s0 .kicker{font-size:.72em;letter-spacing:.4em;color:#a78bfa;font-weight:700}
+.s0 h1{font-size:3.5em;font-weight:900;line-height:1.04;letter-spacing:-.025em;margin:.42em 0 .28em}
+.s0 h1 em{font-style:normal;background:linear-gradient(96deg,#a78bfa,#38bdf8 58%,#e879f9);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.s0 h3{font-size:1.1em;font-weight:600;color:#b9bdd0}
+.s0 .chips{display:flex;flex-wrap:wrap;gap:.45em;margin:1.7em 0 2.1em;max-width:34em}
+.s0 .chips span{font-size:.76em;font-weight:800;padding:.36em .85em;border-radius:999px;color:#dcd8f8;
+  border:1px solid rgba(196,181,253,.32);background:rgba(124,58,237,.14)}
+.s0 .start{align-self:flex-start;border:0;cursor:pointer;color:#fff;font-weight:900;font-size:.92em;
+  padding:.72em 1.55em;border-radius:.75em;background:linear-gradient(135deg,#a78bfa,#7c3aed);
+  box-shadow:0 .9em 2.2em rgba(124,58,237,.45);transition:.25s;letter-spacing:.02em}
+.s0 .start:hover{transform:translateY(-3px) scale(1.02);box-shadow:0 1.2em 2.6em rgba(124,58,237,.55)}
+.s0 .film-tag{position:absolute;right:3.4em;bottom:3.1em;font-size:.68em;letter-spacing:.28em;color:rgba(255,255,255,.32)}
+
+/* ============ 01 LLM ============ */
+.s1{--ac:#7c3aed;--soft:#f4ebff}
+.s1 .flow{display:flex;align-items:center;justify-content:center;gap:.15em;margin:1.5em 0 1.7em}
+.s1 .item{width:9.4em;padding:1.3em .6em 1.1em;text-align:center;border-radius:.9em;border:1px solid transparent;transition:.3s}
+.s1 .item .ic{width:2.55em;height:2.55em;margin:0 auto .55em;stroke-width:1.6}
+.s1 .item b{font-size:1.38em;font-weight:900;letter-spacing:-.01em}
+.s1 .item.llm{background:#faf4ff;border-color:#ecd9ff;color:#7c3aed}
+.s1 .item.gen{background:#eefbf4;border-color:#c6efd8;color:#0f9d58;box-shadow:0 1em 2.4em rgba(16,185,129,.13);transform:scale(1.06)}
+.s1 .item.kb{background:#f6f8fb;border-color:#e8edf4;color:#8b95a3}
+.s1 .item.kb b{text-decoration:line-through;text-decoration-color:#ef5350;text-decoration-thickness:.1em}
+.s1 .op{font-size:2.15em;font-weight:900;color:#aeb8c6;padding:0 .34em}
+.s1 .op.neq{color:#ef5350}
+.s1 .notes{display:grid;grid-template-columns:1fr 1fr;gap:.9em}
+.s1 .note{padding:.95em 1.1em}
+.s1 .note h4{display:flex;align-items:center;gap:.5em;font-size:1em;font-weight:900;margin-bottom:.42em;color:#1e2a38}
+.s1 .note p{font-size:.86em;line-height:1.65;color:#5d6875}
+.s1 .note p b{color:#1e2a38}
+
+/* ============ 02 Token ============ */
+.s2{--ac:#2563eb;--soft:#e8f1ff}
+.s2 .pair{display:grid;grid-template-columns:1fr 1fr;padding:1.3em 1.4em}
+.s2 .side{text-align:center;padding:0 1.2em;position:relative}
+.s2 .side+.side::before{content:'';position:absolute;left:0;top:8%;bottom:8%;width:1px;background:#e7ecf3}
+.s2 .q{font-size:.86em;font-weight:700;color:#7b8694;letter-spacing:.02em}
+.s2 .chips{display:flex;gap:.4em;justify-content:center;margin:.8em 0 .55em}
+.s2 .chip{font-size:.92em;font-weight:800;padding:.34em .72em;border-radius:.42em;border:1px solid}
+.s2 .side.a .chip{background:#eef4ff;color:#2563eb;border-color:#d9e6ff}
+.s2 .side.b .chip{background:#eefbf3;color:#0f9d58;border-color:#cdeeda}
+.s2 .cnt{font-size:.76em;font-weight:700;color:#98a2b0;letter-spacing:.06em}
+.s2 .warn{position:relative;overflow:hidden;margin-top:.9em;padding:1em 1.35em;
+  background:linear-gradient(135deg,#fffbee,#fef5e2);border:1px solid #f7e4b6;border-radius:.95em}
+.s2 .warn h4{color:#b45309;font-size:1em;font-weight:900;display:flex;align-items:center;gap:.4em}
+.s2 .warn .row{display:flex;align-items:baseline;justify-content:space-between;margin:.65em 0 .45em;position:relative;z-index:2}
+.s2 .warn .row b{font-size:1.36em;font-weight:900;color:#1e2a38}
+.s2 .warn .row i{font-style:normal;color:#b45309;font-weight:900;font-size:1.15em}
+.s2 .warn .row b.hl{color:#b45309}
+.s2 .warn p{font-size:.82em;color:#7b5c22;position:relative;z-index:2;line-height:1.6}
+.s2 .warn p b{color:#8a4b00}
+.s2 .warn::after{display:none}
+
+/* ============ 03 Context ============ */
+.s3{--ac:#f59e0b;--soft:#fff6e0}
+.s3 .flow{display:grid;grid-template-columns:1fr .22fr 1fr .22fr 1fr;align-items:center;gap:.3em;margin-top:.4em}
+.s3 .item{padding:1.4em 1.05em 1.2em;text-align:center;border-radius:.9em;position:relative;overflow:hidden}
+.s3 .item .ic{width:2.1em;height:2.1em;margin:0 auto .55em;color:#f59e0b}
+.s3 .item h4{font-size:1.02em;font-weight:900;color:#1e2a38}
+.s3 .item p{font-size:.79em;line-height:1.6;color:#64707e;margin-top:.42em}
+.s3 .item.mid{background:#fff6f7;border-color:#ffdbe1}
+.s3 .item.mid .ic{color:#ef5350}
+.s3 .item.mid h4{color:#e04a58}
+.s3 .item.good{background:#f3fdf7;border-color:#cfefdc}
+.s3 .item.good .ic{color:#0f9d58}
+.s3 .item.good h4{color:#0f9d58}
+.s3 .item .cap{display:block;font-size:1.9em;font-weight:900;color:rgba(15,157,88,.22);letter-spacing:.12em;line-height:1.15;margin-bottom:.05em;text-align:center}
+.s3 .arw{display:grid;place-items:center;color:#c2cbd8}
+.s3 .arw .ic{width:1.55em;height:1.55em;stroke-width:2.4;color:#aeb9c9}
+.s3 .badge-x{position:absolute;margin:-2.2em 0 0 1.1em;background:#fff;border-radius:50%;color:#ef5350;width:1.1em;height:1.1em;display:grid;place-items:center;font-weight:900;font-size:.8em;box-shadow:0 .2em .5em rgba(0,0,0,.1)}
+
+/* ============ 04 Prompt ============ */
+.s4{--ac:#6366f1;--soft:#eceefe}
+.s4 .grid{display:grid;grid-template-columns:1fr 1fr;gap:1.1em}
+.s4 .head{display:flex;align-items:center;gap:.4em;font-size:.94em;font-weight:900;margin-bottom:.55em}
+.s4 .head.bad{color:#d05a68}
+.s4 .head.ok{color:#0f9d58}
+.s4 .head .ic{width:1.2em;height:1.2em;stroke-width:2.2}
+.s4 .editor{border-radius:.75em;overflow:hidden;background:#1b2028;box-shadow:0 .8em 2em rgba(23,32,43,.22)}
+.s4 .bar{display:flex;align-items:center;gap:.32em;padding:.5em .75em;background:#252b35}
+.s4 .bar span{width:.46em;height:.46em;border-radius:50%;background:#ff5f57}
+.s4 .bar span:nth-child(2){background:#febc2e}
+.s4 .bar span:nth-child(3){background:#28c840}
+.s4 .bar em{font-style:normal;font-size:.62em;color:#8b97a8;margin-left:.5em}
+.s4 .code{padding:.9em 1.05em;font-size:.74em;line-height:1.8;color:#dde5ef;min-height:8.4em;white-space:pre-wrap;word-break:break-word}
+.s4 .code .k{color:#7dd3fc}
+.s4 .code .c{color:#8b97a8}
+.s4 .status{display:flex;justify-content:space-between;align-items:center;background:#2563eb;color:#fff;font-size:.6em;padding:.35em .8em;letter-spacing:.04em}
+.s4 .status.green{background:#0f9d58}
+.s4 .cap{font-size:.79em;line-height:1.6;color:#64707e;margin-top:.55em}
+.s4 .cap.bad{color:#b9636f}
+.s4 .essence{margin-top:1em;display:flex;align-items:center;justify-content:center;gap:.55em;
+  background:#f3f4ff;border:1px solid #e2e5ff;border-radius:.8em;padding:.85em 1.2em;
+  font-size:.9em;font-weight:800;color:#3f3fa8}
+.s4 .essence b{color:#2b2b8f}
+
+/* ============ 05 Tool ============ */
+.s5{--ac:#10b981;--soft:#e6f9f1}
+.s5 .top{display:grid;grid-template-columns:1fr .26fr 1fr;align-items:stretch;gap:.45em}
+.s5 .panel{border-radius:.95em;padding:1.35em 1.2em;text-align:center;background:#fff;border:1px solid #e7ecf3}
+.s5 .panel .ic{width:1.9em;height:1.9em;margin:0 auto .5em;color:#9aa5b3}
+.s5 .panel h4{font-size:1.12em;font-weight:900;color:#54606e}
+.s5 .panel p{font-size:.8em;color:#6c7784;margin-top:.45em;line-height:1.6}
+.s5 .panel.right{background:#f1fdf7;border-color:#c9efdb}
+.s5 .panel.right .ic{color:#0f9d58}
+.s5 .panel.right h4{color:#0b8a4f;font-size:1.2em}
+.s5 .panel.right p{color:#3c7a5c}
+.s5 .arw{display:grid;place-items:center;color:#0f9d58}
+.s5 .arw .ic{width:2em;height:2em;stroke-width:2.4}
+.s5 .case{margin-top:.85em;padding:.95em 1.15em}
+.s5 .case h4{text-align:center;font-size:.9em;color:#0b8a4f;font-weight:900;margin-bottom:.75em;display:flex;align-items:center;justify-content:center;gap:.4em}
+.s5 .cols{display:grid;grid-template-columns:1fr 1fr;gap:.8em}
+.s5 .sub{background:#f8fafc;border:1px solid #eef2f7;border-radius:.7em;padding:.8em .9em}
+.s5 .sub.ok{background:#f1fdf7;border-color:#d3f0e0}
+.s5 .sub h5{font-size:.76em;font-weight:900;margin-bottom:.45em;display:flex;align-items:center;gap:.35em;color:#8b95a3}
+.s5 .sub.ok h5{color:#0b8a4f}
+.s5 .bubble{font-size:.79em;line-height:1.62;color:#5d6875}
+.s5 .bubble.tool{font-family:"SF Mono",Consolas,monospace;color:#0b8a4f;font-size:.72em}
+.s5 .foot{text-align:center;font-size:.75em;color:#8b95a3;margin-top:.5em}
+
+/* ============ 06 Agent ============ */
+.s6{--ac:#4f46e5;--soft:#e9eaff}
+.s6 .grid{display:grid;grid-template-columns:.95fr 1.1fr;gap:1.05em;align-items:stretch}
+.s6 .left{background:linear-gradient(165deg,#f6f4ff,#eef2ff);border:1px solid #e6e6ff;border-radius:.95em;padding:1.5em 1.3em;text-align:center}
+.s6 .avatar{width:4em;height:4em;border-radius:50%;background:#fff;margin:0 auto .85em;display:grid;place-items:center;color:#4f46e5;
+  box-shadow:0 .7em 1.8em rgba(79,70,229,.18);position:relative}
+.s6 .avatar .ic{width:2.2em;height:2.2em;stroke-width:1.6}
+.s6 .avatar svg.small{position:absolute;right:.55em;bottom:.55em;width:1em;height:1em;color:#7c3aed}
+.s6 .left h4{font-size:1.22em;font-weight:900;color:#4338ca;line-height:1.3}
+.s6 .quote{font-size:.82em;color:#6b7090;margin:.6em 0 .35em;font-weight:700}
+.s6 .left p{font-size:.79em;line-height:1.65;color:#5f6684}
+.s6 .left p b{color:#4338ca}
+.s6 .right{padding:1.2em 1.25em}
+.s6 .right h4{display:flex;align-items:center;gap:.45em;font-size:1.02em;font-weight:900;color:#1e2a38;margin-bottom:.75em}
+.s6 .right h4 .ic{width:1.15em;height:1.15em;color:#4f46e5;stroke-width:2}
+.s6 .rows{display:flex;flex-direction:column;gap:.42em}
+.s6 .row{display:flex;align-items:center;gap:.6em;background:#f8f7ff;border:1px solid #eff0ff;border-radius:.6em;
+  padding:.62em .85em;font-size:.86em;font-weight:800;color:#3f4763}
+.s6 .row .ic{width:1.2em;height:1.2em;color:#8b8cf0;stroke-width:1.9}
+.s6 .banner{margin-top:.75em;background:#eef2ff;border-radius:.6em;padding:.72em;text-align:center;
+  color:#3730a3;font-weight:900;font-size:.88em}
+
+/* ============ 07 MCP ============ */
+.s7{--ac:#7c3aed;--soft:#f3ebff}
+.s7 .hub{display:flex;align-items:center;justify-content:center;gap:1.1em;margin:.9em 0 .8em}
+.s7 .ai{background:#1b2028;color:#fff;border-radius:.45em;padding:.72em 1.5em;font-size:1em;font-weight:900;letter-spacing:.02em}
+.s7 .line{width:3.6em;height:2px;background:linear-gradient(90deg,#8b93a3,#c7d0dc);position:relative}
+.s7 .line::after{content:'';position:absolute;right:0;top:-2px;border-left:5px solid #c7d0dc;border-top:3px solid transparent;border-bottom:3px solid transparent}
+.s7 .mcp{width:8.3em;height:6.6em;border-radius:.85em;display:grid;place-items:center;gap:.1em;
+  background:linear-gradient(160deg,#8b5cf6,#6d28d9);color:#fff;box-shadow:0 1em 2.4em rgba(124,58,237,.4)}
+.s7 .mcp .ic{width:2.6em;height:2.6em;stroke-width:1.7}
+.s7 .mcp b{font-size:.92em;font-weight:900;letter-spacing:.06em}
+.s7 .pills{display:flex;flex-direction:column;gap:.5em}
+.s7 .pill{display:flex;align-items:center;gap:.55em;background:#fff;border:1px solid #e7ecf3;border-radius:999px;
+  padding:.5em 1.2em .5em .68em;font-size:1em;font-weight:800;color:#3f4763;box-shadow:0 .4em 1.2em rgba(23,32,43,.06)}
+.s7 .pill .ic{width:1.4em;height:1.4em;padding:.2em;border-radius:.35em;stroke-width:1.9}
+.s7 .pill.d .ic{background:#eaf2ff;color:#2563eb}
+.s7 .pill.b .ic{background:#eefbf3;color:#0f9d58}
+.s7 .pill.t .ic{background:#fff7e0;color:#b45309}
+.s7 .why{margin-top:.5em;padding:1em 1.4em;text-align:center}
+.s7 .why h4{display:flex;align-items:center;justify-content:center;gap:.45em;color:#7c3aed;font-weight:900;font-size:1em}
+.s7 .why h4 .ic{width:1.15em;height:1.15em;stroke-width:2.2}
+.s7 .why p{font-size:.8em;line-height:1.7;color:#5d6875;margin-top:.4em}
+.s7 .why p b{color:#5b21b6}
+
+/* ============ 08 Skill ============ */
+.s8{--ac:#e11d48;--soft:#ffe9ee}
+.s8 .top{display:flex;align-items:center;justify-content:center;gap:1.1em;margin:.3em 0 1.1em}
+.s8 .side{text-align:center;width:9.8em}
+.s8 .circle{width:3.9em;height:3.9em;border-radius:50%;display:grid;place-items:center;margin:0 auto .5em;
+  background:#f3f5f9;color:#8b95a3}
+.s8 .side.expert .circle{background:#fff0f4;color:#e11d48}
+.s8 .side h4{font-size:1em;font-weight:900;color:#3f4763}
+.s8 .side.expert h4{color:#e11d48}
+.s8 .side p{font-size:.76em;color:#8b95a3;margin-top:.3em;line-height:1.5}
+.s8 .side.expert p{color:#c0546b}
+.s8 .skill{background:#fff0f4;border:1px solid #ffd6de;border-radius:999px;padding:.55em 1.15em;
+  color:#e11d48;font-weight:900;font-size:.92em;white-space:nowrap;box-shadow:0 .5em 1.4em rgba(225,29,72,.12)}
+.s8 .sign{font-size:1.5em;font-weight:900;color:#c8d0db}
+.s8 .sign.x{color:#e11d48}
+.s8 .wrap{margin-top:.2em}
+.s8 .wrap h4{text-align:center;font-size:.88em;font-weight:900;color:#3f4763;margin-bottom:.65em}
+.s8 .items{display:grid;grid-template-columns:repeat(4,1fr);gap:.65em}
+.s8 .item{background:#fbfcfe;border:1px solid #eef1f6;border-radius:.7em;padding:.95em .6em;text-align:center;
+  font-size:.82em;font-weight:800;color:#5d6875}
+.s8 .item .ic{width:1.5em;height:1.5em;margin:0 auto .45em;color:#e11d48;stroke-width:1.8}
+.s8 .foot{text-align:center;font-size:.82em;color:#5d6875;margin-top:1em;line-height:1.7}
+.s8 .foot b{color:#e11d48}
+
+/* ============ 09 全景 ============ */
+.s9{--ac:#6366f1;--soft:#eceefe}
+.s9 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.85em;margin-top:1em}
+.s9 .item{border-radius:.85em;padding:1.4em .85em;text-align:center;border:1px solid transparent}
+.s9 .item h4{font-size:1.05em;font-weight:900;line-height:1.3}
+.s9 .item p{font-size:.8em;line-height:1.55;margin-top:.45em;opacity:.85}
+.s9 .c1{background:#f6ecff;border-color:#ecd9ff;color:#7c3aed}
+.s9 .c2{background:#e9f2ff;border-color:#d8e7ff;color:#2563eb}
+.s9 .c3{background:#fff8e5;border-color:#f9ecc8;color:#b45309}
+.s9 .c4{background:#e9fbf1;border-color:#cef0dd;color:#0f9d58}
+.s9 .c5{background:#e6fbf6;border-color:#c8f1e7;color:#0d9488}
+.s9 .c6{background:#ebebff;border-color:#dcdcff;color:#4f46e5}
+.s9 .c7{background:#f1e9ff;border-color:#e4d6ff;color:#7c3aed}
+.s9 .c8{background:#ffe9ee;border-color:#ffd5de;color:#e11d48}
+
+/* ============ HUD ============ */
+.bar-top{position:fixed;top:var(--strip);left:0;height:2px;width:0;z-index:30;background:linear-gradient(90deg,#a78bfa,#60a5fa,#34d399);transition:width .4s ease}
+.counter{position:fixed;left:22px;bottom:calc(var(--strip) + 11px);z-index:20;font-family:"SF Mono",Consolas,monospace;
+  font-size:11px;letter-spacing:.16em;color:#a3adba}
+.counter b{color:#1b2431;font-size:15px}
+.idx{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--strip) + 7px);z-index:20;display:flex;gap:4px;
+  padding:5px 9px;border-radius:999px;background:rgba(15,23,42,.045);border:1px solid rgba(15,23,42,.07);
+  backdrop-filter:blur(10px)}
+.idx button{width:20px;height:20px;border:0;border-radius:50%;background:transparent;cursor:pointer;
+  color:#98a3b3;font-size:9px;font-weight:800;font-family:"SF Mono",Consolas,monospace;transition:.22s}
+.idx button:hover{color:#0f172a;background:rgba(15,23,42,.08)}
+.idx button.on{background:#1b2431;color:#fff}
+.nav{position:fixed;top:50%;transform:translateY(-50%);z-index:20;width:38px;height:38px;border-radius:50%;
+  border:1px solid rgba(15,23,42,.09);background:rgba(255,255,255,.82);color:#3c4756;font-size:15px;cursor:pointer;
+  box-shadow:0 6px 18px rgba(15,23,42,.09);backdrop-filter:blur(8px);transition:.22s;display:grid;place-items:center}
+.nav:hover{background:#1b2431;color:#fff;transform:translateY(-50%) scale(1.08)}
+.nav:disabled{opacity:.22;cursor:default;transform:translateY(-50%);box-shadow:none}
+#prev{left:9px}#next{right:9px}
+.hint{position:fixed;right:22px;bottom:calc(var(--strip) + 11px);z-index:20;font-size:10.5px;color:#a3adba;letter-spacing:.08em}
+.hint kbd{font-family:inherit;background:rgba(15,23,42,.055);border:1px solid rgba(15,23,42,.09);
+  border-radius:3px;padding:1px 5px;color:#69737f}
+
+/* 超宽屏防拉伸 */
+.shead,.body{max-width:66em;width:100%;margin-left:auto;margin-right:auto}
+/* 偏高比例屏幕（4:3 / 竖屏）内容纵向均分，避免中部塌出大片空白 */
+@media (max-aspect-ratio:3/2){ .body{justify-content:space-evenly} }
+
+/* 深色页（封面）上的 HUD 反色 */
+body.dark-hud .idx{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.13)}
+body.dark-hud .idx button{color:#b6bdcb}
+body.dark-hud .idx button:hover{color:#fff;background:rgba(255,255,255,.14)}
+body.dark-hud .idx button.on{background:#f4f6fa;color:#141821}
+body.dark-hud .counter{color:#7f889a}
+body.dark-hud .counter b{color:#f1f4f9}
+body.dark-hud .hint{color:#7f889a}
+body.dark-hud .hint kbd{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14);color:#aeb7c4}
+body.dark-hud .nav{border-color:rgba(255,255,255,.17);background:rgba(18,22,29,.55);color:#e7ebf2;box-shadow:none}
+body.dark-hud .nav:hover{background:#f4f6fa;color:#12161e}
+
+/* ============ 响应式 ============ */
+@media (max-width:900px){
+  :root{--strip:16px}
+  .slide{font-size:clamp(12.5px,3.3vw,17px);overflow-y:auto;overflow-x:hidden;padding:2.6em 1.2em 2.4em}
+  .body{justify-content:flex-start;margin-top:1.2em}
+  .nav{display:none}
+  .s1 .notes>*, .s4 .grid>div, .s5 .cols>div, .s6 .grid>*, .s2 .pair>*, .s3 .flow>*
+    {min-width:0}
+  .s4 .editor, .s5 .sub, .s2 .pair{max-width:100%}
+  .s4 .code{font-size:.68em;min-height:0}
+  .s9 .item,.s8 .item{padding:.9em .5em}
+  .s1 .flow{flex-wrap:wrap;gap:.2em}
+  .s1 .notes,.s4 .grid,.s5 .cols,.s6 .grid,.s2 .pair{display:flex;flex-direction:column;gap:.9em}
+  .s2 .side+.side::before{display:none}
+  .s2 .side+.side{border-top:1px solid #e7ecf3;padding-top:.9em;margin-top:.9em}
+  .s3 .flow{grid-template-columns:1fr;gap:.5em}
+  .s3 .arw{transform:rotate(90deg)}
+  .s5 .top{grid-template-columns:1fr;gap:.6em}
+  .s5 .arw{transform:rotate(90deg)}
+  .s8 .top{flex-wrap:wrap;gap:.6em}
+  .s8 .items,.s9 .grid{grid-template-columns:1fr 1fr}
+  .idx,.hint{display:none}
+  .s0::after{display:none}
+  .s0::before{width:60%;opacity:.7}
+  .counter{left:12px;bottom:calc(var(--strip) + 8px);font-size:10px}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ 图标库 ============ -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-brain" viewBox="0 0 24 24">
+      <path d="M12 5.4v13.2"/>
+      <path d="M12 6.4a2.9 2.9 0 0 0-2.9 2.9 2.6 2.6 0 0 0-1 4.9v1a2.6 2.6 0 0 0 3.9 2.2"/>
+      <path d="M12 6.4a2.9 2.9 0 0 1 2.9 2.9 2.6 2.6 0 0 1 1 4.9v1a2.6 2.6 0 0 1-3.9 2.2"/>
+      <path d="M8.6 9.6h1.2M14.2 9.6h1.2M8.4 13.4h1.3M14.3 13.4h1.3"/>
+    </symbol>
+    <symbol id="i-quote" viewBox="0 0 24 24">
+      <path d="M9.6 16c-2 0-3.2-1.4-3.2-3.3 0-2.7 2-4.8 4.8-5.5"/>
+      <path d="M17.6 16c-2 0-3.2-1.4-3.2-3.3 0-2.7 2-4.8 4.8-5.5"/>
+    </symbol>
+    <symbol id="i-searchx" viewBox="0 0 24 24">
+      <circle cx="10.5" cy="10.5" r="6"/>
+      <path d="M15 15l5 5M8.2 8.2l4.6 4.6M12.8 8.2l-4.6 4.6"/>
+    </symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24">
+      <rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 20h6M12 17v3"/>
+    </symbol>
+    <symbol id="i-chip" viewBox="0 0 24 24">
+      <rect x="7" y="7" width="10" height="10" rx="2"/>
+      <path d="M10 4v3M14 4v3M10 17v3M14 17v3M4 10h3M4 14h3M17 10h3M17 14h3"/>
+    </symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24">
+      <path d="M9 3v5M15 3v5M7.5 8h9v3.4a4.5 4.5 0 0 1-9 0V8ZM12 15.9V21"/>
+    </symbol>
+    <symbol id="i-db" viewBox="0 0 24 24">
+      <ellipse cx="12" cy="6" rx="7" ry="3"/>
+      <path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/>
+      <path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>
+    </symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"/><path d="M3 12h18"/>
+      <path d="M12 3c3.8 4 3.8 14 0 18-3.8-4-3.8-14 0-18Z"/>
+    </symbol>
+    <symbol id="i-term" viewBox="0 0 24 24">
+      <rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10l2.6 2L7 14M12.4 14H16"/>
+    </symbol>
+    <symbol id="i-person" viewBox="0 0 24 24">
+      <circle cx="12" cy="8" r="3.4"/><path d="M5.4 19.4c.7-3.4 3.3-5.5 6.6-5.5s5.9 2.1 6.6 5.5"/>
+    </symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="3.2"/>
+      <path d="M12 3.4v2.2M12 18.4v2.2M20.6 12h-2.2M5.6 12H3.4M18.1 5.9l-1.6 1.6M7.5 16.5l-1.6 1.6M18.1 18.1l-1.6-1.6M7.5 7.5L5.9 5.9"/>
+    </symbol>
+    <symbol id="i-wrench" viewBox="0 0 24 24">
+      <path d="M15.2 4a4 4 0 0 0-3.5 5.9L4 17.6 6.4 20l7.7-7.7A4 4 0 0 0 20 8.8l-2.9 2.3-1.9-1.9L17.5 6A4 4 0 0 0 15.2 4Z"/>
+    </symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></symbol>
+    <symbol id="i-med" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M12 8.6v6.8M8.6 12h6.8"/></symbol>
+    <symbol id="i-stetho" viewBox="0 0 24 24">
+      <path d="M6 3.5v6a4 4 0 0 0 8 0v-6"/>
+      <path d="M10 13.5V16a4 4 0 0 0 8 0v-2"/><circle cx="18" cy="11.5" r="2.2"/>
+    </symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24">
+      <path d="M12 3l7 3v6c0 4.4-3 7.7-7 9-4-1.3-7-4.6-7-9V6l7-3Z"/><path d="M9 12l2.2 2.2L15.5 10"/>
+    </symbol>
+    <symbol id="i-flow" viewBox="0 0 24 24">
+      <circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="12" cy="18" r="2.2"/>
+      <path d="M8.2 6h7.6M7.1 8l3.8 8M16.9 8l-3.8 8"/>
+    </symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24">
+      <path d="M3 8h10M17 8h4M3 16h4M11 16h10"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>
+    </symbol>
+    <symbol id="i-clip" viewBox="0 0 24 24">
+      <rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z"/><path d="M8.6 13l2.4 2.4L15.6 11"/>
+    </symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v10H9l-5 4V5Z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7V5Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.6 4.6L19 7"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2.5L4.5 13.5H11l-1 8L19.5 10H13l0-7.5Z"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.4"/></symbol>
+  </defs>
+</svg>
+
+<div class="stage">
+  <div class="frame">
+    <!-- ================= 封面 ================= -->
+    <section class="slide s0 active">
+      <div class="ribbon">大模型知识分享</div>
+      <p class="kicker a" style="--d:.05s">MODEL LITERACY · 2026</p>
+      <h1 class="a" style="--d:.15s">AI 能力<em>进化论</em></h1>
+      <h3 class="a" style="--d:.25s">从大语言模型到智能体技能 —— 9 个概念，一条主线</h3>
+      <div class="chips a" style="--d:.35s">
+        <span>LLM</span><span>Token</span><span>Context</span><span>Prompt</span>
+        <span>Tool</span><span>Agent</span><span>MCP</span><span>Skill</span>
+      </div>
+      <button class="start a" id="startBtn" style="--d:.45s">开始放映 →</button>
+      <div class="film-tag mono">FRAME 00 / 09 · 35MM</div>
+    </section>
+
+    <!-- ================= 01 LLM ================= -->
+    <section class="slide s1">
+      <div class="ribbon">大模型知识分享</div>
+      <header class="shead a">
+        <div class="num">01</div>
+        <div>
+          <h2>大语言模型 <span class="en">(LLM)</span></h2>
+          <p>它不是更聪明的搜索引擎</p>
+        </div>
+      </header>
+      <div class="body">
+        <div class="flow">
+          <div class="item llm a" style="--d:.1s"><svg class="ic"><use href="#i-brain"/></svg><b>LLM</b></div>
+          <div class="op a" style="--d:.18s">=</div>
+          <div class="item gen a" style="--d:.26s"><svg class="ic"><use href="#i-quote"/></svg><b>概率生成器</b></div>
+          <div class="op neq a" style="--d:.34s">≠</div>
+          <div class="item kb a" style="--d:.42s"><svg class="ic"><use href="#i-searchx"/></svg><b>知识库</b></div>
+        </div>
+        <div class="notes">
+          <div class="note card a" style="--d:.5s">
+            <h4><i class="dot" style="background:#ef5350"></i>幻觉问题来源</h4>
+            <p>工作原理是基于当前词预测下一个词。追求的是<b>"听起来合理"</b>，而非绝对的事实正确。</p>
+          </div>
+          <div class="note card a" style="--d:.58s">
+            <h4><i class="dot" style="background:#10b981"></i>创造力之源</h4>
+            <p>正是因为"创造性接龙"的本质，它才能写诗、编故事、生成从未见过的代码结构。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 02 Token ================= -->
+    <section class="slide s2">
+      <div class="ribbon">大模型知识分享</div>
+      <header class="shead a">
+        <div class="num">02</div>
+        <div>
+          <h2>Token <span class="en">(词元)</span></h2>
+          <p>不仅仅是字或词，它是<span class="mark">AI 处理文本的最小单位</span></p>
+        </div>
+      </header>
+      <div class="body">
+        <div class="pair card a" style="--d:.1s">
+          <div class="side a">
+            <div class="q mono">"Hello World"</div>
+            <div class="chips"><span class="chip">Hello</span><span class="chip">World</span></div>
+            <div class="cnt">2 TOKENS</div>
+          </div>
+          <div class="side b a" style="--d:.2s">
+            <div class="q">"人工智能"</div>
+            <div class="chips"><span class="chip">人工</span><span class="chip">智能</span></div>
+            <div class="cnt">2 TOKENS</div>
+          </div>
+        </div>
+        <div class="warn a" style="--d:.28s">
+          <h4>避坑指南：汇率差</h4>
+          <div class="row">
+            <b>1 段中文内容</b>
+            <i>≈</i>
+            <b class="hl">1.5 ~ 2 倍英文 Token</b>
+          </div>
+          <p>生产环境大量调用 AI 时，改用<b>英文 Prompt（提示词）</b>，成本直接立省一半。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 03 Context ================= -->
+    <section class="slide s3">
+      <div class="ribbon">大模型知识分享</div>
+      <header class="shead a">
+        <div class="num">03</div>
+        <div>
+          <h2>Context <span class="en">(上下文窗口)</span></h2>
+          <p>决定 AI 表现上限的"办公桌"</p>
+        </div>
+      </header>
+      <div class="body">
+        <div class="flow">
+          <div class="item card a" style="--d:.1s">
+            <svg class="ic"><use href="#i-monitor"/></svg>
+            <h4>视野总量</h4>
+            <p>AI 一次能看的信息总量。系统提示词、历史对话、输入资料，全铺在这张桌子上。</p>
+          </div>
+          <div class="arw a" style="--d:.2s"><svg class="ic"><use href="#i-arrow"/></svg></div>
+          <div class="item card mid a" style="--d:.28s">
+            <svg class="ic"><use href="#i-chip"/></svg>
+            <h4>无真实记忆</h4>
+            <p>AI 没有任何真实记忆。每一次对话都是从零开始，纯靠桌上的内容理解当前处境。</p>
+          </div>
+          <div class="arw a" style="--d:.36s"><svg class="ic"><use href="#i-arrow"/></svg></div>
+          <div class="item card good a" style="--d:.44s">
+            <span class="cap">上限</span>
+            <h4>决定表现</h4>
+            <p>塞得好，它是专家；塞得差，它是废物。同一个模型在不同 Context 下表现天壤之别。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 04 Prompt ================= -->
+    <section class="slide s4">
+      <div class="ribbon">大模型知识分享</div>
+      <header class="shead a">
+        <div class="num">04</div>
+        <div>
+          <h2>Prompt <span class="en">(提示词)</span></h2>
+          <p>用自然语言给 AI 编程的工作指令</p>
+        </div>
+      </header>
+      <div class="body">
+        <div class="grid">
+          <div class="a" style="--d:.1s">
+            <div class="head bad"><svg class="ic"><use href="#i-x"/></svg>糟糕的指令（让 AI 猜）</div>
+            <div class="editor">
+              <div class="bar"><span></span><span></span><span></span><em>bad_prompt.txt</em></div>
+              <div class="code">帮我写个登录页面</div>
+              <div class="status"><span>&gt;_ Ready</span><span>UTF-8&nbsp;&nbsp;text</span></div>
+            </div>
+            <p class="cap bad">几乎没给约束，AI 只能靠猜。就像对实习生说"把这个弄一下"。</p>
+          </div>
+          <div class="a" style="--d:.22s">
+            <div class="head ok"><svg class="ic"><use href="#i-check"/></svg>优秀的指令（直接执行）</div>
+            <div class="editor">
+              <div class="bar"><span></span><span></span><span></span><em>good_prompt.txt</em></div>
+              <div class="code">你是<span class="k">高级前端工程师</span>。
+请实现登录页面：
+1. 包含注册邮箱和登录密码
+2. 输入框带自动验证功能（邮箱格式验证、密码长度验证）
+3. 使用 <span class="k">Tailwind CSS</span> 进行现代化样式设计</div>
+              <div class="status green"><span>&gt;_ Ready</span><span>UTF-8&nbsp;&nbsp;text</span></div>
+            </div>
+            <p class="cap">把角色、需求细节、样式方案全说清。AI 不用猜，直接输出高可靠结果。</p>
+          </div>
+        </div>
+        <div class="essence a" style="--d:.34s">
+          <svg class="ic" style="width:1.2em;height:1.2em;stroke-width:1.9"><use href="#i-target"/></svg>
+          本质：把脑子里的模糊想法，翻译成 <b>AI 能精确理解的结构化指令</b>。
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 05 Tool ================= -->
+    <section class="slide s5">
+      <div class="ribbon">大模型知识分享</div>
+      <header class="shead a">
+        <div class="num">05</div>
+        <div>
+          <h2>Tool <span class="en">(工具)</span></h2>
+          <p>给 AI 装上手脚，从参谋到执行者的质变</p>
+        </div>
+      </header>
+      <div class="body">
+        <div class="top">
+          <div class="panel card a" style="--d:.1s">
+            <svg class="ic"><use href="#i-chat"/></svg>
+            <h4>只能说</h4>
+            <p>告诉你代码怎么改，<br>但没法真去改文件。</p>
+          </div>
+          <div class="arw a" style="--d:.2s"><svg class="ic"><use href="#i-arrow"/></svg></div>
+          <div class="panel right a" style="--d:.28s">
+            <svg class="ic"><use href="#i-play"/></svg>
+            <h4>直接做</h4>
+            <p>读写文件、运行命令、打开浏览器。<br>真正替代部分人类劳动！</p>
+          </div>
+        </div>
+        <div class="case card a" style="--d:.36s">
+          <h4><svg class="ic" style="width:1.1em;height:1.1em"><use href="#i-term"/></svg>真实场景：让 AI "帮我发封邮件请假"</h4>
+          <div class="cols">
+            <div class="sub">
+              <h5><svg class="ic" style="width:1em;height:1em;color:#e04a58;stroke-width:2.4"><use href="#i-x"/></svg>没有工具时</h5>
+              <div class="bubble">AI："好的，这是请假邮件模板：'老板我生病了…'，请您复制后打开邮箱发送。"</div>
+              <div class="foot">你得自己复制、打开邮箱、填收件人、点击发送…</div>
+            </div>
+            <div class="sub ok">
+              <h5><svg class="ic" style="width:1em;height:1em;stroke-width:2.4"><use href="#i-check"/></svg>有了工具后</h5>
+              <div class="bubble tool">&gt;&gt; AI 调用 [发送邮件] 工具…<br>AI："已经帮您把请假邮件发给老板了，好好休息！"</div>
+              <div class="foot" style="color:#0b8a4f">AI 直接帮你发完了，你接着睡就行！</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 06 Agent ================= -->
+    <section class="slide s6">
+      <div class="ribbon">大模型知识分享</div>
+      <header class="shead a">
+        <div class="num">06</div>
+        <div>
+          <h2>Agent <span class="en">(智能体)</span></h2>
+          <p>最容易被误解的概念：有工具 ≠ 智能体</p>
+        </div>
+      </header>
+      <div class="body">
+        <div class="grid">
+          <div class="left a" style="--d:.1s">
+            <div class="avatar">
+              <svg class="ic"><use href="#i-person"/></svg>
+              <svg class="ic small"><use href="#i-gear"/></svg>
+            </div>
+            <h4>有 Agent 的 AI<br>（项目经理）</h4>
+            <div class="quote">"帮我分析销售问题"</div>
+            <p>AI <b>自主查数据、洗数据、做图表、写报告</b>。<br>自主决定步骤与工具组合。</p>
+          </div>
+          <div class="right card a" style="--d:.24s">
+            <h4><svg class="ic"><use href="#i-bolt"/></svg>核心：自主决策能力</h4>
+            <div class="rows">
+              <div class="row"><svg class="ic"><use href="#i-brain"/></svg>自己拆解任务</div>
+              <div class="row"><svg class="ic"><use href="#i-wrench"/></svg>自主选择工具</div>
+              <div class="row"><svg class="ic"><use href="#i-refresh"/></svg>遇到问题反思调整</div>
+            </div>
+            <div class="banner">你给的是目标，不是步骤。</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 07 MCP ================= -->
+    <section class="slide s7">
+      <div class="ribbon">大模型知识分享</div>
+      <header class="shead a">
+        <div class="num">07</div>
+        <div>
+          <h2>MCP <span class="en">(模型上下文协议)</span></h2>
+          <p>AI 界的 Type-C 接口</p>
+        </div>
+      </header>
+      <div class="body">
+        <div class="hub">
+          <div class="ai a" style="--d:.08s">任意 AI</div>
+          <div class="line a" style="--d:.16s"></div>
+          <div class="mcp a" style="--d:.24s">
+            <svg class="ic"><use href="#i-plug"/></svg>
+            <b>MCP</b>
+          </div>
+          <div class="pills">
+            <div class="pill d a" style="--d:.34s"><svg class="ic"><use href="#i-db"/></svg>数据库</div>
+            <div class="pill b a" style="--d:.42s"><svg class="ic"><use href="#i-globe"/></svg>浏览器</div>
+            <div class="pill t a" style="--d:.5s"><svg class="ic"><use href="#i-term"/></svg>终端</div>
+          </div>
+        </div>
+        <div class="why card a" style="--d:.58s">
+          <h4><svg class="ic"><use href="#i-bolt"/></svg>为什么需要 MCP？</h4>
+          <p>以前让 AI 连数据库要写一套代码，操作浏览器又要写一套。<br>
+          有了 MCP，开发者只要<b>按标准协议暴露能力</b>，任何支持 MCP 的 AI 就能直接调用。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 08 Skill ================= -->
+    <section class="slide s8">
+      <div class="ribbon">大模型知识分享</div>
+      <header class="shead a">
+        <div class="num">08</div>
+        <div>
+          <h2>Agent Skill <span class="en">(智能体技能)</span></h2>
+          <p>让 Agent 从"全科医生"变"专科专家"</p>
+        </div>
+      </header>
+      <div class="body">
+        <div class="top">
+          <div class="side a" style="--d:.1s">
+            <div class="circle"><svg class="ic"><use href="#i-med"/></svg></div>
+            <h4>全科医生 (Agent)</h4>
+            <p>啥都能做，但啥都做的一般</p>
+          </div>
+          <div class="sign a" style="--d:.18s">+</div>
+          <div class="skill a" style="--d:.26s">Skill（技能包）</div>
+          <div class="sign x a" style="--d:.34s">×</div>
+          <div class="side expert a" style="--d:.42s">
+            <div class="circle"><svg class="ic"><use href="#i-gear"/></svg></div>
+            <h4>专科专家</h4>
+            <p>特定任务 60 分 → 90 分</p>
+          </div>
+        </div>
+        <div class="wrap a" style="--d:.5s">
+          <h4>封装复用的技能包包含：</h4>
+          <div class="items">
+            <div class="item"><svg class="ic"><use href="#i-chat"/></svg>专属系统提示词</div>
+            <div class="item"><svg class="ic"><use href="#i-flow"/></svg>固定工作流程</div>
+            <div class="item"><svg class="ic"><use href="#i-sliders"/></svg>特定工具组合</div>
+            <div class="item"><svg class="ic"><use href="#i-clip"/></svg>质量检查标准</div>
+          </div>
+        </div>
+        <div class="foot a" style="--d:.6s">
+          Agent 让 AI 有了<b>自主决策能力</b>，而 Skill 让 AI 有了<b>专业化深度</b>。
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 09 全景 ================= -->
+    <section class="slide s9">
+      <div class="ribbon">大模型知识分享</div>
+      <header class="shead a">
+        <div class="num">09</div>
+        <div>
+          <h2>AI 能力进化的完整路径</h2>
+          <p>每一层的出现，都是因为上一层有"致命缺陷"</p>
+        </div>
+      </header>
+      <div class="body">
+        <div class="grid">
+          <div class="item c1 a" style="--d:.06s"><h4>大语言模型 (LLM)</h4><p>给了 AI 思考能力<br>（概率生成）</p></div>
+          <div class="item c2 a" style="--d:.12s"><h4>Token</h4><p>是它思考的语言单位</p></div>
+          <div class="item c3 a" style="--d:.18s"><h4>Context</h4><p>决定它能同时思考多少信息</p></div>
+          <div class="item c4 a" style="--d:.24s"><h4>Prompt</h4><p>决定它往哪个方向思考</p></div>
+          <div class="item c5 a" style="--d:.3s"><h4>Tool</h4><p>让它从「指挥说」<br>变成「能动手」</p></div>
+          <div class="item c6 a" style="--d:.36s"><h4>Agent</h4><p>让它从「听指令」<br>变成「能决策」</p></div>
+          <div class="item c7 a" style="--d:.42s"><h4>MCP</h4><p>让它能无缝连接一切工具</p></div>
+          <div class="item c8 a" style="--d:.48s"><h4>Skill</h4><p>让它在特定领域做到专精</p></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- 齿孔 -->
+<div class="rain top" id="rainTop"></div>
+<div class="rain bot" id="rainBot"></div>
+<div class="bar-top" id="progress"></div>
+
+<!-- HUD -->
+<div class="counter"><b id="cur">00</b> / <span id="total">09</span></div>
+<div class="idx" id="idx"></div>
+<div class="hint"><kbd>←</kbd><kbd>→</kbd> 翻页 · <kbd>F</kbd> 全屏 · <kbd>Home</kbd> 回封面</div>
+<button class="nav" id="prev" aria-label="上一页">‹</button>
+<button class="nav" id="next" aria-label="下一页">›</button>
+
+<script>
+(function(){
+  'use strict';
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var total = slides.length;
+  var cur = 0;
+
+  /* ---- 齿孔生成 ---- */
+  function fillRain(el){
+    var w = window.innerWidth, n = Math.ceil(w / 29) + 2, i;
+    el.innerHTML = '';
+    for(i = 0; i < n; i++){
+      var d = document.createElement('div');
+      d.className = 'hole';
+      el.appendChild(d);
+    }
+  }
+  fillRain(document.getElementById('rainTop'));
+  fillRain(document.getElementById('rainBot'));
+
+  /* ---- 索引 ---- */
+  var idx = document.getElementById('idx');
+  slides.forEach(function(s, i){
+    var b = document.createElement('button');
+    b.textContent = i === 0 ? '00' : (i < 10 ? '0' + i : '' + i);
+    b.title = i === 0 ? '封面' : '第 ' + i + ' 页';
+    b.addEventListener('click', function(){ go(i); });
+    idx.appendChild(b);
+  });
+  var idxBtns = Array.prototype.slice.call(idx.children);
+
+  /* ---- 页码 ---- */
+  function pad(n){ return n < 10 ? '0' + n : '' + n; }
+
+  function go(n){
+    if(n < 0) n = 0;
+    if(n > total - 1) n = total - 1;
+    if(n === cur && slides[cur].classList.contains('active')) return;
+    slides[cur].classList.remove('active');
+    cur = n;
+    slides[cur].classList.add('active');
+    document.getElementById('cur').textContent = pad(cur);
+    document.getElementById('progress').style.width = (cur / (total - 1) * 100) + '%';
+    idxBtns.forEach(function(b, k){ b.classList.toggle('on', k === cur); });
+    document.body.classList.toggle('dark-hud', slides[cur].classList.contains('s0'));
+    document.getElementById('prev').disabled = cur === 0;
+    document.getElementById('next').disabled = cur === total - 1;
+  }
+
+  document.getElementById('prev').addEventListener('click', function(){ go(cur - 1); });
+  document.getElementById('next').addEventListener('click', function(){ go(cur + 1); });
+  document.getElementById('startBtn').addEventListener('click', function(){ go(1); });
+
+  /* ---- 键盘 ---- */
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' '){ e.preventDefault(); go(cur + 1); }
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ e.preventDefault(); go(cur - 1); }
+    else if(e.key === 'Home'){ e.preventDefault(); go(0); }
+    else if(e.key === 'End'){ e.preventDefault(); go(total - 1); }
+    else if(e.key === 'f' || e.key === 'F'){ toggleFull(); }
+  });
+
+  /* ---- 滚轮 ---- */
+  var lock = false;
+  window.addEventListener('wheel', function(e){
+    if(lock) return;
+    if(Math.abs(e.deltaY) < 18) return;
+    lock = true;
+    go(cur + (e.deltaY > 0 ? 1 : -1));
+    setTimeout(function(){ lock = false; }, 620);
+  }, {passive:true});
+
+  /* ---- 触摸滑动 ---- */
+  var sx = 0, sy = 0;
+  window.addEventListener('touchstart', function(e){
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+  }, {passive:true});
+  window.addEventListener('touchend', function(e){
+    var dx = e.changedTouches[0].clientX - sx;
+    var dy = e.changedTouches[0].clientY - sy;
+    if(Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy)) go(cur + (dx < 0 ? 1 : -1));
+  }, {passive:true});
+
+  /* ---- 全屏 ---- */
+  function toggleFull(){
+    if(!document.fullscreenElement){
+      if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+    }else if(document.exitFullscreen){ document.exitFullscreen(); }
+  }
+
+  /* ---- 自适应齿孔 ---- */
+  window.addEventListener('resize', function(){
+    fillRain(document.getElementById('rainTop'));
+    fillRain(document.getElementById('rainBot'));
+  });
+
+  /* ---- 初始化：支持 ?p=3 或 #3 直接跳到某一帧 ---- */
+  document.getElementById('total').textContent = pad(total - 1);
+  var start = 0, mm = /[?&]p=(\d+)/.exec(location.search);
+  if(mm){ start = parseInt(mm[1], 10) || 0; }
+  else if(/^#\d+$/.test(location.hash)){ start = parseInt(location.hash.slice(1), 10); }
+  slides[0].classList.remove('active');
+  go(start);
+  document.getElementById('prev').disabled = cur === 0;
+})();
+</script>
+</body>
+</html>

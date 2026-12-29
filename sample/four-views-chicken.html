@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>一题四看 · 鸡兔同笼版</title>
+<style>
+:root{
+  --ink:#2a2f4a;--ink2:#5c6488;--ink3:#8a92b5;--line:#e5e8f6;
+  --card:rgba(255,255,255,.93);--shadow:0 12px 34px rgba(72,84,158,.12);
+  --purple:#7c6cf6;--blue:#4a7cf7;--deep:#185fa5;--orange:#d98218;--gold:#e8a417;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);
+  background:linear-gradient(135deg,#f2f0ff,#eef3ff 46%,#e7efff);overflow:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(60em 40em at 10% -10%,rgba(139,108,248,.13),transparent 60%),
+             radial-gradient(56em 38em at 95% 5%,rgba(74,124,247,.13),transparent 62%)}
+body.frame169{display:grid;place-items:center;background:linear-gradient(135deg,#dfe3f5,#e9edf9)}
+body.frame169 .app{height:min(100vh,56.25vw);width:min(100vw,177.78vh);max-width:none}
+.app{position:relative;z-index:1;height:100vh;width:100%;max-width:1600px;margin:0 auto;
+  padding:10px 16px 12px;display:flex;flex-direction:column;gap:7px}
+
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:14px;flex:none;min-height:42px}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.logo{width:40px;height:40px;flex:none;border-radius:14px;display:grid;place-items:center;color:#fff;
+  font-size:20px;font-weight:800;background:linear-gradient(135deg,#8b6cf8,#4a7cf7);
+  box-shadow:0 8px 18px rgba(108,90,236,.3)}
+h1{font-size:19px;margin:0 0 1px;font-weight:800;letter-spacing:.3px;white-space:nowrap}
+h1 span{font-size:13px;font-weight:600;color:var(--ink2)}
+.brand p{margin:0;font-size:11.5px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stats{display:flex;gap:7px;flex:none}
+.stat{min-width:78px;text-align:center;padding:5px 10px;border-radius:13px;background:rgba(255,255,255,.82);
+  border:1px solid rgba(255,255,255,.9);box-shadow:0 4px 12px rgba(72,84,158,.07)}
+.stat b{display:block;font-size:16px;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--purple)}
+.stat span{display:block;font-size:10px;color:var(--ink3);margin-top:1px}
+.stat.hl b{color:var(--orange)}
+.stat.bad b{color:#c0453c}
+
+.syncbar{display:flex;align-items:center;gap:10px;padding:5px 13px;flex:none;border-radius:12px;
+  background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.9);font-size:11.5px;color:var(--ink2);min-height:25px}
+.syncbar .pulse{width:7px;height:7px;border-radius:50%;background:var(--purple);flex:none;
+  box-shadow:0 0 0 4px rgba(124,108,246,.14)}
+.syncbar b{color:var(--ink)}
+.syncbar .right{margin-left:auto;color:var(--ink3);white-space:nowrap}
+
+.stage{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0}
+.panel{background:var(--card);border:1px solid rgba(255,255,255,.95);border-radius:18px;
+  box-shadow:var(--shadow);padding:9px 12px 11px;display:flex;flex-direction:column;min-height:0}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;flex:none;margin-bottom:6px}
+.panel-head .title{font-size:13px;font-weight:800;display:flex;align-items:center;gap:8px}
+.panel-head .title small{font-weight:500;font-size:11px;color:var(--ink3)}
+.chips{display:flex;gap:5px;flex-wrap:wrap}
+.chip{border:1.5px solid var(--line);background:#fbfcff;border-radius:10px;padding:4px 10px;
+  font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit;color:var(--ink2);transition:.18s}
+.chip:hover{transform:translateY(-1px);border-color:var(--purple);color:var(--purple)}
+.chip.on{background:linear-gradient(135deg,#8b6cf8,#4a7cf7);color:#fff;border-color:transparent;
+  box-shadow:0 5px 13px rgba(108,90,236,.28)}
+
+.canvas-wrap{position:relative;flex:1;min-height:0;border-radius:14px;overflow:hidden;
+  background:radial-gradient(circle at 50% 38%,#c9ced8 0%,#b6bcc8 58%,#a4abb9 100%);
+  border:1px solid #a9b0bd;cursor:grab;touch-action:none}
+.canvas-wrap.grabbing{cursor:grabbing}
+#plotSvg{display:block;width:100%;height:100%}
+#plotSvg .grid{stroke:rgba(255,255,255,.42);stroke-width:1}
+#plotSvg .axis{stroke:#46506b;stroke-width:2}
+#plotSvg .tick{fill:#39435e;font-size:11px;font-family:ui-monospace,Consolas,monospace}
+#plotSvg .axis-name{fill:#39435e;font-size:12.5px;font-weight:800}
+#plotSvg .line-head{stroke:#185fa5;stroke-width:3.4;stroke-linecap:round}
+#plotSvg .line-legs{stroke:#d98218;stroke-width:3.4;stroke-linecap:round}
+#plotSvg .line-thin{stroke-width:1.2;opacity:.35}
+#plotSvg .pt{fill:#fff;stroke:#185fa5;stroke-width:1.6;pointer-events:none;transition:r .18s,fill .18s}
+#plotSvg .pt.cur{fill:#7c6cf6;stroke:#fff;stroke-width:2.4}
+#plotSvg .pt-hit{fill:transparent;pointer-events:all;cursor:pointer}
+#plotSvg .pt-group:hover .pt:not(.cur){fill:#ffe6a8}
+#plotSvg .cross{stroke:#e8a417;stroke-width:3.4;fill:#fff}
+#plotSvg .cross.bad{stroke:#c0453c;fill:none;stroke-dasharray:5 4}
+#plotSvg .cross-lab{font-size:13px;font-weight:800;fill:#2a2f4a;font-family:ui-monospace,Consolas,monospace}
+#plotSvg .line-lab{font-size:12px;font-weight:800;font-family:ui-monospace,Consolas,monospace}
+#plotSvg .lg-t{font-size:12px;fill:#39435e}
+#plotSvg .lg-b{font-size:13px;font-weight:800;fill:#2a2f4a}
+#plotSvg .lg-b.bad-t{fill:#c0453c}
+#plotSvg .out-lab{font-size:12px;font-weight:800;fill:#c0453c}
+#plotSvg .lg-s{font-size:11px;fill:#5c6488}
+#plotSvg .pt-lab{font-size:11px;font-weight:700;fill:#2a2f4a;font-family:ui-monospace,Consolas,monospace}
+.canvas-badge{position:absolute;left:11px;top:10px;background:rgba(255,255,255,.9);border:1px solid #fff;
+  border-radius:10px;padding:4px 10px;font-size:11px;font-weight:700;color:var(--ink2);pointer-events:none}
+.canvas-badge b{color:var(--purple);font-variant-numeric:tabular-nums}
+.nctrl{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;align-items:center;
+  justify-content:center;flex-wrap:wrap;gap:6px 10px;max-width:94%;
+  background:rgba(255,255,255,.94);border:1px solid #fff;border-radius:14px;padding:6px 12px;
+  box-shadow:0 6px 18px rgba(40,48,80,.16)}
+.nctrl button{width:24px;height:24px;border-radius:8px;border:1px solid var(--line);background:#f7f8ff;
+  font-size:15px;font-weight:800;color:var(--purple);cursor:pointer;line-height:1;font-family:inherit}
+.nctrl button:hover{background:#eae7ff}
+.nctrl input[type=range]{width:clamp(86px,12vw,170px);accent-color:var(--purple);cursor:pointer}
+.nctrl span{font-size:11.5px;color:var(--ink2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.nctrl b{font-size:13px;color:var(--purple)}
+.nctrl .sep{width:1px;height:18px;background:var(--line)}
+.corner-tip{position:absolute;right:11px;bottom:12px;font-size:10.5px;color:#3d4560;pointer-events:none}
+
+.views{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;flex:none;
+  height:clamp(178px,25vh,252px)}
+.view-card{background:var(--card);border:1.5px solid rgba(255,255,255,.95);border-radius:16px;
+  box-shadow:var(--shadow);padding:9px 11px;display:flex;flex-direction:column;min-width:0;cursor:pointer;
+  transition:transform .2s,border-color .2s,opacity .2s,box-shadow .2s}
+.view-card:hover{transform:translateY(-3px);box-shadow:0 12px 26px rgba(72,84,158,.2)}
+.view-card.active{border-color:var(--purple);box-shadow:0 0 0 2px rgba(124,108,246,.22),var(--shadow)}
+.view-card.dim{opacity:.48}
+.vc-head{display:flex;align-items:center;gap:7px;flex:none;margin-bottom:6px}
+.vc-no{width:20px;height:20px;flex:none;border-radius:7px;display:grid;place-items:center;font-size:11px;
+  font-weight:800;color:#fff;background:linear-gradient(135deg,#8b6cf8,#4a7cf7)}
+.vc-head b{font-size:12.5px;white-space:nowrap}
+.vc-tag{font-size:10px;color:var(--ink3);margin-left:auto;white-space:nowrap}
+.vc-body{flex:1;min-height:0;overflow:auto;font-size:11.5px;line-height:1.55;color:var(--ink2)}
+.vc-body::-webkit-scrollbar{width:5px}
+.vc-body::-webkit-scrollbar-thumb{background:#d5d9ee;border-radius:4px}
+.vc-foot{flex:none;margin-top:5px;padding-top:5px;border-top:1px solid var(--line);font-size:10px;color:var(--ink3)}
+.chips-row{display:flex;flex-wrap:wrap;gap:4px}
+.mini{display:inline-block;padding:2px 6px;border-radius:7px;background:#f2f4fc;border:1px solid #e7eaf7;
+  font-size:11px;font-variant-numeric:tabular-nums;color:var(--ink2);white-space:nowrap}
+.mini.on{background:linear-gradient(135deg,#8b6cf8,#4a7cf7);color:#fff;border-color:transparent;font-weight:800}
+.mini.hit{background:#fff3d6;border-color:#eecb76;color:#8a5410;font-weight:800}
+.mini[data-r]{cursor:pointer;transition:transform .16s,border-color .16s}
+.mini.on.hit{background:linear-gradient(135deg,#8b6cf8,#4a7cf7);color:#fff;border-color:#e8a417;
+  box-shadow:0 0 0 2px rgba(232,164,23,.35)}
+.mini[data-r]:hover{transform:translateY(-2px);border-color:var(--purple);color:var(--purple)}
+.mini[data-r].on:hover,.mini[data-r].hit:hover{color:#fff}
+.mini.arrow{background:none;border:none;color:var(--ink3);padding:2px 1px}
+.code{font-family:ui-monospace,Consolas,monospace;font-size:10.8px;line-height:1.65;color:#33406b;
+  background:#f5f6fd;border:1px solid #e9ebf8;border-radius:9px;padding:6px 8px;white-space:pre-wrap}
+.code em{font-style:normal;color:var(--purple);font-weight:700}
+.formula{font-family:ui-monospace,Consolas,monospace;font-size:14px;font-weight:800;color:var(--purple);
+  text-align:center;padding:4px 0;letter-spacing:.2px}
+.sub-formula{text-align:center;font-size:11.5px;color:var(--ink2)}
+.calc{margin-top:6px;padding:5px 8px;border-radius:9px;background:#fff6e9;border:1px solid #f6dfb8;
+  text-align:center;font-size:12px;color:#8a5410;font-weight:700;font-variant-numeric:tabular-nums}
+.calc.bad{background:#fdeeee;border-color:#f2c9c5;color:#a03a32}
+.legend{display:flex;align-items:center;gap:7px;margin-bottom:5px;font-size:11.5px}
+.legend i{width:15px;height:4px;border-radius:3px;display:inline-block;flex:none}
+.note{font-size:11px;color:var(--ink2);line-height:1.6}
+.note b{color:var(--purple)}
+.warn{font-size:10.5px;color:#a06a12;background:#fff6e9;border-radius:8px;padding:4px 7px;margin-top:6px}
+.warn.bad{color:#a03a32;background:#fdeeee}
+
+.toolbar{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;flex:none;min-height:32px}
+.fab{border:1px solid rgba(226,230,246,.9);background:#fff;color:var(--ink);font-family:inherit;
+  font-size:11.5px;font-weight:700;padding:6px 12px;border-radius:13px;cursor:pointer;
+  display:inline-flex;align-items:center;gap:5px;box-shadow:0 4px 12px rgba(72,84,158,.1);
+  transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s,background .22s,color .22s}
+.fab .ic{font-size:13px;line-height:1}
+.fab:hover{transform:translateY(-3px) scale(1.06);box-shadow:0 10px 22px rgba(84,80,220,.24);
+  background:linear-gradient(135deg,#8b6cf8,#4a7cf7);color:#fff}
+.fab.on{background:linear-gradient(135deg,#8b6cf8,#4a7cf7);color:#fff;box-shadow:0 8px 18px rgba(108,90,236,.3)}
+
+.overlay{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px}
+.overlay[hidden]{display:none}
+.ov-mask{position:absolute;inset:0;background:rgba(30,34,60,.44)}
+.ov-box{position:relative;width:min(900px,100%);max-height:min(84vh,760px);background:#fff;border-radius:20px;
+  box-shadow:0 24px 60px rgba(30,34,70,.3);display:flex;flex-direction:column;overflow:hidden}
+.ov-head{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line);flex:none}
+.ov-head h3{margin:0;font-size:16px}
+.ov-head .close{margin-left:auto;border:none;background:#f2f4fc;border-radius:9px;width:28px;height:28px;
+  font-size:18px;cursor:pointer;color:var(--ink2);line-height:1;font-family:inherit}
+.ov-tabs{display:flex;gap:6px;padding:10px 18px 0;flex:none}
+.ov-tab{border:1px solid var(--line);background:#fbfcff;border-radius:10px;padding:5px 12px;font-size:12px;
+  font-weight:700;color:var(--ink2);cursor:pointer;font-family:inherit}
+.ov-tab.on{background:linear-gradient(135deg,#8b6cf8,#4a7cf7);color:#fff;border-color:transparent}
+.ov-body{padding:12px 18px 20px;overflow:auto;font-size:12.5px;line-height:1.65;color:var(--ink2)}
+.ov-body h4{margin:14px 0 7px;font-size:13.5px;color:var(--ink)}
+.ov-body table{width:100%;border-collapse:collapse;font-size:11.5px}
+.ov-body th,.ov-body td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.ov-body th{background:#f5f6fd;color:var(--ink);font-weight:700}
+.ov-body td b{color:var(--purple)}
+.ov-body .key{background:#f3f0ff;border-left:3px solid var(--purple);padding:8px 11px;border-radius:0 9px 9px 0;margin:9px 0}
+.ov-body ul{margin:6px 0;padding-left:20px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);z-index:80;opacity:0;
+  background:linear-gradient(135deg,#6f5ce0,#4a7cf7);color:#fff;padding:10px 18px;border-radius:13px;
+  font-size:13px;font-weight:700;box-shadow:0 12px 28px rgba(72,84,180,.34);pointer-events:none;
+  transition:opacity .25s,transform .25s;max-width:86vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (orientation:portrait),(max-width:720px){
+  body.frame169{display:block}
+  body.frame169 .app{height:auto;width:100%}
+  body{overflow:auto}
+  .app{height:auto;min-height:100vh;padding:12px 10px 18px}
+  .topbar{flex-wrap:wrap;gap:8px}
+  .stats{width:100%;justify-content:space-between}
+  .stat{flex:1;min-width:0;padding:4px 5px}
+  .stat b{font-size:14px}
+  .syncbar .right{display:none}
+  .canvas-wrap{height:320px;flex:none}
+  .views{grid-template-columns:repeat(2,minmax(0,1fr));height:auto}
+  .view-card{min-height:196px}
+  .nctrl input[type=range]{width:92px}
+  .corner-tip{display:none}
+  .toolbar{gap:6px}
+  .fab{font-size:11px;padding:6px 9px}
+}
+@media (orientation:portrait) and (max-width:420px){
+  .views{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body class="frame169">
+<div class="app">
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo">4</div>
+      <div>
+        <h1>一题四看 · 鸡兔同笼 <span>· 同一个问题，四种看法</span></h1>
+        <p>小升初数学 · 算术 / 枚举 / 代数 / 几何：同一道题的四种看法</p>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="stH">35</b><span>总头数 H</span></div>
+      <div class="stat"><b id="stL">94</b><span>总腿数 L</span></div>
+      <div class="stat hl" id="stAnsBox"><b id="stAns">12 / 23</b><span>兔 / 鸡</span></div>
+      <div class="stat"><b id="stView">全景</b><span>聚焦视角</span></div>
+    </div>
+  </div>
+
+  <div class="syncbar">
+    <span class="pulse"></span>
+    <span>四栏共用同一份状态 <b>(H, L, r)</b>：改头数 / 腿数、点坐标上的整数格点、点任一视角，四处同步高亮</span>
+    <span class="right" id="syncRight">x + y = 35　·　4x + 2y = 94</span>
+  </div>
+
+  <div class="stage">
+    <section class="panel">
+      <div class="panel-head">
+        <div class="title">坐标系：两条直线的交点 <small id="plotHint">x = 兔数，y = 鸡数 · 等比例坐标轴</small></div>
+        <div class="chips" id="presetChips">
+          <button class="chip on" data-preset="classic">经典 35头 94腿</button>
+          <button class="chip" data-preset="small">小试 8头 26腿</button>
+          <button class="chip" data-preset="odd">奇数腿 35头 95腿</button>
+          <button class="chip" data-preset="over">腿太多 10头 44腿</button>
+          <button class="chip" data-preset="allc">全鸡 10头 20腿</button>
+          <button class="chip" data-preset="allr">全兔 10头 40腿</button>
+        </div>
+      </div>
+      <div class="canvas-wrap" id="canvasWrap">
+        <svg id="plotSvg" viewBox="0 0 900 460" preserveAspectRatio="xMidYMid meet"></svg>
+        <div class="canvas-badge" id="canvasBadge">35 头 · 94 腿 · <b>12 兔 23 鸡</b></div>
+        <div class="nctrl">
+          <span>头 H <b id="hVal">35</b></span>
+          <input type="range" id="hRange" min="3" max="40" value="35">
+          <span class="sep"></span>
+          <span>腿 L <b id="lVal">94</b></span>
+          <button id="lMinus" title="腿数 −1">−</button>
+          <input type="range" id="lRange" min="4" max="160" value="94">
+          <button id="lPlus" title="腿数 +1">+</button>
+        </div>
+        <div class="corner-tip">滚轮缩放 · 拖拽平移 · 点格点改假设</div>
+      </div>
+    </section>
+
+    <div class="views" id="views">
+      <div class="view-card" data-view="0">
+        <div class="vc-head"><span class="vc-no">1</span><b>算术视角</b><span class="vc-tag">假设法 · 不设未知数</span></div>
+        <div class="vc-body" id="vc0"></div>
+        <div class="vc-foot">只用已知数倒推，一个字母都不写</div>
+      </div>
+      <div class="view-card" data-view="1">
+        <div class="vc-head"><span class="vc-no">2</span><b>计算机视角</b><span class="vc-tag">枚举 · 可执行的步骤</span></div>
+        <div class="vc-body" id="vc1"></div>
+        <div class="vc-foot">不用想公式，规则正确就保证算对</div>
+      </div>
+      <div class="view-card" data-view="2">
+        <div class="vc-head"><span class="vc-no">3</span><b>代数视角</b><span class="vc-tag">方程组 · 代入消元</span></div>
+        <div class="vc-body" id="vc2"></div>
+        <div class="vc-foot">两个条件同时成立，压成两行式子</div>
+      </div>
+      <div class="view-card" data-view="3">
+        <div class="vc-head"><span class="vc-no">4</span><b>几何视角</b><span class="vc-tag">两条直线 · 找交点</span></div>
+        <div class="vc-body" id="vc3"></div>
+        <div class="vc-foot">一个方程 = 一条线，交点 = 同时满足</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <button class="fab" id="btnPlay"><span class="ic">▶</span>播放枚举</button>
+    <button class="fab" id="btnClassic"><span class="ic">35</span>经典题</button>
+    <button class="fab" id="btnRandom"><span class="ic">⟳</span>随机出题</button>
+    <button class="fab" id="btnNoSol"><span class="ic">!</span>无解演示</button>
+    <button class="fab" id="btnReset"><span class="ic">↺</span>复位</button>
+    <button class="fab on" id="btnFrame"><span class="ic">⛶</span><span id="frameTxt">16:9 画幅</span></button>
+    <button class="fab" id="btnTeacher"><span class="ic">▤</span>教师提示卡</button>
+    <button class="fab" id="btnHelp"><span class="ic">?</span>原理</button>
+  </div>
+</div>
+
+<div class="overlay" id="teacherCard" hidden>
+  <div class="ov-mask" data-close></div>
+  <div class="ov-box">
+    <div class="ov-head">
+      <h3>教师提示卡 · 2 课时 × 40 分钟（鸡兔同笼版）</h3>
+      <button class="close" id="tcClose">×</button>
+    </div>
+    <div class="ov-tabs">
+      <button class="ov-tab on" data-tab="flow">课时流程</button>
+      <button class="ov-tab" data-tab="trap">卡点与对策</button>
+      <button class="ov-tab" data-tab="eval">评价与原理</button>
+    </div>
+    <div class="ov-body" id="tcBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+const SVG = $('plotSvg');
+const VB_W=900, VB_H=460;
+const PL={x:76,y:30,s:372};              // 绘图正方形左上角与边长；x/y 等比例，斜率才不会被画歪
+const PRESETS={
+  classic:{H:35,L:94,label:'经典 35头 94腿'}, small:{H:8,L:26,label:'小试 8头 26腿'},
+  odd:{H:35,L:95,label:'奇数腿 35头 95腿'}, over:{H:10,L:44,label:'腿太多 10头 44腿'},
+  allc:{H:10,L:20,label:'全鸡 10头 20腿'}, allr:{H:10,L:40,label:'全兔 10头 40腿'}
+};
+const VIEW_NAMES=['算术视角','计算机视角','代数视角','几何视角'];
+const store={
+  get(k){try{return localStorage.getItem(k);}catch(e){return null;}},
+  set(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+};
+const state={H:35,L:94,r:null,focus:-1,playing:false,
+             scale:1,tx:0,ty:0,frame:store.get('crViewsFrame')!=='full'};
+
+function mk(tag,attrs,parent){
+  const e=document.createElementNS(NS,tag);
+  if(attrs) for(const k in attrs) e.setAttribute(k,attrs[k]);
+  if(parent) parent.appendChild(e);
+  return e;
+}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function fmt(v){return Number.isInteger(v)?String(v):(Math.round(v*100)/100).toString();}
+
+/* ---- 数学模型：x = 兔数，y = 鸡数 ----
+   x + y = H      头约束 → 蓝线 y = H − x        （斜率 −1）
+   4x + 2y = L    腿约束 → 橙线 y = L/2 − 2x     （斜率 −2）
+   交点：x = L/2 − H = (L−2H)/2，y = H − x
+   枚举第 r 步：点 (r, H−r) 在头线上，腿数 legs(r) = 2H + 2r
+*/
+function legs(H,r){return 2*H+2*r;}
+function solve(H,L){
+  const x=(L-2*H)/2, y=H-x;
+  const integer=Number.isInteger(x)&&Number.isInteger(y);
+  const inRange=x>=0&&x<=H&&y>=0&&y<=H;
+  let reason='';
+  if(!integer) reason='交点不是整数格点（腿数为奇数，差不能被 2 整除）';
+  else if(L<2*H) reason='腿数少于全鸡（2H），交点落在 x<0';
+  else if(L>4*H) reason='腿数多于全兔（4H），交点落在 y<0';
+  return {x:x,y:y,ok:integer&&inRange,integer:integer,inRange:inRange,reason:reason,
+          hit:integer&&inRange?x:null,diff:L-2*H};
+}
+function niceMax(H){return Math.max(10,Math.ceil((H+2)/5)*5);}
+/* 求直线 y=ax+b 在 [0,M]×[0,M] 内的可见线段（裁剪到绘图区） */
+function clipLine(a,b,M){
+  const c=[];
+  for(const x of [0,M]){const y=a*x+b;if(y>=-1e-9&&y<=M+1e-9)c.push([x,clamp(y,0,M)]);}
+  if(Math.abs(a)>1e-9){
+    for(const y of [0,M]){const x=(y-b)/a;if(x>=-1e-9&&x<=M+1e-9)c.push([clamp(x,0,M),y]);}
+  }
+  if(c.length<2)return null;
+  c.sort((p,q)=>p[0]-q[0]);
+  const s=c[0],e=c[c.length-1];
+  if(Math.abs(e[0]-s[0])<1e-9&&Math.abs(e[1]-s[1])<1e-9)return null;
+  return [s,e];
+}
+function px(x,M){return PL.x+(x/M)*PL.s;}
+function py(y,M){return PL.y+PL.s-(y/M)*PL.s;}
+
+function renderSvg(){
+  while(SVG.firstChild) SVG.removeChild(SVG.firstChild);
+  const H=state.H,L=state.L,M=niceMax(H),S=solve(H,L);
+  const gridStep=M<=12?1:(M<=30?2:5), tickStep=M<=12?2:(M<=30?5:10);
+  const g=mk('g',{id:'gesture',transform:'translate('+state.tx.toFixed(2)+','+state.ty.toFixed(2)+') scale('+state.scale.toFixed(3)+')'},SVG);
+
+  /* 网格与坐标轴（等比例） */
+  mk('rect',{x:PL.x,y:PL.y,width:PL.s,height:PL.s,fill:'rgba(255,255,255,.30)',stroke:'#9ba3b4','stroke-width':1,rx:4},g);
+  for(let v=gridStep;v<M;v+=gridStep){
+    mk('line',{class:'grid',x1:px(v,M),y1:PL.y,x2:px(v,M),y2:PL.y+PL.s},g);
+    mk('line',{class:'grid',x1:PL.x,y1:py(v,M),x2:PL.x+PL.s,y2:py(v,M)},g);
+  }
+  mk('line',{class:'axis',x1:PL.x,y1:PL.y+PL.s,x2:PL.x+PL.s+10,y2:PL.y+PL.s},g);
+  mk('line',{class:'axis',x1:PL.x,y1:PL.y+PL.s,x2:PL.x,y2:PL.y-10},g);
+  for(let v=0;v<=M;v+=tickStep){
+    mk('text',{class:'tick',x:px(v,M),y:PL.y+PL.s+17,'text-anchor':'middle'},g).textContent=String(v);
+    if(v>0)mk('text',{class:'tick',x:PL.x-9,y:py(v,M)+4,'text-anchor':'end'},g).textContent=String(v);
+  }
+  mk('text',{class:'axis-name',x:PL.x+PL.s+14,y:PL.y+PL.s+5},g).textContent='x 兔';
+  mk('text',{class:'axis-name',x:PL.x,y:PL.y-16},g).textContent='y 鸡';
+
+  /* 两条直线 */
+  const lHead=clipLine(-1,H,M), lLegs=clipLine(-2,L/2,M);
+  if(lHead)mk('line',{class:'line-head',x1:px(lHead[0][0],M),y1:py(lHead[0][1],M),x2:px(lHead[1][0],M),y2:py(lHead[1][1],M)},g);
+  if(lLegs)mk('line',{class:'line-legs',x1:px(lLegs[0][0],M),y1:py(lLegs[0][1],M),x2:px(lLegs[1][0],M),y2:py(lLegs[1][1],M)},g);
+  if(lHead)mk('text',{class:'line-lab',x:px(lHead[0][0],M)+8,y:py(lHead[0][1],M)+16,fill:'#185fa5'},g).textContent='x+y='+H;
+  if(lLegs)mk('text',{class:'line-lab',x:px(lLegs[0][0],M)+8,y:py(lLegs[0][1],M)-9,fill:'#b5670d'},g).textContent='4x+2y='+L;
+
+  /* 头线上的整数格点 = 所有可能分配；点它即设当前假设兔数 r */
+  for(let r=0;r<=H;r++){
+    const X=px(r,M),Y=py(H-r,M),cur=state.r===r;
+    const grp=mk('g',{class:'pt-group','data-r':r},g);
+    if(cur)mk('circle',{cx:X,cy:Y,r:9,fill:'rgba(124,108,246,.24)'},grp);
+    mk('circle',{class:'pt-hit',cx:X,cy:Y,r:9},grp);
+    mk('circle',{class:'pt'+(cur?' cur':''),cx:X,cy:Y,r:cur?5.6:3.2},grp);
+  }
+
+  /* 交点：合法为实心金点，非法为空心红圈 */
+  const cx=px(S.x,M),cy=py(S.y,M),inside=S.x>=-1e-9&&S.x<=M+1e-9&&S.y>=-1e-9&&S.y<=M+1e-9;
+  if(inside){
+    mk('circle',{class:'cross'+(S.ok?'':' bad'),cx:cx,cy:cy,r:S.ok?9:8},g);
+    if(S.ok)mk('circle',{cx:cx,cy:cy,r:3.6,fill:'#e8a417'},g);
+    mk('text',{class:'cross-lab',x:cx+13,y:cy-12},g).textContent='('+fmt(S.x)+', '+fmt(S.y)+')';
+  }else{
+    mk('text',{class:'out-lab',x:PL.x+12,y:PL.y+22},g).textContent=
+      '交点 ('+fmt(S.x)+', '+fmt(S.y)+') 在绘图区外 → 题目无解';
+  }
+
+  /* 当前假设点的读数 */
+  if(state.r!==null){
+    const X=px(state.r,M),Y=py(H-state.r,M),lg=legs(H,state.r);
+    mk('text',{class:'pt-lab',x:X+10,y:Y-11},g).textContent='r='+state.r+' → '+lg+' 腿';
+  }
+
+  /* 右侧信息栏 */
+  const bx=478,by=32,bw=396,bh=376;
+  mk('rect',{x:bx,y:by,width:bw,height:bh,rx:16,fill:'rgba(255,255,255,.88)',stroke:'#fff','stroke-width':1.5},g);
+  mk('text',{class:'lg-b',x:bx+18,y:by+28},g).textContent='两条直线，两个条件';
+  mk('line',{x1:bx+18,y1:by+40,x2:bx+bw-18,y2:by+40,stroke:'#e5e8f6','stroke-width':1},g);
+  mk('line',{x1:bx+18,y1:by+68,x2:bx+50,y2:by+68,stroke:'#185fa5','stroke-width':4,'stroke-linecap':'round'},g);
+  mk('text',{class:'lg-t',x:bx+60,y:by+72},g).textContent='蓝线  x + y = '+H+'  （斜率 −1）';
+  mk('text',{class:'lg-s',x:bx+60,y:by+91},g).textContent='头数对：线上每个点都是一种分配';
+  mk('line',{x1:bx+18,y1:by+120,x2:bx+50,y2:by+120,stroke:'#d98218','stroke-width':4,'stroke-linecap':'round'},g);
+  mk('text',{class:'lg-t',x:bx+60,y:by+124},g).textContent='橙线  4x + 2y = '+L+'  （斜率 −2）';
+  mk('text',{class:'lg-s',x:bx+60,y:by+143},g).textContent='腿数对：线上每个点腿数都是 '+L;
+  mk('circle',{cx:bx+34,cy:by+178,r:8,stroke:'#e8a417','stroke-width':3,fill:'#fff'},g);
+  mk('text',{class:'lg-t',x:bx+60,y:by+182},g).textContent='交点  ('+fmt(S.x)+', '+fmt(S.y)+')';
+  mk('text',{class:'lg-s',x:bx+60,y:by+201},g).textContent='两个条件同时成立的唯一点';
+  mk('line',{x1:bx+18,y1:by+224,x2:bx+bw-18,y2:by+224,stroke:'#e5e8f6','stroke-width':1},g);
+  mk('text',{class:'lg-b'+(S.ok?'':' bad-t'),x:bx+18,y:by+250},g).textContent=S.ok?'答案：'+S.x+' 只兔 · '+S.y+' 只鸡':'没有合法答案';
+  mk('text',{class:'lg-s',x:bx+18,y:by+271},g).textContent=S.ok?'交点恰好落在整数格点上':S.reason;
+  mk('text',{class:'lg-s',x:bx+18,y:by+295},g).textContent='整数格点（白点）才是真答案：';
+  mk('text',{class:'lg-s',x:bx+18,y:by+313},g).textContent='直线是连续的，鸡兔只能整只数。';
+  mk('text',{class:'lg-s',x:bx+18,y:by+340},g).textContent='沿蓝线走 1 格：兔 +1、鸡 −1、腿 +2';
+  mk('text',{class:'lg-s',x:bx+18,y:by+358},g).textContent='—— 这正是橙线斜率 −2 的来源';
+
+  globalThis.__crDebug={M:M,head:lHead,legsLine:lLegs,sol:S,ptCount:H+1,cross:[cx,cy],inside:inside};
+}
+
+/* 生成带省略的 chips 行：r 从 0 到 maxR，命中 r* 高亮 */
+function chipsRow(maxR,cur,hit,lab){
+  let s='';
+  const lim=Math.min(maxR,15);
+  for(let r=0;r<=lim;r++){
+    const cls='mini'+(r===cur?' on':'')+(r===hit?' hit':'');
+    s+='<span class="'+cls+'" data-r="'+r+'">'+lab(r)+'</span>';
+  }
+  if(maxR>lim)s+='<span class="mini arrow">···</span><span class="mini'+(maxR===cur?' on':'')+(maxR===hit?' hit':'')+'" data-r="'+maxR+'">'+lab(maxR)+'</span>';
+  return '<div class="chips-row">'+s+'</div>';
+}
+
+function renderViews(){
+  const H=state.H,L=state.L,S=solve(H,L),cur=state.r;
+  document.querySelectorAll('.view-card').forEach(c=>{
+    const v=+c.dataset.view;
+    c.classList.toggle('active',state.focus===v);
+    c.classList.toggle('dim',state.focus>=0&&state.focus!==v);
+  });
+  const endR=Math.min(H,Math.max(6,(S.ok?S.x:Math.round(clamp(S.x,0,H)))+2));
+
+  /* ① 算术视角：假设法，只用已知数倒推 */
+  let h='<div class="note"><b>算术视角：只用题目给的数，从结果倒推，全程不设未知数。</b><br>'+
+        '假设 <b>全是鸡</b>：'+H+' × 2 = <b>'+(2*H)+'</b> 条腿，比题目'+
+        (S.diff>=0?'少 <b>'+S.diff+'</b> 条':'多 <b>'+(-S.diff)+'</b> 条')+'。<br>'+
+        '每把 1 只鸡换成兔，腿数 <b>+2</b>（'+(2*H)+' → '+(2*H+2)+' → '+(2*H+4)+' …）。</div>';
+  h+=chipsRow(endR,cur,S.hit,r=>'r'+r+'·'+legs(H,r));
+  h+='<div class="calc'+(S.ok?'':' bad')+'">'+(S.ok?'换 '+S.x+' 只兔 → '+L+' 腿 ✓　鸡 '+S.y+' 只':'差 '+S.diff+' 不能被 2 整除 → 换不出整只兔')+'</div>';
+  h+='<p class="warn">「÷2」不是口诀：它来自<b>每换一只多 2 条腿</b>。这一步只用到 '+H+'、'+L+'、2、4 这些已知数，<b>没有 x</b>；点上面的数或坐标里的白点，看每一步。</p>';
+  $('vc0').innerHTML=h;
+
+  /* ② 枚举 */
+  let e='<div class="code">for r = 0 … '+H+':\n'+
+        '    c = '+H+' − r\n'+
+        '    if 4·r + 2·c == '+L+':\n'+
+        '        <em>输出 (r, c)</em></div>';
+  e+=chipsRow(endR,cur,S.hit,r=>String(legs(H,r)));
+  e+='<div class="calc'+(S.ok?'':' bad')+'">'+
+     (S.ok?'第 '+(S.x+1)+' 次检查命中 · 共 '+(H+1)+' 种可能':'枚举完 '+(H+1)+' 种可能，全部不命中 → 无整数解')+'</div>';
+  e+='<p class="note" style="margin-top:6px">循环里的每个点 <b>(r, '+H+'−r)</b> 都在蓝线上；检查的是「这条腿数够不够」。</p>';
+  $('vc1').innerHTML=e;
+
+  /* ③ 代数 */
+  let a='<div class="formula">x + y = '+H+'</div><div class="formula">4x + 2y = '+L+'</div>'+
+        '<div class="sub-formula">把 <b>y = '+H+' − x</b> 代入第二式</div>'+
+        '<div class="code">4x + 2('+H+' − x) = '+L+'\n'+
+        '2x + '+(2*H)+' = '+L+'\n'+
+        '2x = '+S.diff+'　→　x = '+fmt(S.x)+'</div>'+
+        '<div class="calc'+(S.ok?'':' bad')+'">x = '+fmt(S.x)+'（兔）　y = '+fmt(S.y)+'（鸡）'+(S.ok?' ✓':' ✗ 不是非负整数')+'</div>';
+  a+='<p class="warn">对照第 ① 栏：<b>算术不设 x</b>，从 '+(2*H)+' 条腿倒推；<b>代数先设 x</b>，让等式替你算。这里的 x、y 是<b>待求的未知数</b>，上一版 3n+1 里的 n 又是<b>表示关系的变量</b> —— 三种字母观，别混。</p>';
+  $('vc2').innerHTML=a;
+
+  /* ④ 几何 */
+  let g='<div class="legend"><i style="background:#185fa5"></i>y = '+H+' − x　斜率 −1</div>'+
+        '<div class="legend"><i style="background:#d98218"></i>y = '+fmt(L/2)+' − 2x　斜率 −2</div>'+
+        '<div class="calc'+(S.ok?'':' bad')+'">交点 ('+fmt(S.x)+', '+fmt(S.y)+')'+(S.ok?' → 落在整数格点 ✓':' → 不在整数格点 / 不在第一象限 ✗')+'</div>'+
+        '<p class="note">一个方程画出<b>一条线上的所有可能</b>；两个方程的<b>公共点</b>才同时满足头和腿。斜率不同（−1 ≠ −2），两线必相交且只有一个交点。</p>';
+  if(!S.ok)g+='<p class="warn bad">'+S.reason+'。<b>直线照样相交，但题目没有答案</b>：几何给的是连续的解，题目要的是非负整数格点。</p>';
+  else g+='<p class="note" style="margin-top:6px">为什么橙线更陡？沿蓝线每走 1 格腿数 +2，换成腿数轴就是斜率 −2。</p>';
+  $('vc3').innerHTML=g;
+}
+
+function render(){
+  const H=state.H,L=state.L,S=solve(H,L);
+  $('stH').textContent=H; $('stL').textContent=L;
+  $('stAns').textContent=S.ok?(S.x+' / '+S.y):'无解';
+  $('stAnsBox').classList.toggle('bad',!S.ok);
+  $('stView').textContent=state.focus<0?'全景':VIEW_NAMES[state.focus].replace('视角','');
+  $('syncRight').textContent='x + y = '+H+'　·　4x + 2y = '+L;
+  $('plotHint').textContent='x = 兔数，y = 鸡数 · 等比例坐标轴 · 范围 0–'+niceMax(H);
+  $('canvasBadge').innerHTML=H+' 头 · '+L+' 腿 · <b>'+(S.ok?S.x+' 兔 '+S.y+' 鸡':'无整数解')+'</b>';
+  $('hVal').textContent=H; $('lVal').textContent=L;
+  $('hRange').value=H; $('lRange').value=clamp(L,4,160);
+  document.querySelectorAll('.chip').forEach(b=>{
+    const p=PRESETS[b.dataset.preset];
+    b.classList.toggle('on',!!p&&p.H===H&&p.L===L);
+  });
+  renderSvg();
+  renderViews();
+}
+
+let toastTimer=null;
+function toast(msg){
+  const t=$('toast');t.textContent=msg;t.classList.add('show');
+  if(toastTimer)clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),2600);
+}
+function setH(v){state.H=clamp(Math.round(v),3,40);state.r=null;render();}
+function setL(v){state.L=clamp(Math.round(v),4,160);state.r=null;render();}
+function setPreset(k){
+  const p=PRESETS[k];if(!p)return;
+  state.H=p.H;state.L=p.L;state.r=null;render();
+  const S=solve(p.H,p.L);
+  toast(p.label+'：'+(S.ok?'答案 '+S.x+' 兔 '+S.y+' 鸡':'无解 · '+S.reason));
+}
+function setR(r){
+  r=clamp(Math.round(r),0,state.H);
+  state.r=(state.r===r)?null:r;
+  render();
+  if(state.r!==null){
+    const lg=legs(state.H,r),d=state.L-lg;
+    toast('假设 '+r+' 只兔 / '+(state.H-r)+' 只鸡 → '+lg+' 条腿，'+(d===0?'命中 ✓':(d>0?'还差 '+d+' 条':'多 '+(-d)+' 条')));
+  }
+}
+function setFocus(v){
+  state.focus=(state.focus===v)?-1:v;
+  render();
+  if(state.focus>=0)toast('已聚焦：'+VIEW_NAMES[state.focus]+' · 再点一次回到全景');
+}
+function play(){
+  if(state.playing)return;
+  const S=solve(state.H,state.L),last=S.hit!==null?S.hit:state.H;
+  state.playing=true;state.r=0;render();
+  let r=0;
+  const timer=setInterval(()=>{
+    r++;
+    if(r>last){
+      clearInterval(timer);state.playing=false;state.r=null;render();
+      toast(S.ok?'枚举命中：'+S.x+' 只兔 · '+S.y+' 只鸡':'枚举完 '+(state.H+1)+' 种可能，无整数解');
+      return;
+    }
+    state.r=r;render();
+  },360);
+}
+function resetView(){
+  state.H=35;state.L=94;state.r=null;state.focus=-1;
+  state.scale=1;state.tx=0;state.ty=0;state.playing=false;
+  render();toast('已复位：经典 35 头 94 腿');
+}
+function applyFrame(){
+  document.body.classList.toggle('frame169',state.frame);
+  $('btnFrame').classList.toggle('on',state.frame);
+  $('frameTxt').textContent=state.frame?'16:9 画幅':'铺满屏幕';
+}
+
+const TC={
+flow:'<h4>第 1 课时：算术 → 步骤 → 式子（40 分钟）</h4>'+
+ '<table><tr><th>时间</th><th>环节</th><th>教师动作</th><th>学生产出</th></tr>'+
+ '<tr><td>0–5</td><td><b>开场</b></td><td>点「经典题」：35 个头、94 条腿，鸡兔各几只？先各自猜，不评判</td><td>一张预测便签</td></tr>'+
+ '<tr><td>5–15</td><td><b>① 算术视角</b></td><td>假设全是鸡 = 70 条腿，差 24；点第 1 栏的数或坐标里的白点，一只只换兔，看 70→72→74…。<b>强调全程只用已知数、不设 x</b></td><td>换兔表 +「每换一只 +2」</td></tr>'+
+ '<tr><td>15–25</td><td><b>② 计算机视角</b></td><td>点「播放枚举」，沿蓝线逐格走；写 4 行伪代码；追问「35 头要检查几次」</td><td>枚举伪代码 + 命中次数</td></tr>'+
+ '<tr><td>25–38</td><td><b>③ 代数视角</b></td><td>把「鸡 = 35 − x」代进腿数式，只做代入消元，不引入方程组术语；解出 x=12</td><td>能说清 x 代表什么</td></tr>'+
+ '<tr><td>38–40</td><td>退出票</td><td>一句话写「÷2 的 2 是什么」</td><td>诊断用</td></tr></table>'+
+ '<h4>第 2 课时：坐标系 → 回望 → 迁移（40 分钟）</h4>'+
+ '<table><tr><th>时间</th><th>环节</th><th>教师动作</th><th>学生产出</th></tr>'+
+ '<tr><td>0–15</td><td><b>④ 几何视角</b></td><td>横轴兔、纵轴鸡，画 <b>x+y=35</b>（蓝）和 <b>4x+2y=94</b>（橙）；先问「一条线上的点都满足什么」，再找交点</td><td>两条直线 + 交点 (12,23)</td></tr>'+
+ '<tr><td>15–25</td><td><b>回望</b></td><td>学生填四视角对照表，讨论「枚举走的那条路，为什么恰好就是蓝线」</td><td>对照表</td></tr>'+
+ '<tr><td>25–35</td><td><b>无解演示</b></td><td>点「奇数腿 95」或「腿太多 44」：直线照样相交，交点却不在整数格点 / 在第一象限外</td><td>能说「数学解 ≠ 题目答案」</td></tr>'+
+ '<tr><td>35–40</td><td>收束</td><td>「四个答案为什么一定一样」+ 退出票</td><td>视角选择理由</td></tr></table>'+
+ '<div class="key"><b>为什么把几何放最后</b>：坐标系不是第 5 种解法，而是把前三种<b>画在同一张图上</b>——算术的每一步是蓝线上的一个白点，枚举是沿蓝线走，方程组的解是两线交点。让它承担「统一」，而不是「引入」。</div>',
+trap:'<h4>四个最容易翻车的点</h4>'+
+ '<table><tr><th>卡点</th><th>现象</th><th>对策</th></tr>'+
+ '<tr><td><b>背口诀</b></td><td>「腿差 ÷2」张口就来，但说不出 2 是什么</td><td>点开换兔表逐格看 70→72→74；再指橙线斜率 −2，告诉学生这个 2 就是「兔比鸡多 2 条腿」</td></tr>'+
+ '<tr><td><b>解出小数就写答案</b></td><td>95 条腿算出 12.5 只兔，照抄</td><td>点「无解演示」：直线确实相交，交点 (12.5, 22.5) 却不在整数格点上。追问「能有半只兔吗」——几何连续，题目离散</td></tr>'+
+ '<tr><td><b>上成初中方程组课</b></td><td>讲代入消元法、行列式、斜率公式</td><td>代数环节只用「把鸡换成 35−x 只」这一句白话，不讲方程组术语；两条直线只要求「会描点、会看交点」，不要求求解析式</td></tr>'+
+ '<tr><td><b>坐标画歪</b></td><td>x、y 轴单位长度不同，斜率 −1 看着不是 45°，学生误读两条线的陡缓</td><td>本课件 x / y 严格等比例（同一 unit），画布留白也不拉伸；板书时务必用方格纸，一格 = 一只</td></tr></table>'+
+ '<h4>教师用语建议</h4><ul>'+
+ '<li>枚举叫「<b>挨个试</b>」，循环叫「<b>排队检查</b>」，不变量叫「<b>永远不变的那个数</b>」（这里头数恒为 H）</li>'+
+ '<li>直线叫「<b>所有可能排成一队</b>」：蓝队是头数对的，橙队是腿数对的，交点就是「两队都站的那个人」</li>'+
+ '<li>收束必问「<b>这四个答案为什么一定一样</b>」——标准答案是「同一个对象的四种编码」</li></ul>',
+eval:'<h4>三层达成评价</h4><ul>'+
+ '<li><b>L1 会做</b>：给 H、L 能算出鸡兔数，用算术（假设法）或枚举算对</li>'+
+ '<li><b>L2 会译</b>：能把换兔表写成枚举伪代码、把枚举点画到蓝线上、把两行式子写成两条直线</li>'+
+ '<li><b>L3 会选</b>：面对新问题能说出先选哪个视角，并判断数据是否合法（L 为偶数、2H ≤ L ≤ 4H）</li></ul>'+
+ '<p><b>迁移题</b>：停车场里汽车 4 个轮、摩托 2 个轮，共 20 辆、56 个轮，各几辆？再问「55 个轮呢」。（答案 8 / 12；55 为奇数 → 无解）</p>'+
+ '<p><b>退出票</b>：给一个新问题，你先选哪个视角，为什么？什么时候你会说「这题没答案」？</p>'+
+ '<h4>原理：交点存在 ≠ 答案存在</h4>'+
+ '<div class="key">设兔 x、鸡 y。头约束 <b>x + y = H</b> → 蓝线 <b>y = H − x</b>（斜率 −1）；腿约束 <b>4x + 2y = L</b> → 橙线 <b>y = L/2 − 2x</b>（斜率 −2）。<br>'+
+ '两斜率不等，所以<b>必有唯一实数交点</b>：x = (L−2H)/2，y = H − x。<br>'+
+ '但题目要的是<b>非负整数格点</b>：需 L 为偶数且 2H ≤ L ≤ 4H。奇数腿 → 交点落在格子中间；腿太多/太少 → 交点跑到第一象限外。<br>'+
+ '这正是「连续（几何 / 代数）」与「离散（枚举 / 计数）」的分界线。</div>'+
+ '<p class="note">四种写法：<b>换兔表</b>（算术）· <b>枚举循环</b>（步骤）· <b>方程组</b>（关系）· <b>两线交点</b>（结构）。沿蓝线走一格，兔 +1、鸡 −1、腿 +2 —— 同一件事的四种说法。</p>'
+};
+function openTeacher(tab){
+  $('teacherCard').hidden=false;
+  document.querySelectorAll('.ov-tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+  $('tcBody').innerHTML=TC[tab]||TC.flow;
+}
+function closeTeacher(){$('teacherCard').hidden=true;}
+
+$('presetChips').addEventListener('click',e=>{
+  const b=e.target.closest('.chip');if(b)setPreset(b.dataset.preset);
+});
+$('views').addEventListener('click',e=>{
+  const pick=e.target.closest('[data-r]');
+  if(pick){setR(+pick.dataset.r);return;}
+  const c=e.target.closest('.view-card');if(c)setFocus(+c.dataset.view);
+});
+SVG.addEventListener('click',e=>{
+  const p=e.target.closest('[data-r]');if(p)setR(+p.dataset.r);
+});
+$('hRange').addEventListener('input',e=>setH(+e.target.value));
+$('lRange').addEventListener('input',e=>setL(+e.target.value));
+$('lMinus').addEventListener('click',()=>setL(state.L-1));
+$('lPlus').addEventListener('click',()=>setL(state.L+1));
+$('btnPlay').addEventListener('click',play);
+$('btnClassic').addEventListener('click',()=>setPreset('classic'));
+$('btnRandom').addEventListener('click',()=>{
+  const h=6+Math.floor(Math.random()*25),x=Math.floor(Math.random()*(h+1));
+  state.H=h;state.L=2*h+2*x;state.r=null;state.focus=-1;render();
+  toast('随机出题：'+h+' 头 '+state.L+' 腿，鸡兔各几只？请学生先猜');
+});
+$('btnNoSol').addEventListener('click',()=>setPreset(Math.random()<.5?'odd':'over'));
+$('btnReset').addEventListener('click',resetView);
+$('btnFrame').addEventListener('click',()=>{
+  state.frame=!state.frame;
+  store.set('crViewsFrame',state.frame?'169':'full');
+  applyFrame();
+});
+$('btnTeacher').addEventListener('click',()=>openTeacher('flow'));
+$('btnHelp').addEventListener('click',()=>openTeacher('eval'));
+$('tcClose').addEventListener('click',closeTeacher);
+$('teacherCard').addEventListener('click',e=>{if(e.target.hasAttribute('data-close'))closeTeacher();});
+$('teacherCard').addEventListener('click',e=>{
+  const b=e.target.closest('.ov-tab');if(!b)return;
+  document.querySelectorAll('.ov-tab').forEach(x=>x.classList.toggle('on',x===b));
+  $('tcBody').innerHTML=TC[b.dataset.tab]||TC.flow;
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){closeTeacher();return;}
+  if(!$('teacherCard').hidden)return;
+  if(e.key==='ArrowLeft'){setR((state.r===null?0:state.r)-1);e.preventDefault();}
+  if(e.key==='ArrowRight'){setR((state.r===null?0:state.r)+1);e.preventDefault();}
+  if(e.key==='ArrowUp'){setL(state.L+1);e.preventDefault();}
+  if(e.key==='ArrowDown'){setL(state.L-1);e.preventDefault();}
+  if(e.key===' '){play();e.preventDefault();}
+});
+
+let drag=null;
+const wrap=$('canvasWrap');
+wrap.addEventListener('pointerdown',e=>{
+  if(e.target.closest('.nctrl')||e.target.closest('[data-r]'))return;
+  drag={x:e.clientX,y:e.clientY,tx:state.tx,ty:state.ty};
+  wrap.classList.add('grabbing');
+  wrap.setPointerCapture(e.pointerId);
+});
+wrap.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  const r=wrap.getBoundingClientRect(),k=VB_W/Math.max(1,r.width);
+  state.tx=drag.tx+(e.clientX-drag.x)*k;
+  state.ty=drag.ty+(e.clientY-drag.y)*k;
+  renderSvg();
+});
+function endDrag(){drag=null;wrap.classList.remove('grabbing');}
+wrap.addEventListener('pointerup',endDrag);
+wrap.addEventListener('pointercancel',endDrag);
+wrap.addEventListener('wheel',e=>{
+  e.preventDefault();
+  state.scale=clamp(state.scale*(e.deltaY>0?0.91:1.10),0.55,3.2);
+  renderSvg();
+},{passive:false});
+
+applyFrame();
+render();
+globalThis.__cr={state:state,PRESETS:PRESETS,solve:solve,legs:legs,clipLine:clipLine,niceMax:niceMax,
+  px:px,py:py,render:render,setH:setH,setL:setL,setR:setR,setPreset:setPreset,play:play,TC:TC};
+})();
+</script>
+</body>
+</html>

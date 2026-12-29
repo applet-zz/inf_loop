@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>深蓝模拟：Min-Max 搜索与 Alpha-Beta 剪枝</title>
+    <style>
+        body {
+            margin: 0;
+            background-color: #020b14;
+            color: #c5c6c7;
+            font-family: 'Courier New', Courier, monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+        }
+        header {
+            text-align: center;
+            padding: 20px 10px 5px 10px;
+        }
+        h1 {
+            color: #00f0ff;
+            margin: 0;
+            text-shadow: 0 0 15px rgba(0, 240, 255, 0.6);
+            letter-spacing: 2px;
+        }
+        p { color: #7a8b99; font-size: 14px; margin: 8px 0 0 0; }
+        canvas {
+            background: #020b14;
+            border: 1px solid rgba(0, 240, 255, 0.2);
+            box-shadow: 0 0 30px rgba(0, 240, 255, 0.05);
+            margin-top: 15px;
+            max-width: 100%;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>DEEP BLUE SIMULATION</h1>
+        <p>Min-Max 博弈树搜索 (Game Tree) 与 Alpha-Beta 剪枝动态可视化模拟</p>
+    </header>
+
+    <canvas id="simCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            canvas.width = Math.min(window.innerWidth - 20, 1400);
+            canvas.height = Math.max(window.innerHeight - 120, 600);
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // --- 核心参数与状态 ---
+        const MAX_DEPTH = 4;
+        let phase = 'EXPAND'; // EXPAND, PRUNE, BACKTRACK, MOVE, WAIT
+        let currentExpandDepth = 0;
+        let currentBacktrackDepth = 0;
+        let frameCount = 0;
+        let root = null;
+        let nodes = [];
+        let fakeCalcSpeed = 11240000;
+
+        // --- 棋盘棋子模拟 ---
+        let pieces = [
+            {type: '♔', color: 'w', x: 4, y: 0, animX:0, animY:0},
+            {type: '♕', color: 'w', x: 3, y: 1, animX:0, animY:0},
+            {type: '♖', color: 'w', x: 0, y: 0, animX:0, animY:0},
+            {type: '♙', color: 'w', x: 2, y: 2, animX:0, animY:0},
+            {type: '♚', color: 'b', x: 4, y: 7, animX:0, animY:0},
+            {type: '♛', color: 'b', x: 3, y: 6, animX:0, animY:0},
+            {type: '♜', color: 'b', x: 7, y: 7, animX:0, animY:0},
+            {type: '♟', color: 'b', x: 5, y: 5, animX:0, animY:0}
+        ];
+        // 初始化棋子动画坐标
+        pieces.forEach(p => { p.animX = p.x; p.animY = p.y; });
+
+        // --- 树节点类 ---
+        class Node {
+            constructor(x, y, depth, isMaxLayer, parent) {
+                this.x = x; this.y = y; this.targetY = y;
+                this.depth = depth;
+                this.isMaxLayer = isMaxLayer;
+                this.parent = parent;
+                this.children = [];
+                this.score = null;
+                this.isBest = false;
+                this.pruned = false;
+                this.spawn = 0; // 生成动画过渡
+            }
+        }
+
+        function getX(depth) {
+            let start = 360;
+            let end = canvas.width - 50;
+            return start + depth * ((end - start) / MAX_DEPTH);
+        }
+
+        // 递归计算 Y 轴均匀分布
+        function layoutTree(node, minY, maxY) {
+            node.targetY = (minY + maxY) / 2;
+            let n = node.children.length;
+            if (n > 0) {
+                let step = (maxY - minY) / n;
+                for (let i = 0; i < n; i++) {
+                    layoutTree(node.children[i], minY + i * step, minY + (i + 1) * step);
+                }
+            }
+        }
+
+        function initTree() {
+            root = new Node(getX(0), canvas.height / 2, 0, true, null);
+            root.spawn = 1;
+            nodes = [root];
+            phase = 'EXPAND';
+            currentExpandDepth = 0;
+            frameCount = 0;
+        }
+
+        // --- 状态机推进 ---
+        function advanceState() {
+            if (phase === 'EXPAND') {
+                if (currentExpandDepth < MAX_DEPTH) {
+                    let nodesToExpand = nodes.filter(n => n.depth === currentExpandDepth);
+                    nodesToExpand.forEach(n => {
+                        // 每个节点生成 2~4 个分支
+                        if (!n.pruned && Math.random() > 0.1) {
+                            let num = Math.floor(Math.random() * 3) + 2;
+                            for(let i=0; i<num; i++) {
+                                let child = new Node(getX(n.depth+1), n.targetY, n.depth+1, !n.isMaxLayer, n);
+                                nodes.push(child);
+                                n.children.push(child);
+                            }
+                        }
+                    });
+                    layoutTree(root, 40, canvas.height - 40);
+                    currentExpandDepth++;
+                } else {
+                    phase = 'PRUNE';
+                }
+            } 
+            else if (phase === 'PRUNE') {
+                // 模拟 Alpha-Beta 剪枝：随机砍掉深层非主干分支
+                nodes.forEach(n => {
+                    if (n.depth >= 2 && n.parent && !n.parent.isBest && Math.random() < 0.35) {
+                        function pruneTree(node) {
+                            node.pruned = true;
+                            node.children.forEach(pruneTree);
+                        }
+                        pruneTree(n);
+                    }
+                });
+                if (root.children.length > 0) root.children[0].isBest = true; // 预留一条主干不被剪
+                currentBacktrackDepth = MAX_DEPTH;
+                phase = 'BACKTRACK';
+            } 
+            else if (phase === 'BACKTRACK') {
+                let currentNodes = nodes.filter(n => n.depth === currentBacktrackDepth);
+                currentNodes.forEach(n => {
+                    if (n.pruned) return;
+                    if (n.children.length === 0) {
+                        n.score = (Math.random() * 10 - 5); // 随机评估函数打分
+                    } else {
+                        let validChildren = n.children.filter(c => !c.pruned);
+                        if (validChildren.length > 0) {
+                            let bestChild = validChildren[0];
+                            validChildren.forEach(c => {
+                                if (n.isMaxLayer) { if (c.score > bestChild.score) bestChild = c; } 
+                                else { if (c.score < bestChild.score) bestChild = c; }
+                            });
+                            n.score = bestChild.score;
+                            n.children.forEach(c => c.isBest = false);
+                            bestChild.isBest = true;
+                        } else {
+                            n.pruned = true;
+                        }
+                    }
+                });
+                currentBacktrackDepth--;
+                if (currentBacktrackDepth < 0) phase = 'MOVE';
+            } 
+            else if (phase === 'MOVE') {
+                let bestMoveNode = root.children.find(c => c.isBest);
+                if (bestMoveNode) {
+                    let whitePieces = pieces.filter(p => p.color === 'w');
+                    let p = whitePieces[Math.floor(Math.random() * whitePieces.length)];
+                    let dirs = [[0,1],[1,0],[0,-1],[-1,0]];
+                    let validMoves = [];
+                    dirs.forEach(d => {
+                        let nx = p.x + d[0], ny = p.y + d[1];
+                        if (nx>=0 && nx<8 && ny>=0 && ny<8) {
+                            if (!pieces.find(other => other !== p && other.x === nx && other.y === ny)) validMoves.push({x:nx, y:ny});
+                        }
+                    });
+                    if (validMoves.length > 0) {
+                        let mv = validMoves[Math.floor(Math.random()*validMoves.length)];
+                        p.x = mv.x; p.y = mv.y;
+                    }
+                }
+                phase = 'WAIT';
+                frameCount = 0;
+            } 
+            else if (phase === 'WAIT') {
+                if (frameCount > 60) initTree(); // 重置循环
+            }
+        }
+
+        // --- 绘制逻辑 ---
+        function drawBoard() {
+            let size = Math.min(280, canvas.height - 100);
+            let cell = size / 8;
+            let bx = 40, by = canvas.height/2 - size/2;
+            
+            ctx.fillStyle = '#0a1128';
+            ctx.fillRect(bx - 10, by - 10, size + 20, size + 20);
+            ctx.strokeStyle = '#00f0ff'; ctx.lineWidth = 1;
+            ctx.strokeRect(bx - 10, by - 10, size + 20, size + 20);
+            
+            for(let i=0; i<8; i++){
+                for(let j=0; j<8; j++){
+                    ctx.fillStyle = (i+j)%2===0 ? '#112240' : '#030c1c';
+                    ctx.fillRect(bx + i*cell, by + j*cell, cell, cell);
+                }
+            }
+            
+            pieces.forEach(p => {
+                p.animX += ((bx + p.x * cell + cell/2) - p.animX) * 0.15;
+                p.animY += ((by + p.y * cell + cell/2) - p.animY) * 0.15;
+                ctx.font = `${cell*0.7}px Arial`;
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillStyle = p.color === 'w' ? '#ffffff' : '#000000';
+                if (p.color === 'b') { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ctx.strokeText(p.type, p.animX, p.animY); }
+                ctx.fillText(p.type, p.animX, p.animY);
+            });
+            
+            ctx.fillStyle = '#00f0ff'; ctx.font = '14px monospace'; ctx.textAlign = 'left';
+            ctx.fillText('CURRENT BOARD (WHITE TO MOVE)', bx, by - 20);
+        }
+
+        function drawTree() {
+            // 绘制连线
+            nodes.forEach(n => {
+                n.children.forEach(child => {
+                    let dx = child.x - n.x, dy = child.y - n.y;
+                    let cx = n.x + dx * child.spawn, cy = n.y + dy * child.spawn;
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(n.x, n.y);
+                    ctx.lineTo(cx, cy);
+                    
+                    if (child.pruned) {
+                        ctx.setLineDash([4, 4]); ctx.strokeStyle = '#445566'; ctx.lineWidth = 1; ctx.shadowBlur = 0;
+                    } else if (child.isBest) {
+                        ctx.setLineDash([]);
+                        ctx.strokeStyle = child.isMaxLayer ? '#ff2a4b' : '#00f0ff';
+                        ctx.lineWidth = 2.5; ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 12;
+                    } else {
+                        ctx.setLineDash([]);
+                        ctx.strokeStyle = child.isMaxLayer ? 'rgba(255,42,75,0.4)' : 'rgba(0,240,255,0.4)';
+                        ctx.lineWidth = 1; ctx.shadowBlur = 0;
+                    }
+                    ctx.stroke(); ctx.setLineDash([]); ctx.shadowBlur = 0;
+                });
+            });
+
+            // 绘制节点
+            nodes.forEach(n => {
+                n.spawn += 0.1; if(n.spawn > 1) n.spawn = 1;
+                n.y += (n.targetY - n.y) * 0.1; // 平滑过渡
+                
+                let color = n.isMaxLayer ? '#ff2a4b' : '#00f0ff';
+                if (n.pruned) color = '#445566';
+                
+                let r = 10 * n.spawn;
+                ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, Math.PI*2);
+                ctx.fillStyle = '#020b14'; ctx.fill();
+                ctx.strokeStyle = color; ctx.lineWidth = n.isBest ? 3 : 1.5;
+                if (n.isBest) { ctx.shadowColor = color; ctx.shadowBlur = 10; }
+                ctx.stroke(); ctx.shadowBlur = 0;
+
+                if (n.pruned) {
+                    ctx.fillStyle = '#ff2a4b'; ctx.font = '14px monospace'; ctx.textAlign='center'; ctx.textBaseline='middle';
+                    ctx.fillText('✂', n.x - 14, n.y - 12);
+                }
+
+                if (n.score !== null && n.spawn > 0.8) {
+                    ctx.fillStyle = color; ctx.font = '12px monospace'; ctx.textAlign='left'; ctx.textBaseline='middle';
+                    ctx.fillText(n.score.toFixed(1), n.x + 15, n.y - 5);
+                }
+            });
+        }
+
+        function drawHUD() {
+            ctx.fillStyle = '#ff2a4b'; ctx.font = 'bold 16px monospace'; ctx.textAlign='left';
+            ctx.fillText(`DEEP BLUE CORE`, 20, 30);
+            ctx.fillStyle = '#00f0ff'; ctx.font = '13px monospace';
+            ctx.fillText(`ALGORITHM: MIN-MAX + ALPHA-BETA PRUNING`, 20, 50);
+            ctx.fillText(`NODES/SEC: ${(fakeCalcSpeed + Math.random()*500000).toFixed(0)}`, 20, 70);
+            
+            const phaseText = {
+                'EXPAND': 'STATUS: EXPANDING GAME TREE...',
+                'PRUNE': 'STATUS: APPLYING ALPHA-BETA PRUNING...',
+                'BACKTRACK': 'STATUS: BACKTRACKING MIN-MAX SCORES...',
+                'MOVE': 'STATUS: EXECUTING BEST MOVE ON BOARD...',
+                'WAIT': 'STATUS: IDLE...'
+            };
+            ctx.fillStyle = '#fff';
+            ctx.fillText(phaseText[phase], 20, 90);
+
+            // 图例
+            let lx = 20, ly = canvas.height - 120;
+            ctx.fillStyle = 'rgba(10, 17, 40, 0.8)'; ctx.fillRect(lx, ly, 280, 110);
+            ctx.strokeStyle = 'rgba(0,240,255,0.4)'; ctx.strokeRect(lx, ly, 280, 110);
+            ctx.font = '12px monospace'; ctx.textBaseline = 'middle';
+            
+            ctx.beginPath(); ctx.arc(lx+20, ly+20, 6, 0, Math.PI*2); ctx.strokeStyle='#ff2a4b'; ctx.stroke();
+            ctx.fillStyle = '#ff2a4b'; ctx.fillText('MAX LAYER: Maximize (My Turn)', lx+40, ly+20);
+            
+            ctx.beginPath(); ctx.arc(lx+20, ly+45, 6, 0, Math.PI*2); ctx.strokeStyle='#00f0ff'; ctx.stroke();
+            ctx.fillStyle = '#00f0ff'; ctx.fillText('MIN LAYER: Minimize (Opp Turn)', lx+40, ly+45);
+            
+            ctx.beginPath(); ctx.moveTo(lx+14, ly+70); ctx.lineTo(lx+26, ly+70); ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.stroke();
+            ctx.fillStyle = '#fff'; ctx.fillText('BEST PATH (Optimal Line)', lx+40, ly+70);
+            
+            ctx.setLineDash([2, 2]); ctx.beginPath(); ctx.moveTo(lx+14, ly+95); ctx.lineTo(lx+26, ly+95); ctx.strokeStyle='#445566'; ctx.stroke(); ctx.setLineDash([]);
+            ctx.fillStyle = '#445566'; ctx.fillText('PRUNED (Discarded Node)', lx+40, ly+95);
+        }
+
+        // --- 主循环 ---
+        function loop() {
+            frameCount++;
+            if (frameCount % 15 === 0) advanceState(); // 每15帧推演一次状态
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawBoard();
+            drawTree();
+            drawHUD();
+            
+            requestAnimationFrame(loop);
+        }
+
+        initTree();
+        loop();
+    </script>
+</body>
+</html>

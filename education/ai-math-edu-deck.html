@@ -1,0 +1,1994 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI + 数学教育 · 网页放映</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:#07080b;color:#17202b;overflow:hidden;
+  font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased}
+.mono{font-family:"SF Mono",Consolas,"Courier New",monospace}
+
+/* ============ 胶片底 ============ */
+:root{--strip:clamp(20px,2.6vh,34px);--ink:#141c26;--ink2:#5d6875;--line:#e7ecf3}
+.stage{position:fixed;inset:0;z-index:2;background:#07080b}
+.rain{position:fixed;left:0;right:0;height:var(--strip);z-index:15;display:flex;align-items:center;gap:14px;padding:0 6px;overflow:hidden;
+  background:linear-gradient(180deg,#14181f,#0a0c10)}
+.rain.top{top:0;box-shadow:inset 0 -1px 0 rgba(255,255,255,.07)}
+.rain.bot{bottom:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+.hole{flex:0 0 auto;width:calc(var(--strip) * .46);height:calc(var(--strip) * .55);border-radius:3px;background:#c9cfd8;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.65),0 0 6px rgba(0,0,0,.45);opacity:.9}
+
+/* ============ 帧：满屏 ============ */
+.frame{position:fixed;left:0;right:0;top:var(--strip);bottom:var(--strip);overflow:hidden;background:#fbfcfe;
+  font-size:clamp(10.5px,min(1.72vw,3.02vh),72px);z-index:3}
+.slide{position:absolute;inset:0;padding:2.15em 3em 1.95em;display:flex;flex-direction:column;
+  opacity:0;transform:translateY(1.4%) scale(.99);pointer-events:none;overflow:hidden;
+  transition:opacity .4s ease,transform .55s cubic-bezier(.2,.75,.3,1);background:#fbfcfe}
+.slide.active{opacity:1;transform:none;pointer-events:auto}
+.a{opacity:0}
+.slide.active .a{animation:rise .6s cubic-bezier(.2,.72,.28,1) both;animation-delay:var(--d,0s)}
+@keyframes rise{from{opacity:0;transform:translateY(.7em)}to{opacity:1;transform:none}}
+
+/* ============ 标题区 ============ */
+.hd{margin-bottom:.9em;position:relative;z-index:4}
+.kick{display:inline-flex;align-items:center;gap:.5em;padding:.3em .85em .3em .38em;border-radius:999px;
+  background:var(--soft);color:var(--ac);font-size:.76em;font-weight:900;letter-spacing:.02em}
+.kick i{display:grid;place-items:center;width:1.7em;height:1.7em;border-radius:50%;background:var(--ac);color:#fff;
+  font-style:normal;font-size:.92em;letter-spacing:0}
+.hd h2{font-size:2em;line-height:1.12;font-weight:900;letter-spacing:-.015em;margin-top:.5em;color:var(--ink)}
+.hd h2 em{font-style:normal;color:var(--ac)}
+.hd .sub{margin-top:.46em;font-size:.93em;font-weight:600;color:#6f7a88;line-height:1.62;max-width:46em;text-wrap:balance}
+.bd{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:.8em;margin-top:.2em}
+
+/* ============ 通用组件 ============ */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:.9em}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:.8em}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:.7em}
+.card{background:#fff;border:1px solid var(--line);border-radius:.85em;padding:.95em 1.05em;transition:.28s;position:relative}
+.card:hover{transform:translateY(-.16em);box-shadow:0 1em 2.2em rgba(28,40,64,.10);border-color:var(--ac)}
+.card h4{font-size:1em;font-weight:900;color:#1b2431;display:flex;align-items:center;gap:.45em;line-height:1.35}
+.card p{font-size:.85em;line-height:1.66;color:var(--ink2);margin-top:.4em}
+.card p b{color:#1b2431}
+.card .ico{width:2.05em;height:2.05em;border-radius:.55em;display:grid;place-items:center;background:var(--soft);color:var(--ac);flex:0 0 auto}
+.card .ico svg{width:1.15em;height:1.15em;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tag{font-size:.7em;font-weight:900;padding:.22em .6em;border-radius:999px;background:var(--soft);color:var(--ac);white-space:nowrap}
+.tag.warn{background:#ffe9ee;color:#e11d48}
+.band{display:block;text-align:center;padding:.78em 1.2em;border-radius:.85em;
+  background:linear-gradient(100deg,var(--ac),var(--ac2,var(--ac)));color:#fff;font-weight:900;font-size:.95em;
+  line-height:1.55;box-shadow:0 .8em 1.8em rgba(28,40,64,.16);text-wrap:balance}
+.band.soft{background:var(--soft);color:var(--ac);box-shadow:none;font-weight:800}
+.band svg{width:1.05em;height:1.05em;stroke:currentColor;fill:none;stroke-width:2;vertical-align:-.13em;margin-right:.4em}
+.arw{color:#b9c3d0;font-weight:900;font-size:1.1em;flex:0 0 auto;align-self:center}
+.note{font-size:.8em;color:#7f8a98;line-height:1.6}
+.split{display:flex;align-items:center;justify-content:center;gap:.55em}
+.big{font-size:1.06em;font-weight:900;color:var(--ink)}
+
+/* 缎带 */
+.ribbon{position:absolute;top:.55em;left:-1.1em;transform:rotate(-2.2deg);z-index:8;
+  background:linear-gradient(180deg,#3b74ef,#1d51c4);color:#fff;font-size:.72em;font-weight:900;
+  letter-spacing:.05em;padding:.36em 1.5em .36em 2em;border-radius:.18em;
+  border-bottom:.24em solid #f7c948;box-shadow:0 .35em .9em rgba(29,81,196,.4)}
+.ribbon::after{content:'';position:absolute;inset:.08em .1em .3em;border-top:1px solid rgba(255,255,255,.35);border-radius:.12em}
+
+/* ============ 00 封面 ============ */
+.s0{background:radial-gradient(120% 120% at 16% 0%,#31246b 0%,#171130 44%,#0a0b12 100%);color:#fff;padding:0 4em;justify-content:center}
+.s0::before{content:'';position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(50% 44% at 88% 30%,rgba(124,58,237,.34),transparent 72%),
+             radial-gradient(44% 40% at 78% 82%,rgba(56,189,248,.18),transparent 72%)}
+.s0 .kicker{font-size:.7em;letter-spacing:.42em;color:#a78bfa;font-weight:800}
+.s0 h1{font-size:3.35em;font-weight:900;line-height:1.06;letter-spacing:-.03em;margin:.4em 0 .26em}
+.s0 h1 span{background:linear-gradient(96deg,#a78bfa,#38bdf8 55%,#e879f9);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;padding:0 .06em}
+.s0 h3{font-size:1.28em;font-weight:800;color:#e6e3f7;letter-spacing:.01em}
+.s0 .lead{font-size:.9em;font-weight:600;color:#a9aec4;line-height:1.75;margin-top:.9em;max-width:25em}
+.s0 .chips{display:flex;flex-wrap:wrap;gap:.42em;margin:1.5em 0 1.9em;max-width:30em;position:relative;z-index:5}
+.s0 .chips span{font-size:.74em;font-weight:800;padding:.34em .8em;border-radius:999px;color:#dcd8f8;
+  border:1px solid rgba(196,181,253,.3);background:rgba(124,58,237,.15)}
+.s0 .start{position:relative;z-index:5;align-self:flex-start;border:0;cursor:pointer;color:#fff;font-weight:900;font-size:.92em;
+  font-family:inherit;padding:.72em 1.5em;border-radius:.72em;background:linear-gradient(135deg,#a78bfa,#7c3aed);
+  box-shadow:0 .9em 2.2em rgba(124,58,237,.45);transition:.25s;letter-spacing:.02em}
+.s0 .start:hover{transform:translateY(-3px) scale(1.02);box-shadow:0 1.2em 2.6em rgba(124,58,237,.55)}
+.s0 .art{position:absolute;right:3.6em;top:0;bottom:0;width:18.5em;display:flex;align-items:center;justify-content:center;z-index:3}
+.s0 .art svg{width:100%;height:auto;display:block}
+.s0 .glyph{position:absolute;font-family:"SF Mono",Consolas,monospace;font-weight:900;color:rgba(196,181,253,.22);z-index:2}
+.s0 .film-tag{position:absolute;right:3.2em;top:1.9em;font-size:.62em;letter-spacing:.28em;color:rgba(255,255,255,.28)}
+
+/* ============ 01 路线 ============ */
+.s1{--ac:#4f46e5;--soft:#eceefe;--ac2:#7c3aed}
+.chapters{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.85em}
+.chap{background:#fff;border:1px solid var(--line);border-radius:.9em;padding:1em 1.05em 1.1em;position:relative;overflow:hidden;transition:.3s}
+.chap::before{content:'';position:absolute;left:0;top:0;bottom:0;width:.24em;background:var(--c,#6366f1)}
+.chap:hover{transform:translateY(-.18em);box-shadow:0 1.1em 2.4em rgba(28,40,64,.10)}
+.chap .ch-h{display:flex;align-items:baseline;gap:.5em;margin-bottom:.75em}
+.chap .ch-h b{font-size:1.55em;font-weight:900;color:var(--c,#6366f1);letter-spacing:-.03em}
+.chap .ch-h span{font-size:.92em;font-weight:900;color:#1b2431}
+.st{display:flex;align-items:center;gap:.5em;padding:.42em .55em;border-radius:.5em;margin-bottom:.3em;
+  background:#f8fafc;font-size:.84em;font-weight:700;color:#48525f}
+.st i{flex:0 0 auto;width:1.45em;height:1.45em;border-radius:50%;display:grid;place-items:center;font-style:normal;
+  font-size:.82em;font-weight:900;background:#fff;border:1px solid #e3e9f2;color:var(--c,#6366f1)}
+.chap .ch-f{font-size:.78em;color:#8b95a3;line-height:1.55;margin-top:.7em;padding-top:.7em;border-top:1px dashed #e7ecf3}
+
+/* ============ 02 政策 ============ */
+.s2{--ac:#2563eb;--soft:#e8f0ff;--ac2:#4f46e5}
+.pol{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.8em}
+.pol .pc{background:#fff;border:1px solid var(--line);border-radius:.9em;padding:.8em .88em;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.pol .pc::after{content:'';position:absolute;left:0;right:0;top:0;height:.24em;background:var(--c)}
+.pol .pd{display:flex;align-items:center;justify-content:space-between;margin-bottom:.45em}
+.pol .pd b{font-size:1.05em;font-weight:900;color:var(--c);letter-spacing:-.02em}
+.pol .pt{font-size:.85em;font-weight:900;color:#1b2431;line-height:1.42;text-wrap:balance}
+.pol .pn{font-size:.67em;color:#8b95a3;margin-top:.22em}
+.pol ul{list-style:none;margin:.62em 0 0;display:flex;flex-direction:column;gap:.34em}
+.pol li{font-size:.75em;line-height:1.52;color:#4d5765;padding-left:.9em;position:relative}
+.pol li::before{content:'';position:absolute;left:0;top:.48em;width:.34em;height:.34em;border-radius:50%;background:var(--c);opacity:.75}
+.pol .pf{margin-top:auto;padding-top:.6em;font-size:.72em;color:#7b8694;border-top:1px dashed #e7ecf3}
+.pol .pf b{color:var(--c)}
+.quads{display:grid;grid-template-columns:1fr 1fr;gap:.34em;margin-top:.5em}
+.quads span{font-size:.66em;font-weight:800;text-align:center;padding:.3em .2em;border-radius:.36em;background:var(--soft);color:var(--ac)}
+
+/* ============ 03 AI 是什么 ============ */
+.s3{--ac:#7c3aed;--soft:#f4ebff;--ac2:#a855f7}
+.senses{display:grid;grid-template-columns:repeat(3,1fr);gap:.85em}
+.sense{text-align:center;background:#fff;border:1px solid var(--line);border-radius:.9em;padding:1.15em .8em 1em;transition:.3s}
+.sense:hover{transform:translateY(-.2em);box-shadow:0 1.1em 2.4em rgba(28,40,64,.1);border-color:var(--ac)}
+.sense .si{width:3.1em;height:3.1em;margin:0 auto .65em;border-radius:.9em;display:grid;place-items:center;
+  background:var(--soft);color:var(--ac)}
+.sense .si svg{width:1.75em;height:1.75em;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.sense b{display:block;font-size:1.12em;font-weight:900;color:#1b2431}
+.sense p{font-size:.82em;color:var(--ink2);line-height:1.6;margin-top:.35em}
+.def{display:flex;gap:.8em;align-items:flex-start;background:#fff;border:1px solid var(--line);border-left:.24em solid var(--ac);
+  border-radius:.7em;padding:.85em 1em}
+.def b{font-size:.92em;font-weight:900;color:var(--ac);white-space:nowrap}
+.def p{font-size:.86em;line-height:1.65;color:#4d5765}
+.def p em{font-style:normal;color:#8b95a3;font-size:.9em}
+.tip{display:flex;align-items:center;gap:.55em;font-size:.85em;font-weight:700;color:#8a6d3b;background:#fff9e8;
+  border:1px solid #f6e3b4;border-radius:.6em;padding:.55em .9em}
+.tip svg{width:1.1em;height:1.1em;stroke:currentColor;fill:none;stroke-width:2;flex:0 0 auto}
+
+/* ============ 04 跃迁 ============ */
+.s4{--ac:#6d28d9;--soft:#f1eaff;--ac2:#9333ea}
+.eras{display:grid;grid-template-columns:repeat(4,1fr);gap:.55em;align-items:stretch}
+.era{background:#fff;border:1px solid var(--line);border-radius:.9em;padding:.85em .8em 1em;position:relative;overflow:hidden;transition:.3s}
+.era:hover{transform:translateY(-.2em);box-shadow:0 1.1em 2.4em rgba(28,40,64,.11);border-color:var(--c)}
+.era::after{content:'';position:absolute;left:0;right:0;bottom:0;height:.2em;background:var(--c);opacity:.85}
+.era .yr{font-size:1.42em;font-weight:900;color:var(--c);letter-spacing:-.03em;line-height:1}
+.era .nm{font-size:.88em;font-weight:900;color:#1b2431;margin-top:.3em}
+.era .ds{font-size:.76em;line-height:1.58;color:var(--ink2);margin-top:.45em;min-height:5.4em}
+.era .kv{display:flex;flex-direction:column;gap:.22em;margin-top:.55em;padding-top:.55em;border-top:1px dashed #e7ecf3}
+.era .kv span{font-size:.68em;color:#8b95a3;line-height:1.45}
+.era .kv span b{color:#4d5765;font-weight:800}
+
+/* ============ 05 能与不能 ============ */
+.s5{--ac:#0f766e;--soft:#e6f7f4;--ac2:#0d9488}
+.cap{display:grid;grid-template-columns:1fr 1fr;gap:.85em}
+.cap .box{border-radius:.9em;padding:.95em 1.05em;border:1px solid}
+.cap .good{background:#f2fbf7;border-color:#c9ecdd}
+.cap .bad{background:#fff6f7;border-color:#ffd9df}
+.cap .bh{display:flex;align-items:center;gap:.5em;font-size:.98em;font-weight:900;margin-bottom:.65em}
+.cap .good .bh{color:#0f9d58}
+.cap .bad .bh{color:#e11d48}
+.cap .bh .ico{width:1.9em;height:1.9em;border-radius:.5em;display:grid;place-items:center}
+.cap .good .ico{background:#d8f3e6}
+.cap .bad .ico{background:#ffe0e6}
+.cap .bh svg{width:1.1em;height:1.1em;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round}
+.cap ul{list-style:none;display:flex;flex-direction:column;gap:.44em}
+.cap li{display:flex;align-items:flex-start;gap:.5em;font-size:.85em;line-height:1.5;color:#404a58}
+.cap li .mk{flex:0 0 auto;font-weight:900;margin-top:-.02em}
+.cap .good .mk{color:#0f9d58}
+.cap .bad .mk{color:#e11d48}
+
+/* ============ 06 生成式 AI ============ */
+.s6{--ac:#c2410c;--soft:#fff0e3;--ac2:#ea580c}
+.s6 .hd{margin-bottom:.5em}
+.s6 .hd h2{font-size:1.88em}
+/* 16:9 下 bd 高度吃紧：禁止子项收缩，否则 overflow:hidden 的原理卡会被压扁并裁掉下半段 */
+.s6 .bd{gap:.7em;justify-content:flex-start;justify-content:safe center}
+.s6 .bd > *{flex:0 0 auto}
+.s6 .band{padding:.56em 1.2em;font-size:.9em}
+
+/* 原理卡：左流程 + 右概率 */
+.gen{display:grid;grid-template-columns:minmax(0,1.66fr) minmax(0,1fr);background:#fff;border:1px solid var(--line);
+  border-radius:.9em;overflow:hidden;transition:.3s}
+.gen:hover{box-shadow:0 1.1em 2.4em rgba(28,40,64,.08)}
+.gen-l{padding:.58em 1.05em .6em 1.1em;border-right:1px dashed #edf1f7;min-width:0}
+.gen-h{display:flex;align-items:baseline;gap:.5em;font-size:.73em;font-weight:900;color:#98a2b0;letter-spacing:.08em}
+.gen-h b{font-size:1.16em;color:var(--ac);letter-spacing:0}
+.pipe{display:grid;grid-template-columns:repeat(4,1fr);gap:.55em;margin-top:.38em}
+.pp{position:relative;min-width:0}
+.pp i{display:inline-grid;place-items:center;width:1.55em;height:1.55em;border-radius:50%;background:var(--soft);color:var(--ac);
+  font-style:normal;font-size:.66em;font-weight:900}
+.pp b{display:block;font-size:.86em;font-weight:900;color:#1b2431;margin-top:.3em;line-height:1.3}
+.pp span{display:block;font-size:.7em;line-height:1.52;color:#6f7a88;margin-top:.16em}
+.pp span .tk{font-style:normal;white-space:nowrap;color:#98a2b0}
+.pp::after{content:'›';position:absolute;right:-.44em;top:50%;transform:translateY(-50%);color:#cfd8e4;font-weight:900;font-size:1.25em;line-height:1}
+.pp:last-child::after{display:none}
+.gen-note{margin-top:.42em;padding-top:.4em;border-top:1px dashed #edf1f7;font-size:.72em;line-height:1.5;color:#7f8a98}
+.gen-note b{color:#1b2431;font-weight:900}
+.gen-note .nb{white-space:nowrap}
+.demon{padding:.58em 1.05em .6em;background:linear-gradient(160deg,#fffaf6,#fff);display:flex;flex-direction:column;
+  justify-content:center;gap:.36em;min-width:0}
+.demon .dt{font-size:.82em;font-weight:900;color:#1b2431;margin-bottom:.12em}
+.demon .dt s{text-decoration:none;color:#fff;background:var(--ac);border-radius:.22em;padding:0 .38em;font-size:.92em}
+.prrow{display:grid;grid-template-columns:3.2em minmax(0,1fr) 2.6em;align-items:center;gap:.5em;
+  font-size:.73em;font-weight:800;color:#6f7a88}
+.prrow .pb{height:.6em;border-radius:999px;background:#f3e7dd;overflow:hidden}
+.prrow .pb i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#fdba74,#f97316)}
+.prrow em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;color:#a1856f}
+.prrow.on{color:var(--ac)}
+.prrow.on .pb i{background:linear-gradient(90deg,#fb923c,#9a3412)}
+.prrow.on em{color:var(--ac);font-weight:900}
+.dfoot{font-size:.68em;line-height:1.55;color:#9aa4b1;margin-top:.24em;padding-top:.4em;border-top:1px dashed #f1e6dd}
+
+/* 三样本领：窄横排 */
+.skills{display:grid;grid-template-columns:repeat(3,1fr);gap:.62em}
+.skill{background:#fff;border:1px solid var(--line);border-radius:.9em;padding:1.05em .95em;position:relative;overflow:hidden;transition:.3s}
+.skill:hover{transform:translateY(-.2em);box-shadow:0 1.1em 2.4em rgba(28,40,64,.1);border-color:var(--c)}
+.skill .sk{width:2.7em;height:2.7em;border-radius:.75em;display:grid;place-items:center;background:var(--bg);color:var(--c)}
+.skill .sk svg{width:1.5em;height:1.5em;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.skill h4{font-size:1.05em;font-weight:900;color:#1b2431;margin-top:.6em}
+.skill p{font-size:.82em;line-height:1.6;color:var(--ink2);margin-top:.35em}
+.skill .try{margin-top:.7em;padding-top:.65em;border-top:1px dashed #e7ecf3;font-size:.76em;line-height:1.55;color:#8b95a3}
+.skill .try b{color:var(--c);font-weight:800}
+.skills.slim{gap:.6em}
+.skill.slim{padding:.48em .78em;display:grid;grid-template-columns:2em minmax(0,1fr);gap:.55em;align-items:start}
+.skill.slim .sk{width:2em;height:2em;border-radius:.5em}
+.skill.slim .sk svg{width:1.08em;height:1.08em}
+.skill.slim h4{font-size:.84em;margin:0;line-height:1.35}
+.skill.slim p{font-size:.71em;line-height:1.42;margin-top:.16em}
+.skill.slim .try{margin-top:.24em;padding-top:.22em;border-top:1px dashed #eef2f7;font-size:.64em;line-height:1.42}
+/* ============ 07 它是怎么学会的 ============ */
+.s7{--ac:#0891b2;--soft:#e5f7fb;--ac2:#0e7490}
+.learn{display:grid;grid-template-columns:1fr 1fr;gap:.85em}
+.lp{background:#fff;border:1px solid var(--line);border-radius:.9em;padding:.72em .85em .8em}
+.lp h4{font-size:.9em;font-weight:900;color:var(--ac);display:flex;align-items:center;gap:.45em}
+.lp h4 svg{width:1.1em;height:1.1em;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.lsteps{display:flex;flex-direction:column;gap:.32em;margin-top:.55em}
+.ls{display:flex;gap:.55em;align-items:flex-start;background:#f8fafc;border-radius:.5em;padding:.4em .6em}
+.ls i{flex:0 0 auto;width:1.4em;height:1.4em;border-radius:50%;background:var(--ac);color:#fff;font-style:normal;
+  font-weight:900;font-size:.72em;display:grid;place-items:center;margin-top:.05em}
+.ls b{font-size:.8em;color:#1b2431;display:block;font-weight:900;line-height:1.35}
+.ls span{font-size:.71em;color:var(--ink2);display:block;margin-top:.08em;line-height:1.45}
+.lp.b h4{color:#7c3aed}
+.lp.b .ls i{background:#7c3aed}
+
+/* ============ 08 代笔之问（深色） ============ */
+.s8{background:radial-gradient(120% 110% at 76% 6%,#3d1030 0%,#1b0d20 44%,#09090f 100%);color:#fff;padding:0 4em;justify-content:center}
+.qwrap{max-width:44em}
+.s8 .kick{background:rgba(225,29,72,.16);color:#fda4af}
+.s8 .kick i{background:#e11d48}
+.qbig{font-size:2.6em;line-height:1.24;font-weight:900;letter-spacing:-.022em;margin:.6em 0 .95em}
+.qbig span{color:#fb7185}
+.qs{display:flex;flex-direction:column;gap:.5em;margin-bottom:1.5em}
+.qs .q{display:flex;align-items:center;gap:.75em;font-size:.98em;font-weight:700;color:#d9d6e7;
+  background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09);border-radius:.7em;padding:.6em .9em}
+.qs .q b{flex:0 0 auto;color:#fb7185;font-size:.82em;font-weight:900;letter-spacing:.04em}
+.qto{display:inline-flex;align-items:center;gap:.5em;font-size:.88em;font-weight:900;color:#fda4af;
+  border:1px dashed rgba(251,113,133,.5);border-radius:999px;padding:.5em 1.1em}
+.qto svg{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2}
+
+/* ============ 09 四个风险 ============ */
+.s9{--ac:#e11d48;--soft:#ffe9ee;--ac2:#be123c}
+.risk{display:grid;grid-template-columns:1fr 1fr;gap:.8em}
+.rc{background:#fff;border:1px solid var(--line);border-radius:.9em;padding:.9em 1.05em;position:relative;transition:.28s}
+.rc:hover{transform:translateY(-.14em);box-shadow:0 1em 2.2em rgba(28,40,64,.09);border-color:#fda4af}
+.rc .rn{position:absolute;right:.65em;top:.35em;font-size:1.95em;font-weight:900;color:#ffd0da;letter-spacing:-.04em;line-height:1}
+.rc h4{font-size:.98em;font-weight:900;color:#1b2431;padding-right:2.4em;line-height:1.4}
+.rc p{font-size:.79em;line-height:1.64;color:var(--ink2);margin:.4em 0 .62em}
+.rc .tag{border:1px solid #ffd9df;background:#fff1f4}
+
+/* ============ 10 章节导语 ============ */
+.s10{--ac:#7c3aed;--soft:#f4ebff;--ac2:#a855f7;justify-content:center;
+  background:linear-gradient(118deg,#fbf8ff 0%,#f6f7ff 52%,#eef4ff 100%)}
+.copen{display:grid;grid-template-columns:1.32fr .68fr;gap:2.4em;align-items:center;width:100%;max-width:60em}
+.copen h2{font-size:2.06em;line-height:1.26;font-weight:900;letter-spacing:-.022em;margin-top:.6em;color:var(--ink)}
+.copen h2 em{font-style:normal;color:var(--ac)}
+.copen .sep{color:#a78bfa;margin:0 .04em}
+.copen .lead{font-size:.93em;line-height:1.9;color:#5d6875;margin-top:.9em}
+.copen .lead span{font-weight:900;color:var(--ac);background:linear-gradient(180deg,transparent 62%,rgba(196,181,253,.5) 62%)}
+.cl-right{background:#fff;border:1px solid #e6dffb;border-radius:.9em;padding:1em 1.1em;box-shadow:0 1.2em 2.6em rgba(124,58,237,.1)}
+.cr-t{font-size:.72em;font-weight:900;letter-spacing:.14em;color:#a78bfa;margin-bottom:.7em}
+.cr-list{list-style:none;display:flex;flex-direction:column;gap:.34em}
+.cr-list li{display:flex;align-items:center;gap:.7em;padding:.44em .6em;border-radius:.5em;background:#faf8ff;transition:.22s}
+.cr-list li:hover{background:#f2ecff}
+.cr-list b{font-size:.74em;font-weight:900;color:#a78bfa;letter-spacing:.04em}
+.cr-list span{font-size:.88em;font-weight:800;color:#3f3a55}
+
+/* ============ 11 两条路径 ============ */
+.s11{--ac:#7c3aed;--soft:#f4ebff;--ac2:#6366f1}
+.paths{display:grid;grid-template-columns:1fr 1fr;gap:.85em}
+.path{background:#fff;border:1px solid var(--line);border-radius:.9em;padding:.85em 1em;display:flex;flex-direction:column}
+.path.hot{background:linear-gradient(165deg,#faf6ff,#f4f3ff);border-color:#e2dafb}
+.ph{display:flex;align-items:center;gap:.5em}
+.ph .pi{font-size:.7em;font-weight:900;padding:.26em .68em;border-radius:999px;background:var(--ac);color:#fff}
+.ph .pi.cold{background:#94a3b8}
+.ph b{font-size:1.02em;font-weight:900;color:#1b2431}
+.pd{font-size:.77em;color:#8b95a3;margin-top:.4em}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:.28em;margin:.8em 0 .5em}
+.chain span{font-size:.76em;font-weight:800;padding:.4em .68em;border-radius:.5em;background:#f1f5f9;color:#475569;border:1px solid #e2e8f0}
+.chain i{color:#cbd5e1;font-style:normal;font-weight:900;font-size:.95em}
+.loop2{display:flex;flex-direction:column;gap:.34em;margin:.8em 0 .5em}
+.lrow{display:flex;align-items:center;gap:.28em;flex-wrap:wrap}
+.lrow .lb{font-size:.7em;font-weight:900;color:#7c3aed;margin-right:.05em}
+.lrow span:not(.lb){font-size:.76em;font-weight:800;padding:.4em .68em;border-radius:.5em;background:#ede9fe;color:#5b21b6;border:1px solid #ddd6fe}
+.lrow i{color:#c4b5fd;font-style:normal;font-weight:900;font-size:.95em}
+.lrow.back{opacity:.92}
+.pf{font-size:.75em;color:#8b95a3;line-height:1.55}
+.pbot{margin-top:auto;padding-top:.7em;border-top:1px dashed #e7ecf3;font-size:.82em;font-weight:900;color:var(--ac)}
+.pbot.cold{color:#64748b}
+
+/* ============ 12 六环节闭环 ============ */
+.s12{--ac:#7c3aed;--soft:#f4ebff;--ac2:#6366f1}
+.loopwrap{display:grid;grid-template-columns:auto 1fr;gap:1.6em;align-items:center}
+.ring{position:relative;width:16.4em;height:16.4em;flex:0 0 auto;margin:0 .6em}
+.ring::before{content:'';position:absolute;inset:2.5em;border-radius:50%;border:2px dashed #ded6fb}
+.rcore{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:7.2em;height:7.2em;border-radius:50%;
+  background:linear-gradient(145deg,#a78bfa,#7c3aed 62%,#6d28d9);color:#fff;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:.24em;text-align:center;padding:.6em;box-shadow:0 1.1em 2.4em rgba(124,58,237,.35)}
+.rcore b{font-size:1em;font-weight:900}
+.rcore span{font-size:.58em;line-height:1.45;opacity:.96}
+.nd{position:absolute;transform:translate(-50%,-50%);width:4.5em;height:4.5em;border-radius:50%;background:#fff;
+  border:1.5px solid #e6dffb;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.06em;
+  box-shadow:0 .55em 1.4em rgba(124,58,237,.14);transition:.25s}
+.nd:hover{border-color:#a78bfa;box-shadow:0 .8em 1.8em rgba(124,58,237,.26)}
+.nd i{font-style:normal;font-size:.6em;font-weight:900;color:#a78bfa;letter-spacing:.04em}
+.nd span{font-size:.67em;font-weight:900;color:#4c1d95;white-space:nowrap}
+.lrows{display:flex;flex-direction:column;gap:.26em}
+.lr{display:flex;align-items:center;gap:.55em;padding:.36em .65em;border-radius:.6em;background:#f8fafc;border:1px solid #eef2f7;transition:.22s}
+.lr:hover{background:#f4f1fe;border-color:#e2dafb}
+.lr i{flex:0 0 auto;width:1.7em;height:1.7em;border-radius:.45em;background:#7c3aed;color:#fff;font-style:normal;
+  font-size:.7em;font-weight:900;display:grid;place-items:center}
+.lr div{flex:1;min-width:0}
+.lr b{font-size:.84em;color:#1b2431;font-weight:900;display:block;line-height:1.3}
+.lr span{font-size:.71em;color:var(--ink2);display:block;line-height:1.38;margin-top:.06em}
+.lr em{flex:0 0 auto;font-style:normal;font-size:.68em;font-weight:900;color:#7c3aed;background:#f4ebff;
+  border-radius:999px;padding:.28em .66em;white-space:nowrap}
+
+/* ============ 13 四大改变 ============ */
+.s13{--ac:#4f46e5;--soft:#eceefe;--ac2:#7c3aed}
+.chg{display:grid;grid-template-columns:1fr 1fr;gap:.6em}
+.cg{background:#fff;border:1px solid var(--line);border-radius:.85em;padding:.68em .88em;transition:.28s}
+.cg:hover{transform:translateY(-.14em);box-shadow:0 1em 2.2em rgba(28,40,64,.09);border-color:#c7d2fe}
+.cg h4{display:flex;align-items:center;gap:.5em;font-size:.95em;font-weight:900;color:#1b2431}
+.cg .ci{width:1.8em;height:1.8em;border-radius:.5em;display:grid;place-items:center;flex:0 0 auto}
+.cg .ci svg{width:1.02em;height:1.02em;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.cg .en{margin-left:auto;font-size:.58em;letter-spacing:.16em;color:#c3cbd8;font-weight:800}
+.cl{display:flex;gap:.48em;align-items:flex-start;margin-top:.34em;padding:.34em .55em;border-radius:.5em;background:#f8fafc}
+.cl b{flex:0 0 auto;font-size:.66em;font-weight:900;padding:.24em .55em;border-radius:.35em;background:#e2e8f0;color:#64748b}
+.cl.ai{background:#f6f3ff}
+.cl.ai b{background:#7c3aed;color:#fff}
+.cl span{font-size:.73em;line-height:1.46;color:#4d5765}
+.cf{display:flex;align-items:center;gap:.4em;margin-top:.44em;font-size:.75em;font-weight:900;color:var(--ac)}
+.cf svg{width:.9em;height:.9em;stroke:currentColor;fill:none;stroke-width:2.6;flex:0 0 auto}
+.band .hl{color:#fff;background:rgba(255,255,255,.18);padding:.06em .4em;border-radius:.3em}
+.s13 .hd h2{font-size:1.86em}
+.s13 .hd{margin-bottom:.75em}
+.s13 .cg{padding:.6em .85em}
+.s13 .cg h4{font-size:.9em}
+.s13 .cl{margin-top:.3em;padding:.3em .52em}
+.s13 .cf{margin-top:.38em}
+.s13 .band{font-size:.88em;padding:.55em 1.1em}
+
+/* ============ 14 结构之别 ============ */
+.s14{--ac:#0f766e;--soft:#e6f7f4;--ac2:#0d9488}
+.s14 .hd{margin-bottom:.5em}
+.s14 .hd h2{font-size:1.78em}
+.s14 .hd .sub{font-size:.87em;max-width:58em}
+
+.kg{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr);gap:1em;align-items:stretch}
+.chead{display:flex;align-items:center;gap:.5em;padding:0 .05em .3em}
+.cmeta{margin-left:auto;font-size:.66em;font-weight:700;color:#9aa4b2;letter-spacing:.01em}
+.tag.gray{background:#eef2f7;color:#64748b}
+
+.kcard{min-width:0;min-height:0;display:flex;flex-direction:column;padding:.45em .75em .7em;
+  background:#fcfdfe;border:1px solid var(--line);border-radius:.9em}
+.ktree{flex:1;min-height:0;display:grid;place-items:center;padding:.15em 0 .1em}
+.ktree svg{width:100%;height:100%;display:block}
+.klist{display:flex;flex-direction:column;gap:.40em;
+  margin-top:.4em;padding-top:.55em;border-top:1px dashed #e4eaf2}
+.klist div{display:flex;align-items:baseline;gap:.62em;font-size:.71em;line-height:1.46;color:#5d6875}
+.klist b{flex:0 0 2.5em;color:#98a3b1;font-weight:900;font-size:.9em;letter-spacing:.12em}
+
+.kgf{min-width:0;min-height:0;display:flex;flex-direction:column;
+  background:#fff;border:1px solid #d7eeea;border-radius:.9em;
+  padding:.45em .5em .5em;box-shadow:0 .8em 1.9em rgba(13,148,136,.07)}
+.kgf .chead{padding:0 .1em .3em;border-bottom:1px solid #eaf6f4;margin-bottom:.25em}
+.kgf .tag{background:rgba(15,118,110,.1);color:var(--ac)}
+.shot{position:relative;flex:1;min-height:0}
+.shot img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply}
+
+/* ============ 15 实践飞轮 ============ */
+.s15{--ac:#0f9d58;--soft:#e7f7ef;--ac2:#059669}
+.step4{padding:1em 1.05em 1.1em}
+.step4 .sn{width:1.9em;height:1.9em;border-radius:.55em;background:var(--ac);color:#fff;font-weight:900;font-size:.9em;
+  display:grid;place-items:center;margin-bottom:.55em;box-shadow:0 .5em 1.2em rgba(15,157,88,.28)}
+.step4 h4{font-size:.98em}
+.step4 p{font-size:.78em}
+.quoteband{background:linear-gradient(105deg,#7c3aed,#4f46e5 52%,#2563eb);border-radius:.9em;padding:1em 1.4em;
+  color:#fff;text-align:center;box-shadow:0 .9em 2em rgba(79,70,229,.28)}
+.quoteband p{font-size:.9em;font-weight:700;opacity:.9;line-height:1.62}
+.quoteband b{display:block;font-size:1.3em;font-weight:900;margin-top:.32em;letter-spacing:.01em}
+
+/* ============ 16 知识图谱 ============ */
+.s16{--ac:#1d4ed8;--soft:#e8efff;--ac2:#4f46e5;padding-top:1.5em;padding-bottom:1.3em}
+.kghero{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,20.4em) minmax(0,1fr);
+  gap:1.25em;align-items:stretch}
+.kginfo{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:.66em}
+.s16 .hd{margin-bottom:0}
+.s16 .hd h2{font-size:1.72em;line-height:1.16;margin-top:.42em}
+.s16 .hd h2 em{display:block;font-size:.72em;margin-top:.16em;letter-spacing:0;line-height:1.25}
+.s16 .hd .sub{font-size:.82em;max-width:none;line-height:1.6;margin-top:.55em}
+.tstats{display:grid;grid-template-columns:repeat(3,1fr);gap:.42em}
+.tstats div{background:#f6f9ff;border:1px solid #e4ecfb;border-radius:.55em;padding:.44em .2em;text-align:center}
+.tstats b{display:block;font-size:1.16em;font-weight:900;color:var(--ac);letter-spacing:-.02em}
+.tstats span{font-size:.6em;color:#7b8694}
+.tlegend{display:flex;flex-direction:column;gap:.32em;padding-top:.5em;border-top:1px dashed #e4ebf7}
+.trow{display:flex;align-items:center;gap:.4em;font-size:.63em;font-weight:700;color:#5d6876}
+.trow .tl{flex:0 0 2.5em;font-size:.94em;font-weight:900;letter-spacing:.12em;color:#9aa6b4}
+.trow .c{display:inline-flex;align-items:center;gap:.24em;white-space:nowrap}
+.trow i{width:.56em;height:.56em;border-radius:50%;background:var(--c);display:inline-block;flex:0 0 auto}
+.trow b{font-weight:900;color:#8a95a3;font-size:.94em}
+.thint{font-size:.6em;color:#9aa5b3;line-height:1.5}
+.tchain{padding:.5em .62em .52em;border-radius:.5em;border-left:.2em solid var(--ac);
+  background:linear-gradient(96deg,rgba(29,78,216,.072),rgba(29,78,216,.008))}
+.tchain b{display:block;font-size:.6em;font-weight:900;color:var(--ac);letter-spacing:.08em}
+.tchain span{display:block;margin-top:.22em;font-size:.66em;line-height:1.6;color:#48525f;font-weight:800}
+.tfeat{list-style:none;display:flex;flex-direction:column;gap:.34em}
+.tfeat li{display:flex;gap:.48em;font-size:.69em;line-height:1.46;color:#4d5765}
+.tfeat li i{flex:0 0 auto;width:1.42em;height:1.42em;border-radius:50%;background:var(--soft);color:var(--ac);
+  font-style:normal;font-size:.74em;font-weight:900;display:grid;place-items:center}
+.tfeat li b{color:#1b2431}
+.kgcard{margin:0;min-width:0;min-height:0;display:flex;flex-direction:column;gap:.18em;
+  padding:.5em .6em .62em;border:1px solid #e2eaf7;border-radius:1.05em;
+  background:radial-gradient(ellipse at 50% 46%,#fff 0%,#f8fbff 54%,#ecf2ff 100%);
+  box-shadow:0 .8em 2em rgba(37,99,235,.07)}
+.tgwrap{position:relative;flex:1;min-height:0}
+.tgwrap svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tcap{font-size:.62em;color:#8b96a4;text-align:center;font-weight:700}
+
+/* ============ 17 四个陷阱 ============ */
+.s17{--ac:#c2410c;--soft:#fff0e3;--ac2:#ea580c}
+.trap{text-align:center;padding:1.05em .75em}
+.trap .ico{margin:0 auto .6em;width:2.6em;height:2.6em;border-radius:.7em}
+.trap .ico svg{width:1.35em;height:1.35em}
+.trap h4{justify-content:center;font-size:.94em}
+.trap p{font-size:.78em;margin-top:.42em;text-wrap:balance}
+
+/* ============ 18 金句（深色） ============ */
+.s18{background:radial-gradient(110% 110% at 50% -8%,#2c1b59 0%,#16102c 48%,#0a0a12 100%);color:#fff;
+  padding:0 4em;justify-content:center}
+.final{text-align:center;max-width:41em;margin:0 auto}
+.fk{font-size:.66em;letter-spacing:.42em;color:#a78bfa;font-weight:800}
+.fq{font-size:2.42em;line-height:1.36;font-weight:900;letter-spacing:-.022em;margin:1em 0 1.15em}
+.fq .dim{color:#7f77a0}
+.fq .grad{background:linear-gradient(96deg,#a78bfa,#38bdf8 58%,#e879f9);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.fband{display:inline-block;font-size:1.24em;font-weight:900;padding:.62em 1.6em;border-radius:.8em;
+  background:linear-gradient(100deg,rgba(167,139,250,.22),rgba(56,189,248,.16));border:1px solid rgba(167,139,250,.34)}
+.fband span{color:#fbbf24}
+.fn{font-size:.84em;color:#8b83a8;margin-top:1.5em}
+
+/* ============ 19 实验班课程（附录） ============ */
+.s19{--ac:#b45309;--soft:#fdf2e3;--ac2:#d97706}
+.s19 .hd{margin-bottom:.58em}
+.s19 .hd h2{font-size:1.7em}
+.s19 .hd .sub{font-size:.85em;margin-top:.36em}
+.cur{display:grid;grid-template-columns:repeat(4,1fr);gap:.58em}
+.term{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:.78em;
+  padding:.58em .7em .62em;position:relative;transition:.26s}
+.term::before{content:'';position:absolute;left:0;right:0;top:0;height:.18em;border-radius:.78em .78em 0 0;background:var(--tc)}
+.term:hover{transform:translateY(-.12em);box-shadow:0 .9em 2em rgba(28,40,64,.10);border-color:var(--tc)}
+.th{display:flex;align-items:center;gap:.35em;padding-bottom:.34em;margin-bottom:.28em;border-bottom:1px dashed #eef1f6}
+.th b{font-size:.8em;font-weight:900;color:var(--tc);letter-spacing:-.008em}
+.th span{margin-left:auto;font-size:.55em;font-weight:900;color:#fff;background:var(--tc);
+  padding:.17em .46em;border-radius:999px;letter-spacing:.02em;white-space:nowrap}
+.ll{list-style:none;display:flex;flex-direction:column}
+.ll li{display:flex;align-items:baseline;gap:.32em;padding:.09em 0;font-size:.615em;line-height:1.32;color:#4a5563}
+.ll em{flex:0 0 1.45em;text-align:right;font-style:normal;font-size:.9em;font-weight:800;color:#b3bdc9;
+  font-family:"SF Mono",Consolas,monospace}
+.ll li.hi{color:#1b2431;font-weight:800}
+.ll li.hi em{color:var(--tc)}
+.ll .pl{margin:0 .1em;color:var(--tc);opacity:.72;font-weight:900;font-size:1.12em;position:relative;top:-.02em}
+.tnote{flex:1;display:flex;flex-direction:column;justify-content:center;gap:.42em;
+  margin-top:.46em;padding:.6em .66em;border-radius:.52em;
+  background:linear-gradient(158deg,#f1faf7,#e8f6f1);border:1px dashed #a9dccf;
+  font-size:.62em;line-height:1.55;color:#3c5a54}
+.tnote b{display:block;color:var(--tc);font-weight:900;font-size:1.04em;letter-spacing:.01em}
+.cfoot{display:flex;align-items:center;justify-content:center;gap:.42em;font-size:.72em;color:#8b95a3}
+.cfoot svg{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+/* ============ 20 初一实验班课程（附录·续） ============ */
+.s20c{--ac:#1d4ed8;--soft:#e6efff;--ac2:#4f46e5}
+.s20c .hd{margin-bottom:.5em;flex:0 0 auto}
+.s20c .hd h2{font-size:1.62em}
+.s20c .hd .sub{font-size:.8em;margin-top:.32em;line-height:1.55;max-width:62em}
+.s20c .bd{gap:.5em}
+.s20c .cur{gap:.5em}
+.s20c .ll li{font-size:.555em;padding:.055em 0}
+.s20c .ll em{flex:0 0 1.45em}
+.s20c .tnote{font-size:.545em;padding:.46em .54em;gap:.3em;margin-top:.4em}
+.s20c .tnote b{font-size:1.02em}
+.s20c .th{padding-bottom:.28em;margin-bottom:.24em}
+.ll li.star{color:#1b2431;font-weight:800}
+.ll li.star em{color:var(--tc)}
+.ll i.st{flex:0 0 auto;font-style:normal;font-size:.94em;color:#f59e0b;letter-spacing:-.06em;
+  transform:translateY(-.04em)}
+.ll i.ln{flex:0 0 auto;margin-left:auto;font-style:normal;font-size:.72em;font-weight:800;
+  padding:.1em .42em;border-radius:999px;letter-spacing:.02em;white-space:nowrap}
+.ll i.c1{color:#2563eb;background:#e8f0ff}
+.ll i.c2{color:#0f766e;background:#e6f7f4}
+.ll i.c3{color:#be123c;background:#fdeaef}
+.ll i.c4{color:#7c3aed;background:#f4ebff}
+.ll i.c5{color:#b45309;background:#fdf2e3}
+.ll i.c6{color:#4f46e5;background:#eceefe}
+.ll i.c7{color:#7f8a98;background:#f1f4f8}
+.s20c .cfoot{font-size:.7em}
+.s20c .band{font-size:.74em;padding:.5em .9em;line-height:1.5}
+
+/* ============ 21 谢谢（深色） ============ */
+.s21{background:radial-gradient(110% 120% at 22% 8%,#2a1f56 0%,#151028 45%,#0a0b12 100%);color:#fff;
+  padding:0 4em;justify-content:center}
+.thanks{display:flex;align-items:center;gap:2.2em}
+.tw{flex:1}
+.tk{font-size:.64em;letter-spacing:.42em;color:#a78bfa;font-weight:800}
+.tw h2{font-size:3em;font-weight:900;letter-spacing:-.03em;margin:.3em 0 .2em}
+.ts{font-size:1.02em;font-weight:700;color:#c9c4de}
+.tchips{display:flex;flex-wrap:wrap;gap:.45em;margin-top:1.4em}
+.tchips span{font-size:.75em;font-weight:800;padding:.36em .9em;border-radius:999px;
+  border:1px solid rgba(196,181,253,.3);background:rgba(124,58,237,.15);color:#dcd8f8}
+.tart{width:15.5em;flex:0 0 auto}
+
+/* ============ HUD ============ */
+.bar-top{position:fixed;top:var(--strip);left:0;height:2px;width:0;z-index:30;
+  background:linear-gradient(90deg,#a78bfa,#60a5fa,#34d399);transition:width .4s ease}
+.counter{position:fixed;left:22px;bottom:calc(var(--strip) + 11px);z-index:20;font-family:"SF Mono",Consolas,monospace;
+  font-size:11px;letter-spacing:.16em;color:#a3adba}
+.counter b{color:#1b2431;font-size:15px}
+.idx{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--strip) + 7px);z-index:20;display:flex;gap:4px;
+  padding:5px 9px;border-radius:999px;background:rgba(15,23,42,.045);border:1px solid rgba(15,23,42,.07);
+  backdrop-filter:blur(10px)}
+.idx button{width:20px;height:20px;border:0;border-radius:50%;background:transparent;cursor:pointer;
+  color:#98a3b3;font-size:9px;font-weight:800;font-family:"SF Mono",Consolas,monospace;transition:.22s}
+.idx button:hover{color:#0f172a;background:rgba(15,23,42,.08)}
+.idx button.on{background:#1b2431;color:#fff}
+.nav{position:fixed;top:50%;transform:translateY(-50%);z-index:20;width:38px;height:38px;border-radius:50%;
+  border:1px solid rgba(15,23,42,.09);background:rgba(255,255,255,.82);color:#3c4756;font-size:15px;cursor:pointer;
+  box-shadow:0 6px 18px rgba(15,23,42,.09);backdrop-filter:blur(8px);transition:.22s;display:grid;place-items:center}
+.nav:hover{background:#1b2431;color:#fff;transform:translateY(-50%) scale(1.08)}
+.nav:disabled{opacity:.22;cursor:default;transform:translateY(-50%);box-shadow:none}
+#prev{left:9px}#next{right:9px}
+.hint{position:fixed;right:22px;bottom:calc(var(--strip) + 11px);z-index:20;font-size:10.5px;color:#a3adba;letter-spacing:.08em}
+.hint kbd{font-family:inherit;background:rgba(15,23,42,.055);border:1px solid rgba(15,23,42,.09);
+  border-radius:3px;padding:1px 5px;color:#69737f}
+
+/* 深色页上的 HUD 反色 */
+body.dark-hud .idx{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.13)}
+body.dark-hud .idx button{color:#b6bdcb}
+body.dark-hud .idx button:hover{color:#fff;background:rgba(255,255,255,.14)}
+body.dark-hud .idx button.on{background:#f4f6fa;color:#141821}
+body.dark-hud .counter{color:#7f889a}
+body.dark-hud .counter b{color:#f1f4f9}
+body.dark-hud .hint{color:#7f889a}
+body.dark-hud .hint kbd{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14);color:#aeb7c4}
+body.dark-hud .nav{border-color:rgba(255,255,255,.17);background:rgba(18,22,29,.55);color:#e7ebf2;box-shadow:none}
+body.dark-hud .nav:hover{background:#f4f6fa;color:#12161e}
+
+/* 超宽屏防拉伸 + 偏高比例纵向均分 */
+.hd,.bd{max-width:64em;width:100%;margin-left:auto;margin-right:auto}
+@media (max-aspect-ratio:3/2){ .bd{justify-content:space-evenly} .s6 .bd{justify-content:space-evenly} }
+
+/* ============ 响应式 ============ */
+@media (max-width:900px){
+  :root{--strip:16px}
+  .slide{font-size:clamp(12.5px,3.3vw,17px);overflow-y:auto;overflow-x:hidden;padding:2.5em 1.15em 3.6em}
+  .hd,.bd{max-width:100%}
+  .bd{margin-top:.6em}
+  .kghero{grid-template-columns:1fr;gap:1.1em}
+  .kginfo{gap:.75em}
+  .s16 .hd h2{font-size:1.55em}
+  .nav{display:none}
+  .idx,.hint{display:none}
+  .counter{left:10px;bottom:calc(var(--strip) + 7px);font-size:10px;letter-spacing:.1em}
+  .s0 .art{position:static;width:9.6em;margin:1em auto 0;display:flex}
+  .rcore{width:7.6em;height:7.6em;padding:.4em}
+  .rcore b{font-size:.92em}
+  .rcore span{font-size:.52em;line-height:1.4}
+  .g2,.g3,.g4,.chapters,.pol,.learn,.paths,.chg,.risk,.cap,.skills,.senses,.eras,.tool,.loopwrap,.g4.grid,.cur
+    {grid-template-columns:1fr}
+  .s12 .loopwrap{gap:1em}
+  .ring{margin:0 auto;transform:scale(.92)}
+  .lr em{display:none}
+  .s0{padding:0 1.4em}
+  .s0 h1{font-size:2.5em}
+  .s8,.s10,.s18,.s21{padding:0 1.4em}
+  .s19 .hd h2{font-size:1.42em}
+  .s20c .hd h2{font-size:1.42em}
+  .cur{gap:.7em}
+  .ll li{font-size:.72em;padding:.16em 0}
+  .ll em{flex:0 0 1.9em}
+  .s20c .ll li{font-size:.7em;padding:.16em 0}
+  .s20c .ll em{flex:0 0 1.9em}
+  .qbig{font-size:1.85em}
+  .copen h2{font-size:1.7em}
+  .fq{font-size:1.55em}
+  .thanks{flex-direction:column;gap:1em;text-align:center}
+  .tw h2{font-size:2.2em}
+  .tart{width:9em}
+  .tchips{justify-content:center}
+  .s15 .g4{grid-template-columns:1fr 1fr}
+  .s17 .g4{grid-template-columns:1fr 1fr}
+  .s4 .eras{grid-template-columns:1fr 1fr}
+  .s5 .cap{grid-template-columns:1fr}
+  .gen{grid-template-columns:1fr}
+  .s6 .bd{justify-content:flex-start;gap:.9em}
+  .s6 .hd h2{font-size:1.62em}
+  .pp span .tk{color:#7f8a98}
+  .gen-l{border-right:0;border-bottom:1px dashed #edf1f7}
+  .pipe{grid-template-columns:1fr 1fr;gap:.75em}
+  .pp::after{display:none}
+  .skills.slim{grid-template-columns:1fr}
+  .kg{grid-template-columns:1fr;grid-template-rows:auto auto;gap:.8em}
+  .s14 .kcard{padding:.6em .8em .8em}
+  .ktree{height:11em}
+  .ktree svg{max-width:26em}
+  .klist{grid-template-columns:1fr;gap:.35em}
+  .klist div{flex-direction:row;align-items:baseline;gap:.5em}
+  .klist b{flex:0 0 2.6em}
+  .kgf{min-height:19em}
+  .shot{min-height:17em}
+  .tgwrap{min-height:20em}
+}
+
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3.1"/></symbol>
+  <symbol id="i-ear" viewBox="0 0 24 24"><path d="M7 9a5 5 0 0 1 10 0c0 2.4-1.8 3.4-3 4.6-1 1-1 2.4-1 3.4a2.6 2.6 0 0 1-4.4 1.9"/><path d="M9.6 9.2a2.4 2.4 0 0 1 4.8 0"/></symbol>
+  <symbol id="i-brain" viewBox="0 0 24 24"><path d="M12 5.4v13.2"/><path d="M12 6.4a2.9 2.9 0 0 0-2.9 2.9 2.6 2.6 0 0 0-1 4.9v1a2.6 2.6 0 0 0 3.9 2.2"/><path d="M12 6.4a2.9 2.9 0 0 1 2.9 2.9 2.6 2.6 0 0 1 1 4.9v1a2.6 2.6 0 0 1-3.9 2.2"/><path d="M8.6 9.6h1.2M14.2 9.6h1.2M8.4 13.4h1.3M14.3 13.4h1.3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4.2L16.2 4.6a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.2 19 4 20Z"/><path d="M14.5 6.3l3.2 3.2"/></symbol>
+  <symbol id="i-img" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.4"/><circle cx="8.6" cy="10" r="1.7"/><path d="M3.6 17.4l4.8-4.4 3.6 3.3 3-2.6 5.4 4.6"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5h3.4L12 5.4v13.2L7.4 14.5H4Z"/><path d="M15.6 9a4.2 4.2 0 0 1 0 6M18.4 6.6a7.6 7.6 0 0 1 0 10.8"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4l8.4 15H3.6L12 4Z"/><path d="M12 9.6v4.2M12 16.6v.2"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.4l7 2.9v5.6c0 4.4-3 7.6-7 8.9-4-1.3-7-4.5-7-8.9V6.3l7-2.9Z"/><path d="M9 12l2.2 2.2L15.4 10"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.6" y="10.4" width="14.8" height="9.6" rx="2.2"/><path d="M8.2 10.4V8a3.8 3.8 0 0 1 7.6 0v2.4"/></symbol>
+  <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 4v16M6 8h12M6 8l-2.6 5.4h5.2L6 8ZM18 8l-2.6 5.4h5.2L18 8Z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.4" y="3.6" width="12" height="14" rx="2"/><path d="M6 7.6H5a1.4 1.4 0 0 0-1.4 1.4v10.6A1.4 1.4 0 0 0 5 21h10.6a1.4 1.4 0 0 0 1.4-1.4v-1"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.4 2.8L4.6 13.6h6L10 21.2l9-11.4h-6.2l.6-7Z"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><circle cx="12" cy="12" r="3.4"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5.2h16v10.4H9.4L4 19.6V5.2Z"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-tree" viewBox="0 0 24 24"><rect x="9.4" y="3" width="5.2" height="4.4" rx="1.2"/><rect x="2.6" y="16.6" width="5.2" height="4.4" rx="1.2"/><rect x="16.2" y="16.6" width="5.2" height="4.4" rx="1.2"/><path d="M12 7.4v4.8M5.2 16.6v-4.4h13.6v4.4"/></symbol>
+  <symbol id="i-net" viewBox="0 0 24 24"><circle cx="12" cy="5.4" r="2.2"/><circle cx="4.6" cy="16.6" r="2.2"/><circle cx="19.4" cy="16.6" r="2.2"/><circle cx="12" cy="13.4" r="2"/><path d="M12 7.6v3.8M10.2 14.8l-4 1.2M13.8 14.8l4 1.2"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.4V12l3.2 2"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.4h6.2A2.2 2.2 0 0 1 12.4 7.6v11.8"/><path d="M20.4 5.4h-6.2a2.2 2.2 0 0 0-2.2 2.2"/><path d="M20.4 5.4v13.8h-6.2"/><path d="M4 5.4v13.8h6.2"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.4l1.8 5.4 5.4 1.8-5.4 1.8L12 17.8l-1.8-5.4L4.8 10.6l5.4-1.8L12 3.4Z"/></symbol>
+  <symbol id="i-flow" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="12" cy="18" r="2.2"/><path d="M8.2 6h7.6M7.1 8l3.8 8M16.9 8l-3.8 8"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.3"/><path d="M5.6 19.2c.7-3.3 3.2-5.4 6.4-5.4s5.7 2.1 6.4 5.4"/></symbol>
+  <symbol id="i-robot" viewBox="0 0 24 24"><rect x="4.4" y="7.6" width="15.2" height="11.4" rx="3.4"/><path d="M12 3.4v4.2M9 12.4v.2M15 12.4v.2M9.6 15.6h4.8"/><path d="M2.6 11.4v3.4M21.4 11.4v3.4"/></symbol>
+</defs></svg>
+
+<div class="stage">
+  <div class="frame">
+
+    <!-- ================= 00 封面 ================= -->
+    <section class="slide s0 dark active">
+      <div class="ribbon">小初阶段信息科技 · AI 启蒙课</div>
+      <span class="glyph" style="left:2.2%;top:64%;font-size:2em">π</span>
+      <span class="glyph" style="left:8.5%;bottom:5%;font-size:1.3em">∑</span>
+      <span class="glyph" style="left:2%;bottom:24%;font-size:1.15em">√</span>
+      <span class="glyph" style="right:30%;top:6%;font-size:1.2em">x²</span>
+      <div class="cov">
+        <p class="kicker a" style="--d:.05s">MODEL LITERACY FOR KIDS · 2026</p>
+        <h1 class="a" style="--d:.14s">AI <span>+</span> 数学教育</h1>
+        <h3 class="a" style="--d:.24s">走进人工智能的奇妙世界</h3>
+        <p class="lead a" style="--d:.32s">面向小学、初中。九站一条线：先认识它，再看它如何重塑学习，最后学会与它一起思考。</p>
+        <div class="chips a" style="--d:.4s">
+          <span>AI 是什么</span><span>四次跃迁</span><span>学习飞轮</span><span>知识图谱</span><span>四个陷阱</span>
+        </div>
+        <button class="start a" id="startBtn" style="--d:.48s">开始上课 →</button>
+      </div>
+      <div class="art a" style="--d:.55s">
+      <svg viewBox="0 0 220 260" fill="none">
+        <line x1="110" y1="28" x2="110" y2="48" stroke="#c7d2fe" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="110" cy="21" r="7.5" fill="#fbbf24"/>
+        <rect x="46" y="46" width="128" height="94" rx="33" fill="#818cf8"/>
+        <rect x="62" y="61" width="96" height="64" rx="26" fill="#0b1020" opacity=".88"/>
+        <circle cx="88" cy="87" r="8.5" fill="#7dd3fc"/><circle cx="132" cy="87" r="8.5" fill="#7dd3fc"/>
+        <circle cx="90.5" cy="84" r="3" fill="#fff"/><circle cx="134.5" cy="84" r="3" fill="#fff"/>
+        <path d="M96 106q14 10 28 0" stroke="#7dd3fc" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <rect x="33" y="78" width="12" height="32" rx="6" fill="#6366f1"/>
+        <rect x="175" y="78" width="12" height="32" rx="6" fill="#6366f1"/>
+        <rect x="58" y="150" width="104" height="86" rx="26" fill="#6366f1"/>
+        <circle cx="110" cy="191" r="19" fill="#eef2ff" opacity=".92"/>
+        <path d="M110 182c3.6-5.6 13-2 11 5.6-1 5.4-8 9-11 11.4-3-2.4-10-6-11-11.4-2-7.6 7.4-11.2 11-5.6z" fill="#f472b6"/>
+        <rect x="30" y="158" width="19" height="50" rx="9.5" fill="#818cf8" transform="rotate(-13 39 183)"/>
+        <rect x="171" y="158" width="19" height="50" rx="9.5" fill="#818cf8" transform="rotate(13 180 183)"/>
+      </svg>
+      </div>
+      <div class="film-tag mono">FRAME 00 / 21 · AI × MATH</div>
+    </section>
+
+    <!-- ================= 01 路线 ================= -->
+    <section class="slide s1">
+      <div class="hd a">
+        <span class="kick"><i>◎</i>课堂导览</span>
+        <h2>九站一条线：从<em>认识</em>到<em>会用</em></h2>
+        <p class="sub">先看清 AI 是什么、不是什么；再谈它怎么改变学习；最后落到能马上用的方法。</p>
+      </div>
+      <div class="bd">
+        <div class="chapters">
+          <div class="chap a" style="--c:#6366f1;--d:.1s">
+            <div class="ch-h"><b>01</b><span>认识 AI</span></div>
+            <div class="st"><i>1</i>AI 是什么</div>
+            <div class="st"><i>2</i>四次跃迁</div>
+            <div class="st"><i>3</i>能做什么、不能做什么</div>
+            <p class="ch-f">先把"它是什么"讲清楚，后面才不会被神话，也不会被恐惧。</p>
+          </div>
+          <div class="chap a" style="--c:#7c3aed;--d:.18s">
+            <div class="ch-h"><b>02</b><span>AI 与学习</span></div>
+            <div class="st"><i>4</i>生成式 AI 的三种本领</div>
+            <div class="st"><i>5</i>AI 是怎么学会的</div>
+            <div class="st"><i>6</i>当 AI 成为作业的代笔</div>
+            <div class="st"><i>7</i>重塑学习：思考 · 提问 · 知识体系</div>
+            <p class="ch-f">这一章是全场重心：AI 不是给旧学习提速，而是换了一套学习方式。</p>
+          </div>
+          <div class="chap a" style="--c:#0f9d58;--d:.26s">
+            <div class="ch-h"><b>03</b><span>从用到用好</span></div>
+            <div class="st"><i>8</i>结构之别：目录树 vs 知识图谱</div>
+            <div class="st"><i>9</i>实践飞轮：四步上手</div>
+            <p class="ch-f">配上工具与安全边界：知识图谱怎么用，四个陷阱怎么躲。</p>
+          </div>
+        </div>
+        <div class="band soft a" style="--d:.34s">
+          <svg><use href="#i-target"/></svg>一句话总纲：AI 负责陪练与脚手架，学生负责思考、提问与判断。
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 02 政策 ================= -->
+    <section class="slide s2">
+      <div class="hd a">
+        <span class="kick"><i>序</i>政策观察 · AI EDUCATION POLICY WATCH</span>
+        <h2>AI 走进中小学课堂：<em>国家政策导向</em></h2>
+        <p class="sub">核心判断：政策已从「要不要做」进入「<b>怎么做</b>」——2030 年前基本普及，素养导向已明确。</p>
+      </div>
+      <div class="bd">
+        <div class="pol">
+          <div class="pc a" style="--c:#818cf8;--d:.1s">
+            <div class="pd"><b>2024.11</b><span class="tag">定调起步</span></div>
+            <p class="pt">《关于加强中小学人工智能教育的通知》</p>
+            <p class="pn">教育部办公厅印发</p>
+            <ul>
+              <li>首次系统部署，明确"<b>2030 年前基本普及</b>"时间表</li>
+              <li>确立素养导向：培养核心素养，而非单纯技术训练</li>
+            </ul>
+            <p class="pf">破题：回答"<b>要不要做</b>"——顶层设计落地</p>
+          </div>
+          <div class="pc a" style="--c:#4f46e5;--d:.18s">
+            <div class="pd"><b>2025.05</b><span class="tag">体系细化</span></div>
+            <p class="pt">《中小学人工智能通识教育指南（2025 年版）》</p>
+            <p class="pn">教育部基础教育教学指导委员会发布</p>
+            <ul>
+              <li>构建"小学启蒙—初中理解—高中创新"螺旋式课程体系</li>
+              <li>强调"科技教育与人文教育相结合"</li>
+            </ul>
+            <div class="quads"><span>科技创新思维</span><span>批判性思维</span><span>人机协作能力</span><span>社会责任意识</span></div>
+            <p class="pf">成体系：回答"<b>教什么、怎么教</b>"</p>
+          </div>
+          <div class="pc a" style="--c:#2563eb;--d:.26s">
+            <div class="pd"><b>2026.04</b><span class="tag">全域覆盖</span></div>
+            <p class="pt">《"人工智能 + 教育"行动计划》</p>
+            <p class="pn">教育部等五部门联合印发</p>
+            <ul>
+              <li>要求"开齐开足开好"人工智能相关课程</li>
+              <li>将 AI 教育纳入地方课程体系</li>
+              <li>标志政策从<b>试点探索</b>走向<b>全域覆盖</b></li>
+            </ul>
+            <p class="pf">抓落实：回答"<b>怎么落实</b>"</p>
+          </div>
+        </div>
+        <div class="band a" style="--d:.34s">
+          从 2024 年定调、2025 年细化到 2026 年全面铺开——核心始终是培养能"理解、驾驭、反思技术"的未来公民，而非"会写代码的人"。
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 03 第1站 AI 是什么 ================= -->
+    <section class="slide s3">
+      <div class="hd a">
+        <span class="kick"><i>1</i>第 1 站 · 认识新朋友</span>
+        <h2>AI 是什么：让计算机像人一样<em>"动脑筋"</em></h2>
+        <p class="sub">它做三件事——看、听、想。听起来像人，但它始终是一段被写出来的程序。</p>
+      </div>
+      <div class="bd">
+        <div class="def a" style="--d:.1s">
+          <b>定义</b>
+          <p>AI 就是人工智能（Artificial Intelligence），是让计算机学会看、学会听、学会思考的技术。</p>
+        </div>
+        <div class="senses">
+          <div class="sense a" style="--d:.16s">
+            <div class="si"><svg><use href="#i-eye"/></svg></div>
+            <b>会看</b><p>认出照片里的猫和狗，认出你举的是几。</p>
+          </div>
+          <div class="sense a" style="--d:.22s">
+            <div class="si"><svg><use href="#i-ear"/></svg></div>
+            <b>会听</b><p>听懂一句"明天天气怎么样"，然后回答你。</p>
+          </div>
+          <div class="sense a" style="--d:.28s">
+            <div class="si"><svg><use href="#i-brain"/></svg></div>
+            <b>会想</b><p>下棋、算题、做计划，把一步推到下一步。</p>
+          </div>
+        </div>
+        <div class="tip a" style="--d:.34s">
+          <svg><use href="#i-warn"/></svg>小提醒：AI 不是活的，它不会"想要"什么——它是人类编写的程序。
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 04 第2站 四次跃迁 ================= -->
+    <section class="slide s4">
+      <div class="hd a">
+        <span class="kick"><i>2</i>第 2 站 · 机器纪元</span>
+        <h2>三十年间，机器四度<em>跨越边界</em></h2>
+        <p class="sub">从算赢、到学会、到会说，再到 2026 年的会做——每一次跃迁，都是"能力边界"往外挪了一格。</p>
+      </div>
+      <div class="bd">
+        <div class="eras">
+          <div class="era a" style="--c:#6366f1;--d:.1s">
+            <div class="yr">1997</div>
+            <div class="nm">深蓝 · 算赢</div>
+            <p class="ds">3.5 : 2.5 战胜世界冠军卡斯帕罗夫，专用机器首次登顶人类智力运动之巅。</p>
+            <div class="kv"><span><b>方法</b> 暴力搜索</span><span><b>硬件</b> 专用芯片</span><span><b>形态</b> 专用对弈</span></div>
+          </div>
+          <div class="era a" style="--c:#7c3aed;--d:.18s">
+            <div class="yr">2016</div>
+            <div class="nm">AlphaGo · 学会</div>
+            <p class="ds">4 : 1 击败李世石，攻下被视作"人类智慧堡垒"的围棋；次年 AlphaZero 无需人类棋谱自我超越。</p>
+            <div class="kv"><span><b>方法</b> 深度强化学习</span><span><b>硬件</b> GPU / TPU</span><span><b>形态</b> 科学突破</span></div>
+          </div>
+          <div class="era a" style="--c:#a855f7;--d:.26s">
+            <div class="yr">2022</div>
+            <div class="nm">ChatGPT · 会说</div>
+            <p class="ds">对话式通用 AI 出圈，两个月月活破亿——史上最快的消费级应用普及，AI 走进每个人。</p>
+            <div class="kv"><span><b>方法</b> 预训练 + 对齐</span><span><b>硬件</b> 万卡集群 + HBM</span><span><b>形态</b> 通用助手</span></div>
+          </div>
+          <div class="era a" style="--c:#e11d48;--d:.34s">
+            <div class="yr">2026</div>
+            <div class="nm">Agent · 会做</div>
+            <p class="ds">智能体从"回答问题"进化为"完成任务"：自主规划、调用工具、操作电脑，人给目标、AI 交付。</p>
+            <div class="kv"><span><b>方法</b> 自主规划与推理</span><span><b>硬件</b> 推理优先 · 端侧渗透</span><span><b>形态</b> 自主 Agent</span></div>
+          </div>
+        </div>
+        <div class="band soft a" style="--d:.42s">
+          <svg><use href="#i-bolt"/></svg>规律：每一代都比上一代"少一点人管、多一点自己做主"——所以越往后，越考验人给的<strong>目标</strong>清不清楚。
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 05 第3站 能与不能 ================= -->
+    <section class="slide s5">
+      <div class="hd a">
+        <span class="kick"><i>3</i>第 3 站 · 本领与短板</span>
+        <h2>AI 能做什么、<em>不能做什么</em></h2>
+        <p class="sub">把它当队友，先要知道它哪条腿强、哪条腿软。</p>
+      </div>
+      <div class="bd">
+        <div class="cap">
+          <div class="box good a" style="--d:.1s">
+            <div class="bh"><span class="ico"><svg><use href="#i-check"/></svg></span>AI 的拿手好戏</div>
+            <ul>
+              <li><span class="mk">✓</span>认图片、听声音，又快又准</li>
+              <li><span class="mk">✓</span>翻译外语，像个小翻译官</li>
+              <li><span class="mk">✓</span>下棋、玩游戏，棋艺高超</li>
+              <li><span class="mk">✓</span>帮忙查资料、整理信息</li>
+              <li><span class="mk">✓</span>辅助医生，帮助看病</li>
+            </ul>
+          </div>
+          <div class="box bad a" style="--d:.18s">
+            <div class="bh"><span class="ico"><svg><use href="#i-x"/></svg></span>AI 的短板</div>
+            <ul>
+              <li><span class="mk">✗</span>没有真正的感情和想法</li>
+              <li><span class="mk">✗</span>会出错，还会"一本正经地胡说"</li>
+              <li><span class="mk">✗</span>不能替代学生思考和成长</li>
+              <li><span class="mk">✗</span>有时候分不清真假</li>
+            </ul>
+          </div>
+        </div>
+        <div class="band a" style="--d:.26s">
+          AI 是超级助手，不是超级大脑——<span style="opacity:.92">大胆用，认真想！</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 06 第4站 生成式 AI ================= -->
+    <section class="slide s6">
+      <div class="hd a">
+        <span class="kick"><i>4</i>第 4 站 · 生成式 AI</span>
+        <h2>写、画、说的背后：<em>它在猜下一个词</em></h2>
+        <p class="sub">它一次只产出一小片（token），接上、再看一眼、接着猜——这就是"生成"的全部动作。</p>
+      </div>
+      <div class="bd">
+        <div class="gen a" style="--d:.1s">
+          <div class="gen-l">
+            <div class="gen-h"><b>原理</b>一次一小片的「接龙机」</div>
+            <div class="pipe">
+              <div class="pp"><i>1</i><b>切词</b><span>切成小片：<em class="tk">今天/天气/真</em></span></div>
+              <div class="pp"><i>2</i><b>打分</b><span>给候选词算概率</span></div>
+              <div class="pp"><i>3</i><b>抽签</b><span>按概率抽一个</span></div>
+              <div class="pp"><i>4</i><b>接上</b><span>接到句尾再猜</span></div>
+            </div>
+            <p class="gen-note">它不是从资料库里<b>找</b>一句现成的话，而是当场算一遍、抽一个接上去。<b>参数</b>就是它练出来的<span class="nb">接龙手感</span>——所以同一问题问两次，措辞可能不同。</p>
+          </div>
+          <div class="demon">
+            <div class="dt">上文：今天天气真 <s>?</s></div>
+            <div class="prrow on"><span>好</span><span class="pb"><i style="width:62%"></i></span><em>62%</em></div>
+            <div class="prrow"><span>不错</span><span class="pb"><i style="width:23%"></i></span><em>23%</em></div>
+            <div class="prrow"><span>热</span><span class="pb"><i style="width:15%"></i></span><em>15%</em></div>
+            <div class="dfoot">抽中"好"→ 接上 → 再猜下一片。声音同理；画图是从噪声一步步还原（扩散模型）。</div>
+          </div>
+        </div>
+        <div class="skills slim">
+          <div class="skill slim a" style="--c:#c2410c;--bg:#fff0e3;--d:.18s">
+            <div class="sk"><svg><use href="#i-pen"/></svg></div>
+            <div>
+              <h4>写文字</h4>
+              <p>写故事、出练习题、写请假条，把一句话改成三种说法。</p>
+              <div class="try">试试：<b>"写一首关于秋天的小诗"</b></div>
+            </div>
+          </div>
+          <div class="skill slim a" style="--c:#7c3aed;--bg:#f4ebff;--d:.24s">
+            <div class="sk"><svg><use href="#i-img"/></svg></div>
+            <div>
+              <h4>画图片</h4>
+              <p>输入一句描述就出图；改一个词，整张图的风格就变了。</p>
+              <div class="try">试试：<b>"戴眼镜的熊猫宇航员"</b></div>
+            </div>
+          </div>
+          <div class="skill slim a" style="--c:#0f766e;--bg:#e6f7f4;--d:.3s">
+            <div class="sk"><svg><use href="#i-sound"/></svg></div>
+            <div>
+              <h4>造声音</h4>
+              <p>有声故事、导航提示音、虚拟歌手，都是一小段一小段配出来的。</p>
+              <div class="try">试试：<b>"用讲故事的语气读这段话"</b></div>
+            </div>
+          </div>
+        </div>
+        <div class="band soft a" style="--d:.36s">
+          <svg><use href="#i-spark"/></svg>接龙的规则只管"像不像话"，不管"真不真"——所以流畅 ≠ 正确，读得越顺，越要回头核对。
+        </div>
+      </div>
+    </section>
+    <!-- ================= 07 第5站 它是怎么学会的 ================= -->
+    <section class="slide s7">
+      <div class="hd a">
+        <span class="kick"><i>5</i>第 5 站 · 学习的秘密</span>
+        <h2>它是怎么学会的：<em>和人多刷题很像</em></h2>
+        <p class="sub">没有人给它写"猫有尖耳朵"这条规则——它是从成千上万个例子里，自己把规律找出来的。</p>
+      </div>
+      <div class="bd">
+        <div class="learn">
+          <div class="lp a" style="--d:.1s">
+            <h4><svg><use href="#i-robot"/></svg>AI 学认水果</h4>
+            <div class="lsteps">
+              <div class="ls"><i>1</i><div><b>准备数据</b><span>给它看 1 万张苹果和橙子的照片</span></div></div>
+              <div class="ls"><i>2</i><div><b>反复训练</b><span>它一张张看、一遍遍猜</span></div></div>
+              <div class="ls"><i>3</i><div><b>纠错调整</b><span>猜错了就修改，越猜越准</span></div></div>
+              <div class="ls"><i>4</i><div><b>正式上岗</b><span>拍张照，马上知道是什么水果</span></div></div>
+            </div>
+          </div>
+          <div class="lp b a" style="--d:.2s">
+            <h4><svg><use href="#i-user"/></svg>学生学认猫狗</h4>
+            <div class="lsteps">
+              <div class="ls"><i>1</i><div><b>看很多例子</b><span>看成千上万张猫和狗的照片</span></div></div>
+              <div class="ls"><i>2</i><div><b>自己找规律</b><span>记住：猫有尖耳朵和胡须，狗的鼻子更长</span></div></div>
+              <div class="ls"><i>3</i><div><b>越来越厉害</b><span>再看到新照片，就能猜出是猫还是狗</span></div></div>
+              <div class="ls last"><i>4</i><div><b>举一反三</b><span>换个品种、换个角度，照样认得出来</span></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="tip a" style="--d:.3s">
+          <svg><use href="#i-spark"/></svg>小知识：例子叫"数据"，学习叫"训练"。就像多刷练习题，会越来越熟练——但刷的是"规律"，不是"答案"。
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 08 第6站 代笔之问 ================= -->
+    <section class="slide s8 dark">
+      <div class="ribbon" style="background:linear-gradient(180deg,#e11d48,#9f1239);border-bottom-color:#fbbf24">第 6 站 · 一个尖锐的问题</div>
+      <div class="qwrap">
+        <span class="kick a" style="--d:.06s"><i>6</i>转折</span>
+        <h2 class="qbig a" style="--d:.14s">当 AI 成为作业的<span>「代笔」</span><br>教育驶向何方？</h2>
+        <div class="qs">
+          <div class="q a" style="--d:.24s"><b>01</b>作业全对，就代表真的学会了吗？</div>
+          <div class="q a" style="--d:.32s"><b>02</b>答案随手可得，学生还愿意自己推一遍吗？</div>
+          <div class="q a" style="--d:.4s"><b>03</b>我们该拦住 AI，还是换一种作业？</div>
+        </div>
+        <div class="qto a" style="--d:.48s">下一页：对策方向 <svg><use href="#i-arrow"/></svg></div>
+      </div>
+    </section>
+
+    <!-- ================= 09 四个风险 ================= -->
+    <section class="slide s9">
+      <div class="hd a">
+        <span class="kick"><i>6</i>第 6 站 · 代笔的代价</span>
+        <h2>四个风险：作业交了，<em>学习没发生</em></h2>
+        <p class="sub">AI 让"完成作业"这件事变得太容易，代价往往要到期中考试才看得见。</p>
+      </div>
+      <div class="bd">
+        <div class="risk">
+          <div class="rc a" style="--d:.08s">
+            <span class="rn">01</span>
+            <h4>思维惰性：答案替代过程</h4>
+            <p>AI 秒出完整解题步骤，学生跳过审题、试错与推导。作业看似完成，思考训练实际中断，形成"搜题—抄答—一遗忘"的闭环。</p>
+            <span class="tag warn">核心风险</span>
+          </div>
+          <div class="rc a" style="--d:.16s">
+            <span class="rn">02</span>
+            <h4>能力空心化：作业 ≠ 能力</h4>
+            <p>作业正确率虚高、考试成绩却下滑——"会写的作业"掩盖了「不会的思维」。家长与教师难以及时发现真实学情。</p>
+            <span class="tag warn">学情失真</span>
+          </div>
+          <div class="rc a" style="--d:.24s">
+            <span class="rn">03</span>
+            <h4>内容不可靠：AI 也会出错</h4>
+            <p>大模型存在幻觉与计算错误，中小学知识题的错误常以「自信口吻」呈现，学生缺乏甄别能力，错误概念被当真吸收。</p>
+            <span class="tag warn">甄别盲区</span>
+          </div>
+          <div class="rc a" style="--d:.32s">
+            <span class="rn">04</span>
+            <h4>诚信与监管：规则滞后</h4>
+            <p>「AI 代写」处于学术诚信灰色地带：学校态度不一、家庭引导缺位、平台缺少未成年人模式，三方约束均未形成合力。</p>
+            <span class="tag warn">治理空白</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 10 第7站 章节导语 ================= -->
+    <section class="slide s10">
+      <div class="copen a">
+        <div class="cl-left">
+          <span class="kick"><i>7</i>第 7 站 · 学习的秘密</span>
+          <h2>AI 重塑学习<span class="sep">：</span><br>从<em>思考、提问</em>到建构知识体系</h2>
+          <p class="lead">传统课堂把知识"递"给学生；AI 时代把"追问、提炼、关联"的能力<span>还给学生</span>。<br>一样的知识，不一样的学习——看清结构之差，才能用好新工具。</p>
+        </div>
+        <div class="cl-right">
+          <p class="cr-t">本章五个部分</p>
+          <ol class="cr-list">
+            <li><b>01</b><span>两条学习路径</span></li>
+            <li><b>02</b><span>六环节闭环</span></li>
+            <li><b>03</b><span>四大改变</span></li>
+            <li><b>04</b><span>结构之别</span></li>
+            <li><b>05</b><span>实践飞轮</span></li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 11 两条路径 ================= -->
+    <section class="slide s11">
+      <div class="hd a">
+        <span class="kick"><i>7</i>两条学习路径</span>
+        <h2>一张图看懂：<em>单向传送带</em> vs <em>越转越快的飞轮</em></h2>
+        <p class="sub">差别不在内容，在结构。</p>
+      </div>
+      <div class="bd">
+        <div class="paths">
+          <div class="path a" style="--d:.1s">
+            <div class="ph"><span class="pi cold">传统课堂</span><b>线性传递</b></div>
+            <p class="pd">老师 → 学生：单向 · 统一节奏 · 反馈滞后</p>
+            <div class="chain">
+              <span>老师讲授</span><i>›</i><span>学生听讲</span><i>›</i><span>做作业</span><i>›</i><span>隔天批改</span><i>›</i><span>考试打分</span>
+            </div>
+            <p class="pf">一条道走到黑：所有人同一个节奏，错了要等明天。</p>
+            <div class="pbot cold">知识被"推"给学生，学生负责"接住"</div>
+          </div>
+          <div class="path hot a" style="--d:.2s">
+            <div class="ph"><span class="pi">AI 时代</span><b>循环飞轮</b></div>
+            <p class="pd">学生 ⇄ AI：多向 · 个人节奏 · 即时反馈</p>
+            <div class="loop2">
+              <div class="lrow">
+                <span class="lb">①</span><span>提出问题</span><i>›</i>
+                <span class="lb">②</span><span>AI 对话探究</span><i>›</i>
+                <span class="lb">③</span><span>即时反馈</span>
+              </div>
+              <div class="lrow back">
+                <span class="lb">⑥</span><span>关联入网</span><i>‹</i>
+                <span class="lb">⑤</span><span>提炼总结</span><i>‹</i>
+                <span class="lb">④</span><span>批判验证</span>
+              </div>
+            </div>
+            <p class="pf">一圈下来，问题更尖锐、网络更密——螺旋上升。</p>
+            <div class="pbot">知识被"建构"出来，AI 是陪练与脚手架</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 12 六环节闭环 ================= -->
+    <section class="slide s12">
+      <div class="hd a">
+        <span class="kick"><i>7</i>六环节闭环</span>
+        <h2>AI 学习闭环：<em>六个环节，越转越快</em></h2>
+        <p class="sub">传统学习到「考试」就结束；AI 学习的终点是「新的提问」——每转一圈，理解都更深一层。</p>
+      </div>
+      <div class="bd">
+        <div class="loopwrap">
+          <div class="ring a" style="--d:.12s">
+            <div class="rcore"><b>学习飞轮</b><span>答案引出新问题<br>螺旋上升</span></div>
+            <div class="nd" style="left:50%;top:6%"><i>01</i><span>精准提问</span></div>
+            <div class="nd" style="left:86%;top:27%"><i>02</i><span>对话探究</span></div>
+            <div class="nd" style="left:86%;top:73%"><i>03</i><span>批判验证</span></div>
+            <div class="nd" style="left:50%;top:94%"><i>04</i><span>提炼总结</span></div>
+            <div class="nd" style="left:14%;top:73%"><i>05</i><span>关联入网</span></div>
+            <div class="nd" style="left:14%;top:27%"><i>06</i><span>新的提问</span></div>
+          </div>
+          <div class="lrows">
+            <div class="lr a" style="--d:.18s"><i>01</i><div><b>精准提问</b><span>把模糊的疑惑，变成具体、有背景、可追问的问题</span></div><em>答题者 → 出题人</em></div>
+            <div class="lr a" style="--d:.24s"><i>02</i><div><b>对话探究</b><span>让它举例、出题、打比方——一个概念，三种讲法</span></div><em>听一遍 → 问到底</em></div>
+            <div class="lr a" style="--d:.3s"><i>03</i><div><b>批判验证</b><span>AI 会一本正经地编造，交叉验证是新时代基本功</span></div><em>照单全收 → 审辨接收</em></div>
+            <div class="lr a" style="--d:.36s"><i>04</i><div><b>提炼总结</b><span>先盲写、再对照、后改写——讲给别人听才算懂</span></div><em>记录 → 提炼与验证</em></div>
+            <div class="lr a" style="--d:.42s"><i>05</i><div><b>关联入网</b><span>每个新概念都主动挂到已有的知识网上</span></div><em>目录树 → 知识图谱</em></div>
+            <div class="lr a" style="--d:.48s"><i>06</i><div><b>新的提问</b><span>闭环的终点不是"学完了"，而是"我想到了新问题"</span></div><em>学完为止 → 螺旋上升</em></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 13 四大改变 ================= -->
+    <section class="slide s13">
+      <div class="hd a">
+        <span class="kick"><i>7</i>四大改变</span>
+        <h2>四个环节，被重新定义：<em>思考 · 提问 · 总结 · 知识体系</em></h2>
+        <p class="sub">AI 不是在旧学习方式上"提速"，而是换掉了这四个动作的做法。</p>
+      </div>
+      <div class="bd">
+        <div class="chg">
+          <div class="cg a" style="--d:.08s">
+            <h4><span class="ci" style="background:#f4ebff;color:#7c3aed"><svg><use href="#i-brain"/></svg></span>思考<span class="en">THINKING</span></h4>
+            <div class="cl"><b>传统</b><span>思考 ≈ 回忆标准答案：怕错、怕慢，很少问"为什么这样对"</span></div>
+            <div class="cl ai"><b>AI</b><span>苏格拉底式陪练：只反问、不给答案，追问到"想通了"为止</span></div>
+            <p class="cf"><svg><use href="#i-bolt"/></svg>标准答案思维 → 批判性思维</p>
+          </div>
+          <div class="cg a" style="--d:.16s">
+            <h4><span class="ci" style="background:#e8f0ff;color:#2563eb"><svg><use href="#i-chat"/></svg></span>提问<span class="en">QUESTIONING</span></h4>
+            <div class="cl"><b>传统</b><span>提问是老师的专利，学生负责举手回答；好学生＝答得准</span></div>
+            <div class="cl ai"><b>AI</b><span>学生是首席提问官：好问题 ＝ 具体 ＋ 有背景 ＋ 可追问</span></div>
+            <p class="cf"><svg><use href="#i-bolt"/></svg>答题者 → 出题人</p>
+          </div>
+          <div class="cg a" style="--d:.24s">
+            <h4><span class="ci" style="background:#e6f7f4;color:#0f766e"><svg><use href="#i-pen"/></svg></span>总结<span class="en">SUMMARIZING</span></h4>
+            <div class="cl"><b>传统</b><span>总结 ＝ 抄笔记、背板书，追求一字不差；以为抄了就是会了</span></div>
+            <div class="cl ai"><b>AI</b><span>提炼 + 验证：先自己总结，再让 AI 挑刺；费曼式讲出来</span></div>
+            <p class="cf"><svg><use href="#i-bolt"/></svg>记录 → 提炼与验证</p>
+          </div>
+          <div class="cg a" style="--d:.32s">
+            <h4><span class="ci" style="background:#fff0e3;color:#c2410c"><svg><use href="#i-net"/></svg></span>知识体系<span class="en">KNOWLEDGE</span></h4>
+            <div class="cl"><b>传统</b><span>教材目录树：按序推进、学科割裂，学完一章考一章</span></div>
+            <div class="cl ai"><b>AI</b><span>知识图谱：跨学科关联、按需生长，理解诞生于连接</span></div>
+            <p class="cf"><svg><use href="#i-bolt"/></svg>目录树 → 知识图谱</p>
+          </div>
+        </div>
+        <div class="band a" style="--d:.4s">
+          <svg><use href="#i-shield"/></svg>AI 负责陪练与脚手架，<span class="hl">学生负责思考、提问与判断</span>。
+        </div>
+      </div>
+    </section>
+    <!-- ================= 14 第8站 结构之别 ================= -->
+    <section class="slide s14">
+      <div class="hd a">
+        <span class="kick"><i>8</i>第 8 站 · 结构之别</span>
+        <h2>目录树 vs 知识图谱：<em>同一批概念，两种摆法</em></h2>
+        <p class="sub">左边是教材的摆法——按册、按章、按课时；右边是概念真实的关系网：<b>15 个节点，没有唯一入口</b>。差的不是知识点，是连接。</p>
+      </div>
+      <div class="bd">
+        <div class="kg">
+          <div class="kcard a" style="--d:.08s">
+            <div class="chead">
+              <span class="tag gray">目录树 · 传统</span>
+              <span class="cmeta">封闭 · 分层 · 按序推进</span>
+            </div>
+            <div class="ktree">
+              <svg viewBox="0 0 420 172" role="img" aria-label="目录树示意：每个概念只有一个上级">
+                <g stroke="#cbd5e1" stroke-width="1.4" fill="none">
+                  <path d="M210 45V70M210 70H110V87M210 70H310V87M110 113V130M110 130H60V149M110 130H160V149M310 113V130M310 130H260V149M310 130H360V149"/>
+                </g>
+                <g font-size="11" font-weight="700" text-anchor="middle" fill="#475569">
+                  <circle cx="210" cy="30" r="14" fill="#e2e8f0"/><text x="210" y="34" fill="#334155">数学</text>
+                  <circle cx="110" cy="100" r="12" fill="#eef2f7"/><text x="110" y="104">代数</text>
+                  <circle cx="310" cy="100" r="12" fill="#eef2f7"/><text x="310" y="104">几何</text>
+                  <circle cx="60" cy="163" r="13" fill="#f8fafc"/><text x="60" y="167">方程</text>
+                  <circle cx="160" cy="163" r="13" fill="#f8fafc"/><text x="160" y="167">函数</text>
+                  <circle cx="260" cy="163" r="13" fill="#f8fafc"/><text x="260" y="167">证明</text>
+                  <circle cx="360" cy="163" r="13" fill="#f8fafc"/><text x="360" y="167">图形</text>
+                </g>
+              </svg>
+            </div>
+            <div class="klist">
+              <div><b>结构</b><span>一个概念只有一个上级，兄弟章节互不往来</span></div>
+              <div><b>路径</b><span>只有一条：从第一章顺序走到最后一章</span></div>
+              <div><b>学完</b><span>考完即弃，跨章不再回头，连接随之作废</span></div>
+            </div>
+          </div>
+
+          <div class="kgf a" style="--d:.2s">
+            <div class="chead">
+              <span class="tag">知识图谱 · 初中数学</span>
+              <span class="cmeta">箭头 = 前置依赖</span>
+            </div>
+            <div class="shot"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAocAAAKMCAMAAACuDeITAAABgFBMVEX////+//////7+//7//+///8z9///9//79//38///8//78//37//77//36//36//z1//zQ//j//v/+/v/+/v7+/f79/v/9/v79/f7+/vz9/v39/f38/v78/v38/vz8/f/8/f78/f38/fz7/v77/v37/vz7/f36/v36/vz6/fz5/v/5/vz5/vv5/fv4/fz//P/8/P78/P37/P77/P37+/37+/z//OT6/P36+/36+/v5+vr4+vv3+vnu+vr3+Pnz9vry9fb89Nvu7/Lq7vPq6/Pq6+356cXm7/Hi5+zR6uu36vH04L3b4ebX3uXT2uHyzaPQ1t/K0dy84t6+196h3OnDy9i+yNS3xNPzvIi3uMDco2+zvs2vucaptcejsMGdq76YpbWUrciUo76Uo7iFzNl4wslsvdRiq8dEodMinZINlIi7h2F1i7V1fqZ1fod1f3KpbEUyf8EvY5iLSD1YN0EzRnszRFQzRkozOEUfSYwfL15XKTswKTweKW4eKUweKTu8U7uKAACw7ElEQVR42u39i0MTWfI+DncTHeajr7My5DPhIt+f/BZdddbdl69vXJO0AUEUueNwR8DdIODgKDfZAZX862/VOX3vc+1LCOrp6UlIQoOkUuepqqeeMv714MEDPCOr+uiBcD2qip/nX+AmPR9VyG2vfUaPyqOb/XBLz/6bvYETjgcWvbWPm5HTenBTuB5UuE91kLPyoOOm6OivwP87yAmrEDjJUe517rGP/nJHoVDwn6FV7i1wVx7O7nK+0F5gnfZR7sjD/+nJOrpLec4z7fQsdZBbWCbcmu3O6RyFktnOPgx6wg8wTMM5o0e+aBqG8ehf7vEgcIJ1+s/g8eAB136zX/3k9I7ewOke/e4ZOm7Ss5eeN+lt/CNi/x14yo8Ovw2zFsOuVQ6hXTv2653cIx84Gaudeaofpu80UrSP/2uft8n5f8ntTfg/PaVHLzk9f3eTeWawqO9Ts5sYdtEhs4vw+iV0tpPzF8/HsY984OT6t9DpW2Y7y99JD/Bzzsn0d85hBM7wevQIvJ//jB4hP+kcYX/54Dz9ZD/DT3L8JdNHMo5e56T+MnzqHx3kBGvu7XBuvTPsJxVW2v5SwUcq+Uneamf60XZya5yD3fTa580APmTiRCE+ZOyPvWn4z47Aqbi/ZriPivBh3saDeR4+FPtI0RHxnWx8yD8oPvRhw3aBn9Txe02AD/t18WG/DB/2JsWHEZxI8GHUz311+DApTmwMPnT8nRI+7GfgQ34c3Js2NmxOvxfEhxE/x8eHfP+Wb358yMOFkYOPC8/NNz6Q40E5LswIDxL/KMKDSr4xe1yYV8OFqeDB6GE0wF6C/lGIB/2YUAUPpuonFX1jR9huGuUfnb203YcLOX4yDiZMjAdtTOj5RhX/6PpDaRwcxYT/Ol+/x8GD3JxhY/CgUt5Qye9liwvz6vFwhnjQ9I52/L+RIh6k521VTNgbOBuEBzXiYddmCjcbiwc9TFiQ5QwLknxhJnjQOYnfkx9sPPhV4sP+ZsaHvUx86OHEjvPEh/kM8aGO/7zA+DB1/3lR8GGeiQ8DODFuzjDPxId5nXxhA/Hhg6bEhzK/F8KH8f1cuviQuIzmw4cpxcEK+DCfFB/y84ZK9WSe32sgPuw4X3yY9zsEM/+L/XC7Oj5U8XvcunISfGikjg+168hNx7dJWkdO2U/K8KB9tDPejPYG15ELmdWRVePpLOopHJ5hCBcKfaNqHTk1f3le9RTXRQy/ePny5Yth1ytK6sjtKnXkJHnD9rh1ZFOtjsytp3BryEHfd+F5hr0Z8Qz145qODtsXvnyz/fZ3ut5uv3lpW2Kj68iFRvIM/XlDw39+5xlKeIbpx8B5Ym8v3jg26Ky3b17Q3bnpeYZm/DryV4IPvwKeIXGGL7Z/Z63tFwyYeNF4hnkBz5DnL41vmGd4PvgQnYT15nfeemNFUKKcZ5hvAp5hKvjwQsTFXwXPkODCt7/z11uCE9PAAc3IMwzkDOmZEj78zjPUsQ20sc3fxWuTGGKinCG7rpxvAp6hAB9+5xk2jGeI2PDN77L1hmLEi88zzCv7RyOzOvJt9Tryg8bhwfOtI5tKZkgN0VThGRYuHM+Q6w+/8wx18oYduv3JgVKywqbsbc35r5FnGMwbGu3kwFsNPPh/4/EM+7/zDD1w+PJ3tfUymkf8OniGXwU+TJ9n2Ns4niFWlK23inb41sLKytfHM2w8PvzOMwzbhSI49CBiI3mGeXWeYcPx4cXkGfZnwDPsTaEPBdzhi9/V1wvcmL86nqHpx4b+U0OuK4gRH1Wp3+Me1QfiuPhBReLfKvHluqjfgwsI/d6DsgQflvvFvq63LLELv1wXfOi3NexwmyDEUq/Y73WUJHVlkOsSYsSOR5Kc4aOCOGeYfyTxe8W82BPmi6J6SnVw4JHINz4aGBQLz+EFhLp1ShcQ1JEfVeECIt9oDVaLIp7hg2rVEnpCqwo/QIALi9VqWcgzLMMFHDvXdIfEIZpwAaFyXT/8BsJ8IV5A5B+74QLC2Bku0C3Cg3CBktBfluACYT/pr6cUqlZZgA8fDVTEu2jFNbPbTJ7hg4GyiGvYD29SUYgLH1TLYn9ZroodJr2AABPCBYT1lP5qSYwHSywr8dlFL1zA5w7faNkhIkS4gJhnWKx2CPfIjmpRzDOECwjj6I5KUVxH7q/khfWUfLlf7A/7y+gwuTzDRzI49yjh8+4LeHWSooxnWJTkDYsy7PdAEg89kPEMH4h5hh39HjyEv/VbLTt8C98BrlWCB3sldeReWc6wW4IHO2R4sFuCCzsiOUMnb0gPk+h0fnNxsr4+Zir1NVM9d+jLIZqMODl/Afrx9OvLTajh9XX143nR8htNO3wTjJgVuTXpxMntjYqTHXtWrKdE6yg343Jrvp1+vFAt5a2mHb6lNZWvox9PNX94ofjWvRegHy/KO/xdd4l5iOeq6xq3buLjHdqnfXzvx2uMvqFhPNe2w+eBGrMuJmxvqn48OT78SvjWza37n9fNHtoZxPwF0/3n9uMx4mTfaRgK/Xg3L0A/no7fOxf9Lv1wmQTMF073Pz18+F33PwPd/3xMO8xfKN1/mb/MBh9+Rbr/met3xbXDC6f7H9dHftf9b4juf7b4MN+M/XjtgX48Pz7MB/ChoYYPv/fjpYIT48bLF033Pyk+/N6Pl63uf3r5w4bzrePjQVbe0D0U+Yffdf9T9Y/Z1VMuRj+ebF0gvvWF1v03YtWXjaz51tn14wnzhdG45rvuf2N0/+PxbYys+/EaXkdWxYcPvuv+Z6L7DwFzr6Yd9rJ7mC9kPx4DHwZx4vd+vAbFz7H42OfFMwzJJafIM/wK8OGF4BlydQu1N+aXLJXifPb9eEwzSY1nKMCHbJ5hAt3/b5lnyJwJRXT/4/TrNZ5naHCEu42M8eF33f90eYb8pUl1eOmwsRup+28IhLsNFd1/Kc8w6Cepb8yr7cvfeYbpzI/X1nPIN1r3XyLcnWU95cLp/jcBz/BmvLl38LY9Vta3eeyhw0bxDA2pcLeRnGfIs99vRve/kJnP+4WZM/wlqlSoq/fVWN1/Q0G4+6vDh18dz1BhVigZWPFGfVduLM9QUbhbQ+dVAR+2E2yoiA+/6/6ngw/zBR09WKOxPENl4e5vBB9eYJ5hh9yuDWV9bKOxuv8av5hY95/PM1TEh995hunmDdl61irvt+0N2xuo+2/oOOpM1neeYbo8QwXejeL8lEbq/msJdyfiGeZJvtDjYZt8O7T1DWV48JFE978ow4MPJH7ygcw3PpD4xgeyOnK/xCf2yvxjr2R+PNF8C+r+k1oFv7CyPRzAhh0yPNgtwYMdspxhgdqETiAf0i+UeDrZ8/QFXDGuqkx3rvpI6PceVcviOjJcQMgzLIK4oBAPloXqhKDWBRcQ1pHZunM+O66WxX6vVO0X7vsgGxe1bpItfslJ0730Db9FO7ZKYq9XtLqFmLDbKorzhsVKN/5CWsLdhj9vCLpzQp4h6M6JYxqqO8fjGVYHBh6IeIbF6mBFiAcrA2J5wgfVAbGeq3sBDs8QLlAW1pFBQlKo59qLIpYif4ciliI8SC4QriX7D9Cg7GXMOzE4lkit0J83hAt0iPKFHZVqSejvStVKQaT7n4cLGNqFHr8zAxlLobcDdyL0iPYFNHSJww5TAgcjFwhhQ7iAGB9aj8T4sFiV4ENL7C9vFisSnmH5AQcn2jbfX5ZAwzLbX1LnUHnpq6C9ffOyEpy/TD4PoIws5Bl2lyX4sNwtRobdxEo0hbsNHz7sKEvwYTkfxImmfTo7NtUl/s4zzCx+DudbfDqGroe4jawW4LXcdt1D43iGbh+KPhHoQsTL3zbPUPVgASbzPHT/jRjC3UZsnqHADiW6/zK/903zDAtRnqHaLHkG41RFvyZGvrBd0ocSiyh+EfOH3xjPUM8/2r6qwTzDUO5QX7hbqlfD8pP5UM6QY4caPMMH33mGMlwonAOVROc6bT3DeI2ETewP0+UZ9mbEM7yZOc8w2ZxQTQ5NYv2FmI3VcXmGXDv82niGCbiGafEMw6xD02ghhJYc7GV+JOjVkWHB/Zb2EGQk3s5tmiORTHKeYRQfxhGauGD48KvgGfZq48N2jiuw7azlf3kRcySCjqR908aHMYV34vIM272/grtyQTv8WnmGHQ3wlVGeobMGR8aXX7cZD3ffb6FZXT483qd9yfBu7L4bc18HL5gzjKER/xrAesQ9+JZNo2oYS8cHY+gz09Ez9PBhLCGyrwUffjU8Q4Ztgx1Ov3///uj4+L91unaMy5/q+/j3dm6NFtN4eFh/T54+nRsZhie28BH/Astd+ryPz0x/3n+8W//SRr4zVT3DuMKMMXmG8fDhd55hHJ4hiB2uBOypvn89ZIf/xPvTn7/sUjt8/fmEY4fTn87efKpvH9Z34Ln9e+Q9+zldPcNYQrUXsJ7yzfEMqR0eH4NP/M/y6ujTez4/SG8fHu5fxxedTICTe7O8Om3bobsvTx/V62fb0LQ3tLs/Ds+snLRNf66fHR8ff5wLYURFPDj7lB1PxxXujskz5IHgAA9bsY78oHF4MI6u13nVkV2eIbHD07nA3zpghw/36vWTtkt7cHelfvAYPaNth9RVjqNb3MdN2HOQO7aLhev+HEfP8FVtbfYpS8/wwvtDxTryg/PSM7ypXke+mWodmdrhpi/gGCb2B3ee4i0YYP1syxhHk9xDJ3di2yFuvSsnY2h8+y92tz/BZrxHMObp8TFszQfLy0donj/HwYMLNVjr8yMp4UNRHTlO/5QIEz44L72aC6BnKDoY+BDtENeXl2B8YIanm+Q1+9TffVl27fDjp/rJy8P6yeM9Gt9Q3/jH9uMl+ypbPHxoiniGcNToAlMM6Rl+bfFyI/Bhb+P0DJPiQ64d0s2VbLn7059P3+z67XB/GgwV7HC3jvHJzhMwxwP8ltM/4c7j8U/wnS3x+lBq7lqfHx3y4cN4+UOJnmGYZ2gyMGGOnCY5bXzY+51nmB7P0NmXl7bIprxn521OlpeXF4k9nmDacAntcxdi4KW6f182lraegR0+392ER3YuQ6AMt9vEO35pW6p/GSM1GDOvzTOs+dfG/NdTT+kXzk5W5hn2Z8Az7D1XnqEdp+xSe4M496TNH6fUD9po1qaOu/Dp5i66Rc8OH2Iu5+x46x7aobEyB6/bftE5O/3x6AxeClFNPJ7hUMAOX48krC/H5Rnq4cN+Tl2591vFh1o8Q7DDXbDDpc9occ+OMCbx2+HBdRpBH0HkgemZP+s7/jjls72XH7zEOGX3PXw/JID+GKvu1d8eImLUzBkOjk7Nr64HrLC20O23ma+cbyPFhc3OM4zrH9uNzj2sfYBj23+CKPB6OH9oLM3dezgPeZuVTYydNz07hPVxDvblPZqssWElQZS4kZ8BPFStIxMDXHtdi6z10aD+awzhbknekF1HNkK6JA42JPiwOXmGN5uhnkIZqgp5wxDHEKvIuBfbyT+yDYfsEOx0ztijKe065qgdOzw43H8xjvHy0meIT3Y6AV0ejI7sIi6Ei+K2/LM0b1gdmZxdXNtwseDa4uzk08qC6wwffR187G+BZxgg7bfn9ezaROyHNTjYkzFh7dnfpXmnnoL+ktghxseGb1/+J3GBYG8PCT5EdLk5jfeMSyTgMQw+Hqw+jRrgSNVBgvaDkyE9BiOGcLcRwYVJlhnAhw3lGVLX06Hv925mHwf/wmxh+kW598QkaRsn9WcXRtD+pj/Q/OE921+iHaJFjhmdlOdA45Q9KN6N0W/ZMZ7sfqYFamKGBGoaUUz4aHhiduGVa4Cv11bnp0YHQnVk8tTqIMtuvqp+PUV82F3w91VDC26DeYa9Ep5hO0epvF0RH4I7fAZh8Nw0sULCuDmYu/fMyx+ebi8jcsTNef8J9XEP50cgPkE7xOSOs9AOL41TQzxZsCt8+zRgtvFh/9DEjM8Aa+togIP8BOIMI542tIW7jXwsfMjChTn7aATP0O9HWdi1PQueYUxf2S5QKjfFekc2PiTRMuC8Ok0ULhEz2qHEmo//dgrGZ5toh/gqhI8I/cB0Q3Qb+DZivqfvjurH5GorFCEiPhwanfGHwdQARTxDSCC+Gmb36yXQc7iQ+LA7z/E1+Y7m4BnmJUrleQWb/gWRHLhDSFzPUYLrZ1IJASN8bBA8iKa1fZ34w+lPJIohe+7+ddySvfVfdJW75Ns6p9tWCNBcgU28PBEwwFcLMxNDNxX6UdZnOfqthqZwt5GAZ8jyj/hp4OPD9ONgka9pbwaeoSlXKlfDh5dmDWP+hfP37pweI5kal6FNiNaAH5d/M0auG530seHw2wS5w03jkvPww1WSdqwal+zAdwMNcPiRRh+KKNf88hxzhxnUUzj+Ef1ih8TXFBrOMwznDdsVlMrbFT4Hv/jQb7BVJc+IgS6Vf5G8R/2D1G6rE+CMWp6tQxg88bQScy4eU99aS7g7Ec8wig8pRmwYz7Bd6mvaz5lnqCqRye5Pbvfzss2AVg1SqL2vKaXamRORH12u2o8xFB56K4MjsxiF/Oe3x9WJ5bXfhsvVshoPW3tucpPqwXpyXWyeIahtiXmG1aI/X5hX8DX5oKVXimI8+KAi4RlW+sVxTVCuS1mp3KdcV5bs++VesV5Nb2mwVitH+TNlSAQG8jCLvjDY7986SpL+5FKHeC5e9yPac6eujx3a3/NFiYUV82L/mC9SfMjmGVrV6gORn3tQrUrkC6t+/UNTzdcErKiKKpf8OnI/qA8K/R2RLxTgQVu+0IcNVSXUba8HFygJ9RhAvrBbpG/dUbWe1mo3fPWRB8OsPAyXZ1goW0Xh1OSiVc6LYok8XEDZI76RXYBphpZM/9AS6R8+GpDpwQ4UhfiwOFD26sntir7G9PEMqR6sAB/K9GD74QJCnqGnB0uxoerO5GLEUrVXrGvs14Nl+ctSFeyQ+MleTARG8jBwATHPsFgV6xt2V2V6sPBJcadJqcxPCecNiR4sn2cIdtaf4+QM6VEsd5kCfPigX5IvLEri6QdBbKjma9p92LBfhg8fSPBhvwwf9rp2oadU7uYLezn6NU7s3C1Tq+kYqdXCicCFmdGhDptfWJDxDDsYeoZ+fFiQ4cOAs5IKd8fQv06mj63MM1SoKec1fE3+fHiGmpmLBPo13hEiZJE8zNC/5FyadvU4OK81N1kq3J0Cz9B050V6Ry6EDzPiGRb0fM158AxNTaVyM5I31Jjz1D44Ojm/uOY3wNmJ4YqWoqERPy6WLb5wd5arATxDTV+TEs/wpg7PULuyFe9zwCBkzdfW4+p6JdNxYPpJQyDcbcTmGZqMfGHgCODDrHiG7Zq+pr3x9RRTX6lcT8+wwiJkDeAzE7X19PRqhP5Rr68zItx9fv4wHZ5ht7av6ehVy5unpWdI0KEu80lBhwnxYClIyKqtUT6M5/Ema2vp6hkq48J2kz03WezbkvIMWfgQj8z7ktu1fU17o3iGPr6htlK5ycWF1K9RQlaEDxOZgwJ2mLKeYfJY4jxW5nrXMXxNY3iGno+MxYznfg6AkBVKBEIehttnOlV7lbLetTZOjDk3OR7P0I8J7RN+poMPdXiGvUo8w5jukDpENd2P1GbNx1Iqj9SV86E8DCYCJ4b6JbvmTG01ZT3DdPBhE/nDVPBhLF+jOwclGT5sj9U56Zv7RBvjQnmYspre9WxtNZ+qnqF63pA5Nzmfkp6hCi70+8uM9Qw7YvmaxuoxmDGVytsLA8zGOK25ybO1xdT1rr9SfKjJMwz4xnwsX9OeQLNGgWd4MxItx1DW6I82xkk+B0y/OF9bTCNnqFNfEfpHw5crNBmezc8zNGPwDMPY0D6MJDzDXqVoOYavaW+oXk1MpaENtzFuMMH8k/nagi4eTMgzlKxn7z98dFW7Q+LcjfGHWegZxlTxaaieYUzltSkwQKU6sjAeXqgtNAoPunVkPyZ09K1dW8VerS37PkOcOxN8aEbzhynr1cT0NY3UM4ytVC6b86Q0F2+hNi/yeaZavjCNnOH051CzIPZ6RcW5mx4fsnS9umP6mu4G6hnGVojW/Vww/eRibT4fT88wtXwhOUyWHbLEuXk8w5CeoShnmLdRoe/WUNc0jBNPF2L6mkID8WFsO1Tk24hx4mJt1oynZ5g2PgRT2xkZdaWUUbGMJc7deHyopGkonoNSiPkeF3hxUgb4MIk/TI4PV2uzacXBsfBh3sWHaIfPPkE0QvRMiIIjS5w7Ic8wcHpxc8b4sJDynpeqnmGm+DA0NzmSN3SO1drM+cTFkTV+dLyFbu9kmdohbsIMce7zr6fE0DPsSMEfpskz5LBtYmFYRTwo8Y+valPnwDOMzk4mNjz+72d7KJJs2xtLnFvF/wXxoTBv6OYPs9UzjIsP81FMmN1cvNiTDpPMTXbw4Fpt8lx5hgEBicP66db4mGuHTHHu7Pyhdh1ZfQ5Kkng5A54hO9aJmeNMZ24y2GHSvpOYPMPg3GS02UuoiYy68Web1DgY4txJ8KEpwIcZz03OMH+ozzOMzE2mmoZxlcpj4cHwsV6baCKe4cNdcHnuLCyWOPfFxIf9KdRT0uMZdmTEt0mCD8EOm4JnGBn5gtmaqDi3Xh05yjMM5w3pmRPhw94kdWWfjkMcXxNvXkRMf5mPpVTeng4+3KiNNgnPkGGHUXHuTJYZEx8y8oW9HL3r9vh8m9R5hly7jsfHTgcfgh02oq4s5RkCwcFWocUBB6/IvTGGOHdSniHWklnxcmZzUOgRz9fkGzA3ueDxqc04SuXyvKESPnxde9pUPMNnJDg+fUcU2Fji3M1QT+lXqqcE9K1T5mMn4Rny/WOsfj29OjLPN9Zqw+fCM/R6Tzy+TeeTZRxwcHpEFWtfMMW54+FD8ZHLGSnjwYhfbI/ha9obw8P2bMaMoVQeEw+G/GOhVhtKtZ4S3zde2qs7416erKApItcmKs6dFT7k1ZCLQd8XzRcWgzlDjg5Tdwxf003xYL+sjvxA4vf6ZXGOq9alr+dAbbhX4vN6ZX135VptUIQHO2R4sFtSR+42RX0nYL95136RcHO2P2ZLKeNkDYY4t0hHiY0PCyFsGMGHBVH+8EG1LPZ2ZVfekD0Xr79aIrft2r7Gzoj0WyWxvytZvUJfdxMuEJ2d7DtKlV5Pv1VPqZz6uGKlg8szxLNQKYp9XRFkOAcCPMOgzyuUi2K/1y8WF0TVN4nmse8CK+9+83EMn8wyxLnFF0jwG/DwYXUQ9A0F+PBRddAS4kNrsFpEjBhbz8EaCOkbhniGD6qDZSHPsDxQ7RfhQiLk6XKytfW+CrYSqAAfohKoCB92V2EKaFUABeEC3SJ82A2/gRAfohIoGx/SIw8XsO/7PZy3u7d09wt5hl3lalHIMyxVK938vKGZ77KqZRE+rDwQ15UfVCTwEFSBiY9s1/Q17c4eWu4X48OAKjALH5bF/rLQ6+vt1FIqd3fNsgQjljvC+DDIM+wAO6yIPGaxQ4wP8yUJ36YokR9MICuc6ALe/l2gusTx42LVOXmavibKM+xNpw9FGPfo6MGaMeJiTq0E7LA3n6CurM0zbA9hxKT5HxYmFPAMeYfRgLnJer4mn2o8XIjkDNvDOl32oaFUnkZd2T6Ga7VG8wybtn85i7nJgTkoCfVg0+IZSvyjslJ5rDoyxzeO1F43lmco1qsxhXqGfJ6hqcozDOcNyZnP5YyGzE3W8DUNyxlG5yarKpWnkTd0jtHaRlye4cXU9eLt5enwDGWHsq+JM8dH7vcUDyWlck1cKPFzYIeN5RmmOTdZxDM0I/jQzAof6swDVfQ1GfEMC0pzkylGlCiVJ8SD4TrJaG3969QzTIFvkxQfMufkmQq+xpTWlEX9ycp+ku8rRxf6xUrledZnIgk+BFni89QzzCfQM4zFMwyfOfvMQu+L7Sfbpb7GbJC+V9hmPIy4BmIzIqXyBDxDjr8EOdjG96E0Ey5UwYcaPEOFoyCZilDInGcoO2aBdNCRNzlK5WYiniHHv6E8dkN5hmngQw2eoTxmbiw+JHrX7QJf094AnqEEH47WajP4Ps9OlRl//IQ8Qw4+BFnir1PPUHsOeEo8Q6W5yYU8x9fkCw3hGYr941ptlfArNqCFLviWm/nEPEOObwRZ4mz0ang8Q9Hc5Nh6hoZGvjCYNyTLnz9MyjO8qdjbycqRtjcuZxidm+zqXOOujLeTkNJL3nei6B9BlrjRPMMmxYe9Qp5hNG94szfhUQhMaAdyVNp6hvHiHNyVicmu1ubFcU1cfX+WfwNZ4hT1DE05HsxyDoqEZ5gWPtTye5K5ePZbk7qeIZNnKMKF7gG7MrkF5sGIrl6NGVvHFeWxv8mcYfr4MIARe5n4sDc9vevebPChebs8CCMm4N5sbY35uQCuKoWKJgW06eDDeb4cbEr4MHIE8aF/brLJ5BkacfQMVfOGvvxhSvlC/Xpco+YBKODDX/7HjpfaC+u1KRUf1CLGiWYAJ/IPkCUOaRoaajXlrwETuofp4MNUeIaqR6HrZu8N/N3y+SDPcGB2yLVaEs/83NHxC7UPz37pE/BBTgkf2m/q5cODd8ImoM6KsXu8D8rl8NKPW84s8Dg6/37/BrLEmjzDdh2eYTtzBso58gy5/Xpp+r1fwv/An/NRu8DXtDjvft5nCbAGBvoZ/3xym8u7w06cXSMezzCED53rocKf25wBIvmwTnZ9Er3PDk/G9ur7T+DG1cNqT67zD7LE3xY+5PlHNZ1rJZ7hL4zdKzw7FP3gPwkimT5+P2b87LOEsMyFLcb88PD4oI06R7R10C0FvUjjySKZGJ4GD5saHSj8oQA0WScvibDLF78dolA52CFoXrXtOvprueRzkxd9crDfAs8wnDd084cp1lOct9Rd0GuYD2FC+KdPH6E36dzz1PSevQ8t2CHB6eyjWPPAEuqsjIw8vefXcR7/dLZFgwUlnmGBlS90OvUufwrrunx5ufuhfnbwx2795AWK/k1/Pp2rLh3MgR1OH22CRRKL3QKMmHguHsgSf708Q0MFG7r4MDWe4S/htxQmbuRD+tbwth8RWTPQoT+wRcGHI0r1J4+fHdl394/ca3l2uA+iQF/mDBsjJop32o1LKOUC+mrby85axI8B/JIrPjt0VYhOnN92x2hR5xny+k5AljgWz9A8L55h8DFtnmESfKhaR2b6w2hUsPQZm7J96lL7oMyMy9YEh3XwHHzO9t6Xf6Pqz9m7Q7CRxRXHWX74XP/4/sOfH9/PGS0xeYa+d9t00OGBK5U/QIyd2KG3L6+QXw8c4QE48n8vg3zvGCbhk87Fe4XR+bfEM5TybZLzDH9hdRWGvaZJ9Cv2n/k85779WnCRzlZ9aZeMjjmYgDd8B74BDHcvIou2hfF0R1yuoT9umv4UvK5rh2eIG8EC4YuHiBYP/hiD3/wL/jb7qeDDNZDHPgeeoRmDZ+isYeQGvBj24sVo3lCeL+TmD/Wlr9tDi/MpDr8M4OCnk7FdR8XMDT4RMbomaVyavQewcWwJLOC68RBcH9MOW2LyDP2nCT/oKHTdhwQfvoN9GZTyv7SRfRm8OBEb+i96R/ho7DidKonwIcpjXyCe4cs32w5X6u32m5dJcoY2LjTpMuLyDFl/k+pIeA0wf8+R62B9X8bGjz7OdRJfR35r2K8R8xmdI08HzIeHYcRo+NTEna9+TgEf/o/x5NDnlJfQDinOhbzNyToEx29WwA4xUAYnuELA4RaoUuKnIPncZJSDvQA8Q7JevAk3drx988LOqhmaeDB8xsWH7YqKojyVPdRaRmc3/ok6FoM6pf1Ly23G0OwLQ2CH4IucoCUfyhnGwIcGNUOAnDb6JHZ4CF7v+MCft5nehtcd/GY8+23vA4TNuG0bKcxNXgc52IuBD19wqPQv0qmpCPg2Ijz4CyvdsctXWPbH0MbS9mNj4jHGvGPg/Z4b+V8ca4D8HLjHfveNWPImabmWuWPb4c/t/5sC7+Y5wIT6x89MfDhN7JIKla+ghR7A3c3iUv2EePGfNfk2rIVysE3PM4Rl8bst31gUJSrxDN3bMD6MWU9pZ9nhGOzE4OD2R0b26Bcjz1h2iKlDtC6/0i2a4dnn+sFhnQSikUyOb9jbzi4xzrwEF3J5hgH/ODr2Pw8PcbjriZ2z2fXZIf0kUOe757l48o/aQcpD8nrKRtAfNqtvVGi11PF/ZgAbEnwo4hn2i3KFMNQgtP5oo0HvDr5r9N1jvghTh7DNoiGftLn7dP10E0z44R5Rp2fZ4fzyMjEX0IOk8z3yKfAj1ufuGTPXOXbowxlbg2CQcyM0qoLXwAepRYdnyMOAIEvc/DxDY1PSer4Z8YhavGwOPqQ+r/JAlDfkloSW6n475AnTbzloksbKmDc52wJr2CdZndPN4MudvZm8wA4lSISdFzMMQRSOiQmdo7s0X1v9K71wdF9+94cPZ2yBwz7dnjgknyBHGLW9UJL4vUd5cZ0E5GCHhTZz/nJd6lIc3N9A7B9B78u084eMnGG1Wi2KMOIvHFbKHrEaYoeXpu5xpmehG4S45IRWajvx/Qbbo2aGHvFsc4UV8dh2iFs/eFr4MZ3/K8KHIB7YL9Stq07UMG1CLhyIU6rTew7OWKI3A5eWjij2IIE9VYruBPFAYc6QKV/oW91V6EUQ+U+4QIfIX3ZXqiVWztDFiUX4DUU8w3zZKgp5hhrSRAYzb1iyrG5R7rDLssq5vI4ebJBvU6r2h3zkL26xhNrh5U9nYD3/G4gbfnE8JlZptwBpIYcB3CECRtvMiJ1y7XBwfPk3TNxA5mQft0ZBzrCjWhTjw/I6YeW7P9l11kse3rXt8KlFNczh82J7SYCxLUW0EgHPsFAtcuegED8Jdjgowodacq6J9WDZa1NJqm2T5/PylX4BLoRVrBQoPmTXlYuyunKR0Z88fkS3NWKHSEhAloxfz7AdPSbMJUKvB+MQVogsuLFCGDWONTx532ZbxI5vX36y/PoDRY1beAWCQ38WI8J+CT6cr20MEiqZ/ZMpKgXwCRf/+O/n/sz5KQ3n98jozbOtaVL6acl3S/KG3RKcCHY4IIyLCzKeYQeDZ+iPi2VWxnqBZ0+a0pVMNNjFyhvmfLddQnyo24cCnq4TdyyCnMBStkZW0OB+DlfR4M2GEapHNC4maHDregD++ULo07mR4U4aHvvqKVtLJMdc34RMMsPPSfpQvAM6o6ZIHcTniale/qVZTMDv+krlH1/TmSLjc9OfEL6OH+0gGzepzv8AyBI3d03ZUpbytWLxsJ0zdn9yuO/kBo08TsZ8GW3YojuDmscmGOvRFjoe+kLiFxFG5h1rIKh2cPSpaSydbdOsIrFDcsnjg3erowOXHaiWiG/zAHZl4htNpNz8RircSLa5xwa+Q87j08RbAy+7RVHXSxBPg0x7uRl4hgaHZ6grbS7lGXLry6nxbQqEwYAbbDvNw9D5Q/8btA/ysf8nMqrGqMldwgmXIBzT4dphAQU8Vv/93OgcsL0gcbHjr164VUIaKTg5RCWeYbSegruyU1PBNXhP6hx+Dr6FyecmQ3NgoanrKS/05mYr+7/wMtLrOwF8+HD+HtKkMZYeotTVn2/6+k/wII0pxqX564RP/QsdhgDGCp4Sko3UcGEN1RavOx4KhymEPtJPlv+AxN/PSfqqIFaesm2YUDRGVm0KicuiCUUNPxO/1076avATFHvOk+9AWeJm5Bm6XEPd0Te6dWVnGUxcqKhXE+pPpn+GnL/j5GdGh3KBNmBSDTe3CdNtPLFDYGjsvekD06T1xYR3CnmG7qMKtWSe/kI/iZU9PjWYZSUFPUPNuclPa6+bmjGo4w5th6jPtzE4fJvY+jVgS+3djmYDfro7OL3Jv2C7HVUzvAEfc9qTTDKSP3c7/cnrtYWbtPHq5/z/Ricmo4knqSsvwK7s95erABY7UpgfqocTUQ42Vl05Q56hP3eoPxpRgWvoO/POrZGBrlc6Oh/goEaT6hkGcGIAH2IG2/9eQ+A6KtCvScwz5OBDsMOm1vV6qz3BXcIzZK4cDx8mwomMucmx9K4XQVghq3ngjzBW9vu9mdp6KnrXmnOTQQ62afUMjVijsw01PBheRhI9w2z1GIYc4aOonmEMnmHwgF15INBrt1abTUXPUBMfgh02Mzx8o2mHb4L9Uxq+0UikZxhHs0ZdrwaE4Aaz0ffCXTnwOYCU9mBqul4a/hJliWPwDE05HkyuZ6i9LdONWS1fGDgL6dRTMtOrgVBFjgvVeIaB49F6WO1tAWQIU8ODTL0a9gF22Mwc7N91V8gbmnJs6OLDm0k1DSPa7lp6hgJNBkzxjWaw7+dxVw74vV6UgE1Fz1BVvdP2dyhLrMozDGPCrPUMDeO5th0+j+JDUxkfquJCkZ5hmvpcnpYhhCq6eoYFuW6rHSv79AxRAjYNXGjo6lyDLPFXkz30Mojp4MMoTuxNjhPj6RliqJI6Piw7dWXvc0ElYNPQM9TEh7M+PKDbh5KdniH1YvrhMgmY1fKFNi7MIzaEs9DU+BCrKrXBuHrXPHwIu3I1+M6DuT9NWfc6xDPk4USoGjUxPoxlhwq4MBc5c0YKeobsvGE6c5PBd6WMA2isHPB9IAGbJC6OixNN5FosRuvKynqG7QltWKxnGNMO9fKGmviwo5H40I8TMVQJ8mj0eYYB/1YO1ZVxrcPclMT4MJbOP8gSn7vXW5sdSRUfavFsGPhQkWeojQlvMmcnq86HClVVEu/9uCuH9ndIHlbTmB8aw0+iLLGuznU8nqHB5Rku1mobCxMVBj6MFS/r5Q3ts9U49zqyxE+6VZXYPMPAEa4r47FIs4kp4UGtuckgS3z+MLBG1urMUGr5Q/W8oYsP08KDN5XyhjHm4pFQJbFd2zZsYWo85OegR2Qi6zoyz9+hLPG58wxrzlqfH/X5y5j1lLj4UJ9nmHXeMKRnuAZYPj7PMHjirhyefwIUBz08aKrXkWV2A7LEzeIP7bUxlbS+nBE+7E2KD5POTbarKunXlW0fCRSHzHmGPP8JssQp8gzz8XiGGwFDnHV0DGPybSR5QztfGD6aHh/ColWVKD9VhWcYOCobMDUn7DefQit75jxDHj4EWeJzdobdw5N+O3w9W/U92atph72GoYYHXVzozjU7f56htE4CTW2zqeBDEiuHfd187VX2PEOev0NZ4nPjGQ6Ozi6uBXxhbXXQPwclDh9bEQ+6q5Wcrcb58wwFc5PtujIJVWLxDMN15Yno3GSgOGTPM+Tm7mqT5+EEi0+n5l85bnBt0duTk1VUXvrRoWLMHO7XO0eeoVzfGkKV5J+D6oZNIwvwDCdrr/uz5xny/OMaZpEayjMcnJhdXHdiktX5yeGbOSdQ2ZgI9dfF6NdTzReGzoLRHHVkSf8JejLFOrKQg12J9p2skkyyhwlj1FS05uIFbQZkiRvmBMsjUws+JzgzOhBKIA4mLDETd5g9PsyOZyi3awxV9HmGAQ7NJLHl8AHYc7QBPEPeXDywQ2neMAWe4dDE7KrfCQ4FPyHkqVn/7GTHOuLpOahixFYhPrTzhf0yf9cvsYtemZ+7KZmb3OHdJ6FKxO91S/KG3b77uCtH+pM7AHquCTxdQcYzLEh4hjKVI5CD1VZB0nqBNTq1sPbacYILM6NVxgWwssfzy4+V9W0es7jYsAoybFiw8SEzbwjCeWKcWK4+EOYM+6slMT4sVR8IYSFcwPOXEKoMhT8XpWqvEAf0Vkve52Kxtl4J9ROANF8vUBz4OcNeqyjGhkWrm+M/6W03XEDoPzewW1XAM+wuF5l1ZZdn2F/J83iGfie4vjo7McTkGRYrXWa+tjoQmJfszk3W1Pti8Qy7rGKBnzeEA94FAT6sVP36hlF82A8alEJ/GVHBDPnLXhSxFC24QK9nN6SqEsCG5AIivk0JVDCd+5M0Vg4cHVUU4hzg15XhAgURMoQ/UknIMyQqmAJ8CLLEYn8IF8iL5Q2rDD3X6ujMgpOQeb22MDVakVxglh/nqO7MbxjgkGDAUhUsPYIHvaNgVUsifFgpinHig4qEZ1jpF8fF/WUJPiz77RhDlbC/K0vwYbnX8X0kVo54vN4y9EeJ4uJytxgndpcl+LDcIZiTBz4PZInF+LDYIY6LQ7LC7cOT86sbfidYzEf7T/zxc1dRODdZSw+WjQJLXQJcCEdPKYoPGTnDQryYWJNn+EuERxM+MFTR60PxnbArl8J1ZTgrNYwTGsAz5CyQxx5KKxweGJ1xs9Ibr+anRsoNbGOmjcuaOUN/7Gw0C89QOhdPsarC/CzgrszqP5mqbTSGZ8iJoSsoS5yYZ9gdcIKLsxODXD3DGHOTVQzR9ob6eUP7bC0YGnW4RuUNOTxDEqro9ejN09uBQF3Z5ydf1eYbU0fmLJQlTuSp/KU5dIJPi0bqs0EV56eo8Qx5ONFIv458M24dWXaskV4VJZ6h7dtWKSrEXZnl90B9cLgxdWSOniGRJRbzDE210tzM6KD+TDHFucl4mWF+YWV72NCsK3vY0D2Mc+cZKvUn09lPjJiXgwftBa5iHbuTEQUy/B1QHBrEM+S5s1rtUQwnGC7NdTSkeY8zX++lT9NGEx/69Ryah2co95esqorwc0ESuIs0Vmbgww0YftwYniHHX0LTQ6+wNzlUVy6PMktzqnqGDi6MzEuWzk3mWaJtheo8w+DR6p5GE/EMo3triGdIQhUFnqFzDDjY/f/H1DMkErB+fJhvND4EYBC7NGc0dl48WZWXvtG3b9+8tPOSGnVk3mE0Ec9QfsxgqKKOD0ccPtMCs14C6LFRPENGfzL6OJAllvMM5aU5VXuK+EvVuNlBibhu4zh6GEh/263exMWEFxUf2r0q6nnDCa8DiIEPiQRsg3iGnIVysKpOkJbmGrrC9sx8TQxMyNJzaBTP8GYMPBg9RiNVFcHnADM97lqI+EPoj2oYz5DTl4zy2GyeYaQ0ZyXVMzQ0fF+ONwclXMjW5hkGbwk25OUPz5FnKNerWQDjUeBgO4xD31oLx9NEAlaTZ9iuhQlNuT+MysFGS3Pn5v/iaF2nhw/Pk2cotevB19hdJ45r3GPV3w4Z9nsoAZsez7BdXEfm6BmiPLYPEwZLcwuxS3NK+JCfL1T2lzF4hlx82FA9QzbPUKs3eYZOihXnDe068rprhvMPIt4NJWBT1zPUXFQOlleaO/eVln9UwoeN1DNMI362qyoq+NCxwsWhaLT84DW0MifHh3lF/8nuTQY7zGNWOlCae8TiGbqcmzDP0FTWMwzmC4M8Q17ekHXS3+LnQL6QPObXMzTz/jwhPt2SD+cM/YfRVH0oHj7Mc/tQOFUVxmGnD1+NsvwnSMBmoGeoFTsXny7WNhRKcw3xe6xHI713gRf7u+3sz4Xvvn+1MC6unj/MRM8wBbuGUEU8x8c5RigwZPffgQRso+rKRrQ/OVqaS0/P0JDmC9WuH8GDBk7oxDV9/H7MtjD7UtXp99v+7+188iJ4sZU/xoKmSVBhq3saDfR5ajxDKZcGQxWm/kIYH2K4PHuT7e9QAjY1nqEZt2tuo7Y+OmA0xbp8eOxfJ20MXGhMH+GQd5jk/iVoVcYSmXFM1rP3H45hHOz+ijtCHaYWw6Ti/eswT9ZeO4ahX0/R5RneTFxHVqmqcD4Lft8IjnOQp1iDErBZ4kGWf4yU5iDBuZhcz9DQ5hmCewoY3fEWGcLuX1/ajJbQHBRiTWhU45/qB6MjZA1X6S3MOYbB77ie2hfCQe2eHa7g/wN2mI/gw2bjGbL8ZNA3iqoqvvrKwihfzxAlYNV7kzX8o1bXHJXHPoe1EjA6tAuhP7TxIc69hid837wfuhBa3eHBEdjpvRVwmmCXS2iBzz7Vdy4Ngx2ewBjj5U9if9g0PEOpXY8SerWevn9wTaAEbIY8Qy9vGC3N+eIckCXOdgZKmGdIT5YdMqKLKD6EQe/1/WefxHaIw9v38Ud8aSM7NjyyC+a7Wz/4jI+jW0Q7DOPDpqwjS+rHpKoSzReqazGABGzmPEOFrrmFJpDH1lrPPp2M7Tp2O/25vlUlLq++M+Ksp0+Wlw/B7y368CG40a3pT/W3n+r78Ipx2x+aCfGhLG/YkTU+hF4VWlXBz0PebxRmXm1GHkrAZsgz7IiU5jh6hiBLzJuD0s7pkU+DZ8j60IyEFzt+GrkO1vdlbPzo4xyEKzQ2WQo4VHg+jA/p3ZOXqviwWXiGcj1Du6rCbsnl+VGPZ4gSsNnwDPVKc4vnI49tSgEjb69Gl3gIT+FuS/0atcP9ZbpW24zxo//W62fHB89dD3lvCa93thmNl+3aINT8jKbkGcrteq22WvDopEiJezHstWPK8CFQHFLPF/Y+jZTmpHqGi6gqk/bcZH2eocm0w0/hRxDvLW0/NiYeI/gbMzpHnpME4lIQHRK7NB7uvnfWu8f/fGbnbXz7MsWFZBUuFD4M+LdRR8f55ZtthyL8dvvNS4e0IvR0RAI2Fs+QjQ9jd82tNoM8Nvn3VKmBgJ3s0Th35BnLDjF1iKa25/rLoA1jXhFeUz+Y9+WBTh5DfHMyhgGKL07Rzx+eA89Q+jnIl/CP8OJNuJ/x7RuayBfqGc4TFYc08GAp2DUHTlA+N9mHB0GWOIwHzfPgGdLLU0e1R+Ncv0Oz1x9tJHX4mCYbCTZsQbAJdrdJvuOQfCsFiNvwDR8+1z8SfwiWuj2+/NKftwnjwyblGUp8I/m7veB0kFFL9Om+huvIIAGrxTNk4sI0uuZAlriJgmEabzh2yMs7bjlocovUmDHzaJdXqB1ibqd+9rm+5Xg+Z+M+3WTiQ9PBh03JMxTHNegULL7IwBuLuERePIwSsEl4hpVw19ygdG4yZ3by7OJoFjlDBs/QCKBB5oL9lCb/0Jim7rFeApaGbhDQHoTDaHw2PDx57D07/unkEPKK+7vHxyRgOT7eBEsFM/w4F7DD1sAymolnqDoHRVVhgOPvUAI2Js+wEV1z2a/O+eXQWnzsFEuoHV7+dLZjRHiGtsd8iEU8gI8HxG+CUdpYEeslj+HZHZLH3nPx4ZYx/tswfT4GPvT0vnz40IcT+ysSnmG5X+wv+8sSf1nm6Nbhv3lTorhCAEu5m4UPiQQsWd0lCTIsdbt1ZZKV9pfmBlC5riSOo02QkWDgQ56eJoNniHJdIp4h4OQoJvTnC0uFMM/QREOKhiDjR3SrJXYIGA8xHNaVQa6L8gxN9Jhnc8ZDLKpcx70ZDfHJoUtxeEbs0FgZI3Y4SCNjmonsHJld/uOF3w5bXGzYWxLhQ1QfFKrBov6hyF+68oWc/bUbLiDiGbbDBTp42FBNgaq72sGYgwIUB1vttWqVhDzDkgWC2oY5NBkqzTl+slC2isKcS9ESyBeGs03aFyDyhVZR/QKOX2fZIXhDEoKAHQJjYQUNjjAM4W9QcEiGYJ0Hj9FeIfglOPB0C7KJ8Hoa1BzViZ39k9T1hkZcO3xK89hndtiCN1tY2ENcaLZ2WVYZ+gJ4PMMHYGZCfFiqiv0dlXMVWHJJrNNJ5Vyj9mtqKPKx1FrzQHGw4+Ai6nQKcGL3ULA0B/yEoL8rVgtCnmG+2h/Gh6JsE8vO+sW4EPRghfnCglWMZgsvrURCYYw8TsZ8GW30cci1ATlXZwSe0bl0tIXRMH0h8Yu7FO117vmT32CHflM//UDM8E+f3e/7ACLowYrwYa8MJ/ZKcGKvjGfYIYmLO/KsOU8Km7K3NTO8HZAkBpy8YYGLD5ldc6a2fDXzeX62KX19bPkF6ALvdtDm1EvqxMfZvckFt//EIM5uhZohfHVp98sYGOPOddd6YbtuYdjh+h+vXgwYSz46z76fkV3g4MNm4RkyPweais3ResqCLHk4GCnNafIMuXqGCtmmVHmGvHwhMxSev2enA3FLfUq+CPemUIudv47PkX0J6GvPfqOPIhmR2D0mtt9vKdC9OfnDxvAM8zo8Q8aBCRtlBXuL4RFRApbHM+yPdM2lpOvlYyLKsk3Z99+ZfP2aQE6HOfbJfc6f/8kF+k7UfpcWBx+Sk+DDpuUZhvX94dCe6BGui4AELAsPhrvmnj/S5BmqzE1WyjalyDPU6UkmNkT8pSvVwOxNNn2KNjR/2AJMQud7sOvEDHdZteQ8niFvGedTRy5I8oW8vhPc1zQmHL3wZxEpzxAkYIN15OLzYGkOuubMFOdtB5ZStqnpepMT9Cfnkuh9NQ/PMPK5MPQnvgXxYUACNlyae9qfsn6NDx/q6J2nxTNk9Cfn5P3J7LnJVLcmr6pnqHsYzcMzVMCHmu6QOsQADgQJWIISI4KWqegZGgll9/2G2Cifp+D3YujVcHVIbDwY0RVpcnwY5FfHmggc8G8btdlQaW44RT1DwdxknWxTQ/QMozo1ceYmi48QLizwb40m5xkGT3gv3mrZ4VufPzSha85TXqJdcynrXYuWTrbpPDGhkYqeofLRajrxclPzDAO+0dQdTG3nEPP5SGkuqY6DqcUz1M42NUrPUO2Uzj+J6hnq48Om5hlGKstvNO0QNuZBX2muVpuxNHmGaeh6aWebmsv/JcaHpsszdPChGdUljt1/kj3PMNR3p70tk4254jlBlIDNUs+QwzOMkW1Kgg+T6hmaKegZMvGhPH+YAs/wl/R5huH+ZHgrftddqJqAXXPE761hX1KGeob8pZttulA5w7j+stU9efiwt3F6hhr40DCea9vhc1/AHJWAVdSvUcsbcvFhnGwTEw8aWegZyvKFuaxyhueBD/Pp4MMX2nb4wldRAYpDIj1DiZ9cfZoCOkwDIUr9Xtb5wtB+38rPG2rhw46mwYcvte0QAmbHt/WDBGxGeoYEGcJQgkEOPtTPNunoGWaNB7VwoQAPsvKHhUj+MGHeMLaeobyunHfxYSw7HJ2ZmpwYHX0+W9uodGSIDzEemi0myR1mlENMGxMm9ZetXt7QOe16Sm/T8QxZfJuYdhgYXwFKwOtra69WFxcX5mdnqYWODA0OVPq19QzDdWR6+ZlwbSVetslIgWfIyhemmjcM5AtbM8KH58ozZPrLmPhwZvXV2rorRM1fDAt9ChZa7tDwh1ipmYg8EyPb1Az+L626shQftrYa56dzLeQZMo+Y8bLt56A/qjo49HR0dGJycmZmdn5hYXE1mYVWOgJxjvvyV6OhvT1OtikjnmGm+FA9X8jIH8bKG2bMM2TrGcZ9R+m7tw7iCTxcWAQLHR4ZnZiYnAILnY9nob6HFwNteLE+PU2MDxPwDAX4sBl5hmy+TbwdrmM4KgGrXlcuxfShq1UPH8ZCE18nz7CR+DA5z5B9DA7EQvwwTHF1drQEErCp6V3T1uCwDw3YoR8lxoquvk6eIW8fN5q0DyV8VCbm11GkLUYGZModbjaYLc/Q7w0nLSOpHabMMzST8AxzafEMeacuPiw0hGcYwoejs68o6jKMXs03tBfez8ro7Opruwdv6nl2PENvmt9QsvRh0gRiWv4xA55h+PT42E3IM/SfwzPUhjYWp4aS8LHXa2uUgPgaNulqDJ5hu5RnaEcus9W87SMdvZq08KFuHKybL8xnzzNUwIeN4xmq4sLByUUaD6zOPnf42C+1/QqpI6MELEwTm19z2NiTg2nXU0i8vMYSNMw6Xm42nmEuyDM01fChNs+Q+Jcs68h4WI7NrM2PPnC1umIwqKhNowQsjX9hk6bGvbE4M1JIkWc4D5+XCbahJMg2nSfPMJc+z5BXdzb0eIb5kDJ/NjzDdgcQri9MDgR0FzQd4kv3/UQJWM/vDU0t2F0Cr+Ynqill6RYWR3hPnUs9pSl5hvSI4kQmPiS3/REfyRr31s7Hh/0yf9nL9Jd+QBiNm2PqOcCU27D2F2zSr+yGlYWpITbPsEPGM+w2ovNPvLyhq2oTp75MfV5exjPslvAMu2X5wi4Jz7BLljPslWA/2fOFnmj+0LOLXiuk+mZydPvMyL5KcWG3VXTxYZ4VOxcr3ZEMoQMIX82OtHdXilH/CT/wsXLH0WParQcnSMAy+lCK1uiMs0lD9NIfxods1Tff6herE7oXiM23Ef8G8HuC7pyQZ5ivFMX5wiLIG4r8WxdcQOjtilZBWEcG4ToxL6xk9YTwYUDNtRrQNzQFun0mW80VLiDCiL2gw+nHh2UfIEQLzsMFuqNzkzU7MG37BglYhq4d/AZwOzTpNFKtzYPev49HA79BnoUPnbwh/BuLAb3raKqbGmqMbBPFgqWqlRflC7sq1ZIQD8IFukR4sMuCC4hyhmW4gIhn2GNVy0KeIVygV5Q7pBfg48Nyr4cT8xLdPiY+LHeIo+GOkufn/IDQzRuWOlhz8pS3uTceQkIJWEZcXCh6s/BmnU16cWo4qAos8neyQSnOBWLzsbV+AxYuLOXFmLBQkuDBkthf5uACYlwIssP8vCHYck9JtZ7SLtXta0+QNxy298aNVcgQyueHail02PVjKgEr6zt5OrPobdIVBT1D0dxkM0Em+yWdBt8EPMOCd5sOz1CQP5TmV5SmRPD52KJ84eCkHbgCIOTG0yF9aw3FIhsTEglYtTry4KSbYpyfHDy/fr350a+TZ8jL7xjyOomibh8/b1haZea9/YDwkXD+U2ipGOIb/8THxeDccJmeYdlNMa4vzjzl6NVo5r01s01ADno18TXyDLn6NlKeobJuH8/vDa7Von4umCFUnpvsZhGVFC1tr1AGCVjtOsnwlCNJ92p2NIUUo162aXiRV5u54DzDID701VOCdeUoPmxX3gU5GHEE3s4gPhxyAeHMEFvXSzZfnhgKf6vbxkhjZNLxnyABG0/P0F8HhGRmCB+y5ybnfXPy/Esv25QzhxdIrdrKnmeYayTPMHB0eacMH+pMiTBYPMMJTEovuO/xgAcIR6X9KH586OJE1yMaLzmRE3GGI5iqofgQJGDj8wz7vTrg6sxoh9E4va+B2Q1CVvuqeIb8vgAhPtSbEpGP4kNK/lsnNv3IA4QTJSW/JxBf4FkitULIG67WNijfkEjAJuMZBuqAAxF8mObO/Man81WcwZ+6+DSBnWTKM2zV5xly+YdinmGsrLHvmLEZefn2EQ8QDjLqytoY0S4yVl76kppv37ysOJ7DrK7XXhF7mbdvE/IMq4E6YKP0YCfxk7s6+tXwDHn2bAi5Nu2aun3hysq8y092AOGwKt+GFTcXGC4R1m0sNEKp8bab3CULduZFxIAbtSm1uaJynmH7iL8OWPRwoeHmDXn2oqOPHXhnJ1A79NXkV8Iz5OJDIbNQO84L1pEDHRsACPMavGzW3GSOT4y863ZuZRLkFQwTUiCPUuUZDgbqgKl6RLawzQj+HdfJxPAmwYfxeYYq+DDCm2nX1u0zfUZcXfVZ4URFKR7Oi3AhU48rzP/xWzYwUycBJy7I84aqPEPHjgOtBk81ghWlbFOkD2VonhK9Lz7PkKtv48ODET3D2KxTPCYCrZVK/clqh29usimJgyH3Ae5wNAM9Q1xPnRQjthpUFNOSkmwTF53S4HnoovMMeVpMInzYHkO3z0WIo68DbZTSPpQY+FBhvapt1NZT1zP0nb464EJkKnh4Lp4822Tw+5K7aPA8opUvzJ2XnqEiLuxq7YHbntYeoyMldOghRIoNZ9YChriqol8jrivLI+io3vXAOsGI2eq+FgOtBvKL8rNNEn41DZ4nLoKeoe4ebgj6UWLp9vnsGlim7rimWop+T1AXIW/bzz7rnvr34nOn0uz4OoOt88/nGYb1DFmmptJq4H4fJ9tk15AFdeRRxNxrk43XM8xp4r0k+cOQdk3MKREhLzdgOwuWnqEiPoy8nz+b0bnJgffZ83svHjduZJ0xoJNijGSbFEEpDZ77k+i9NkDPkMEzjFtPaY/VV9HO4t3AILt5DV2voH9kvBk/h12kiROqcY0fHczZr0H7LTw2Lo3vvrsX9Fz+L39OlWcI+0Gw1YA5ByW6CoY6z9AOngcvJM8wgA973LPHEMLDOH1mGnqGanjQMHaPA2vTNzPPjpvBAA93DDIX/Wwu+BaPf6p/GaN3L618OP6zXj+Z/uyMSt/JxjEO6aUYJ1dntfrvLBI8LwxdQJ6hyB9y+u1i9t3G9ns8NGgYe/XA2jJawpGu8fCwfgZD0C8f1k/GRsgavkRvR+C7d+i9AXqhs9c+O2wxRXgwQVzDaDXg5VlmofKoyTOcIsHz6IXjGfJwpMHXM4yresnXt46XL2T5w2iucJq4vSXPWk+W6uG1tfLxQ/3L3AD4wy0wS/CUOxkjxkCrQZn7KpDE0+YZTqCVv5rIhmdoZsUz1MeH+Zi6LHl1vWslvg3LCbUw2Dcr9frBk0OxHRpgqF/aDLRD+I7LaIctUnyoxzOkeNCPCf11wMlBpp4hdPnH4BnS4HnqQvEMbVzYZZ/uwceH8adEaB5BfBg7p/fk8OMcmN4++eIZmBjuy2Bx+yPuGphf3q1/ebOaOT6MrN7B0fmN/yxOPB+sWlUrKgVRW+B5PuFByLLrM4+yxIOBOnIuq7ofHx/GtcN8EnzIssLOkfBiF8CePH52VD+du3wIG/cKbL/4GNqh94qH1F2eBvChZG5yijnvR+EHci7ZdsDdl1sCP0hqJ4PzUC54PT94UXiGoZPG5T2Ub8PFh/H8oYJ+DRcjst4+z3u5Wy4nKfhkr75/DzddCFf2ITnzC37vybK9XhgP947hWscf5zwPmaEPvBT97FSNleODx8V7+Jts3+sE4+tcened+d3jR8ebSr0nJRo8D58LzzCnyzPUr6fExodx68jYTRCJjWFtR+1wJfIi2GCn37UZT54DAjzbNDrhjlFpC9gwgYSHiA9X3jvrjzGiQiOvIyvzDE03i74U/uw82TudW4E7ex/nnjkh0gr+6s/c3+c9ePHO+eXfDAfDUq8o4RlOUbLsReAZ6uBD22ZiT4lIkDdk2eEWTb58GRtZsr8YZtrhLhogeWftrXjysd8WTueobXzZfLwXfDCjFbHDzt36wW79BP4bW3LSnJhv2vR9WrbIQ/vEDk8xOfBxTqVu4gTPTc8zlMy9ZR2x84fxeYZgh56v8rkI49Je/aQN31nqI6YjL9okqcM2igFp3jr/22PqbnDtEZOjAPHgNXwDQEnbH4p4hqnsy7tgZifw0y9Nf5wDI5w93Po7fBLQyCCGGj/aGX32/sPn+sf37z8E7dD9pKjwDEcX7eA545pyQp4h80SdJf7c5Lj1lCQ8Q957CimWg8eeHXLcz47jhYjtPR1D8z3b9NkhPnn2Z33/Oj5wkn3p+Z9YwwGD+rh5z+8gv7z8RO8cfLKdIPz79g373+fa4Q6i2tU2VZ6h02nadDzDZPiwI6ZuXyKeoSk0Mvo+PWtjvaJzj4TI8CZ+2aXb7Yvr+GZ+abPtEJzkw8Oz9/Uvyx9XwBV9rp+hQ4L4NDk+DPMMSQ15qX66ebhzjyCB6Y+QL2pbwp+KPxa25rNtkkIS2qH7mWtRrB8P2mRZJZ5hrpE8Q6eOHMCEaviwlE/Ityl1iPGhq/fF4xk+6nB8JOy5Z3PO+7RXP2jDCrOZL/n4WFAcgRD5EhbxnmBxzzD+H7IN7zswDA1y5YTksT3ktq8m1xVH7wsg4H/hl8HfeRrNDX4u8Y0n78fgt4FPCoYsNvKlKXU03bnp9x+O7D36gEKOraAnDMbDhUcB//aAkmWfe/6tVBD7tq5HkjpyqUvMM+wqSXxeqUfsCqneF0/nv1wtx9Lty7t6htVqr8j3dYP6oJBmiPqHVHnzIVgX7qXEDuFNhC0a7BcuUHLry4gEt4xLu3WCIz8TQ0SjtCkOth1ObxE7vETe/pMXNJvC5xmWLLHOZr5sFbk8QzSqPXTO9e1PGJyAPwRM+gGtH+yzvglx1T7NSu2Mt3l2GA3B9m2WNquO3GVZYflCu9PU/qpkWV0iTAgXKAu5WWXL6hHhvV64gBD/wQV6o3iw9Qa5vdHa02NZFvWHTJ2u3mop3pQIBx92VIviunKx0iHEioVykVZXxg+9aHd/FN846iFAC9WNJyARctL2xHkhvJln20hwgJd2YuRzSOwTABvaYXXEtUNxAjGRHiwa1cP3L/Czs7TfBol1OE/G4FwhEcgOfEp2yAfk5NkhZtZdfxheW3xkaMLfoBDJF9qdptRfgpwrWfMcPFisdIn9pU8PlllHBj1YYYzTY5XE/pDqwXL79Xo7zBi6fb6GvV5Z3Nwt4dt008ox7LiES+PGkBB6kAJze7fDxTaNzunDHXzhKQlL0C8eoGdBL7rr34KXiD0E8j0CPJgP8gyj6DUvxIdzxvQR/IxjwBFoh+PvIGN0snjvyW+7H+oH8MnZJC77ALLvFA0u2Xmk8U3vvoMPeTxDlv51YZSSZXvBLnrtXGFtiskzzBV6PJ5hAJ6beU+9Oqb+NcWGvX6eIevo8eFD5ly8RP16KfWdoO18ptZFzMs2rgjfBoPTpc9f7Peuc+V0DtJ1+4/dMPWgjWeHmaUPT//t0C5Ot9AOp+30zPut4vTnL8D8GbP/QSdtS7hRg7ES25vGTZra4aUVxBfLpNVAi2fo6zQlfm8W2xaFSJH5j0idZxgjf9ihW9pDdxifZ8jpO8EPwywRXMd7VXsrjfTZ2aN08IV50kkANbOHi/ec+vTTe7b3Gn//Rxuz7z7N/inTS2Pvw80fRyRZ49n/Pk1k7t97RuPlsy0a4hM77IR9Gz53xA6fkCTAk3Wn1UCHZ+h0mlJsCPfXq6I53DwV/izyhTdcfHjFOQ3hbDxtPYckPEPSm2xG+5L9HSeR/hO+zbQY57vAkD6czI1g/AQFvQ+IS6c/nW1C4hqd8AqBF5f2Tg7rO7tnWzQHj3aIGPfLHN2XId4i90dCUw0UeYY37E5TvE96Jrl5Q0Ogwm+kyjOMpeeACFFLt89MwDPMCwjZhl/RpoXrP324YHSYNHC6npL26LVTwaSpR36ElxbP0PRPxKOG9M8VCmc7n+K+jFn1d5OkMkQIGHCz/BzssHPUzsHDizCnQyAEPPSnDSdaEPMFWw1UeYZ2p2mOthLOs3mGOYkKfy7FOnL0uEJOQzw3Oanel6qeoUpvss7cZCIBy9On2aitNsYfzhmQuj7euU5NrA1iKadSRzKKdhlyB6iTlKaGyR3j2X/g9Z3jexRX3qMy39TvVSf8rQZqdRFKlrWbd6dYyNCQqvCb2eFCJXzYQQzxjcbspkISfMj2c+0aOl0urxokYPl6hiDbvpBeHwqHl4V57O1ld+2hiT2xDXGbpm7Q+NAOMWjeXyKpazDWkfHl90c0unn32FZ48OPBkUCrgUIt+blP7mo0ak8qKvxmajxDkjskeUOCC/G4Susp4tnJelMi0tSvSTQvHiRgRf1xKPKQvT8Mri9tJDiGLA3WWeo7QNqFHRvtcAXT7TQnte9928d/P+YysgNqJoPSOvKQa4frA2F/qaj+FK4jp+0fDdncZA3dPnWeYTy9GlV9a5iEAlNuRbOTUQhMsT9Zxf8F8aFp48NAb9efmD/8dLYPaZgni8+OziDH9exwn+7LD/fOSIW5fgZoEJ0j3Pn3c5t5yK0nVwJqJkKuoU94bTXEM1RW4c+gpuxgQwcfiucma0+JyECvRugfGfspSsAKF2xVIw2NnqcxXzToNPCPk2pj5yNMEAJl7dKkn4i9/ttwuDuFGxcHpxpweDPzfqGh+Yg3fKM4dvI88KG/107Rc6ekZ6hx8PUMUQJWrGf4CraolHiGHHzISycp/zBV/ZrAdPMhBs8wIABYW/DZk44Kv5kKz9CfM7SxITkNhbnJSrp92esZqvcsgeahbPBdg4JmPaHZmfmSWp9exDc+CEw1uBF8shZco4EairoKfyZ5Q2V8aNdVJLp9ZoP0DNVwIkjASvUMMWhOg2cYzhv6Z4P6+5E5fcmBuckbtYkkeoYBybFBN4e4QB/b2FhfX3u1trG26GI5zaxcOpgwiAvpcdXOH+bDeUM/TsxTbrZ4SkSD9AyV8CFOuZV7n6lGBM16Ov+LkE/i+zwlLrVvqgGmGMljvNyhoanCb6SMCRXzhwE9BlOk25cwLlaPg5XwYX6mth7VM4z2J0PQPJEMH/LsKeArNebiTULWMwW9mkJAcqzkRMvz4ThDX4U/Ru7wRiBfeIPnH1XwoYcSmbp9SfVrNPSu1fDhmqKjg6D5aVMAQ+ffVK3VnqelZ+jVAd21WArHyroq/NnFzIbG3GTW22+mpuuVvL5i+0ZAfoMsvddIvjC/BhwUlp6hKbEXBXyopNcRmZv8qjabpp5h1Z1qYMfTw35UF4PVp65nqIcP0R/684V52dxkQzAlIjEeTKmesqAcCZ9X0MztvwMButT1DJ/7DPH1ZAAd6qvwt7Zmjw+l88Btv+es2PFw2ngwWEd+gBQHRT1DUmlO355iz01GAbq09QwXgnuzu5fG6vpIzDMM5w3pSfChaF48c85Tsrl4IZ5hu5FOztAXB2+oWxIEzTPNgw9NYx3qjSnrGa4H7HB9wecP9VX4z4tvw42fM+AZJo6nqZ8EioOGniEGzYl4hkw9Q3nekDM3eaG2mPbcZB88XJgcdTFdPBV+MynP0I8JMW/onAazruwySJkR888+PeDQa4wG8wwZ0tQw5VbHFzUqaFbTZJiAzE3Kc1A88mwgToqnkmA2FB/6wpF8cCS4XfmkHs6d7undDzazpcwzbFfBh/O1tVC+sF3IMyxg0JygjhzJF/rn4mnrGZWQIujgQU1cyD7mSXXFiuyjMVVjEvAMJfEyAx8CPWQbucKvx7x+ZPLo0fEW0JbAIzqCg8vvA4JZg1MBzZjseYaBovIGcg7Xa1OaVd3zCZo5/nG1NpvuHBRIZJscFnYcFa1cRjUVFj40kagOHd2fsEMzX/Ckgon2wKczT+to11PmgJEQ//UpCJEn8lnzDP0+8inZfiYw4lTXq8HPgDholvEMwzVlnTmgDD3DmdpaktnJ6nqGMVUF4+UNWdgwjA8j9RTbvu4hI3MrrMy6TyV/h6iiGhHwGPFLEm777TBznmHArzkRobZryjxo1pibDPB2UKOuHF/PMKbKaob15VAMjK0VVB8GHCJV6XAULkgb+Ic/P76fO4xItC7BSIizrWEUagGzfHbo+MOEeFB9bnLey03MauoZzgu6qlTwYTRvGBcf5kzAFTHmJmvrGeZiqk7nVPKHNyJcw3C+0DnxuBqtp8C7Ts2Q7r1LtLmMIdF6yJCsnv4ML6aCQbZ2WiPjZMPw0z1f6TksL2iuPcjEF6rPj5/32oxTnwPl1/1PYodpryshf9hR+IXIeDhyG7gzg7QAww6HiFLR6aYnQz6+vPIZGtSmwvgwBf61Wh3F8Jf11/R0/zvsoHmWzxjLJE6O1k2gxPM6l0acLNH9j22HYr61P06+oY4TwR+GI2WUtajv2Br2aIhnO/d8cx98Iqp7AXVp21jfBPChiFsDGiSSOkpeFicHxbb83UAlxvOiCwyRoBkbLGf5P0D6G8ieZ+DEyN+ggIRpzz8WZDFyQeIveWpe6eFDibyh9HnygmC8/Avt8D545fbdHrkKRdQsbXnVn4nluQ26ICSzixMUYeaYb1BDizgsLlrdwji5u1IU+8ui1eH3k14hdZHGyXmrX8y3LnqycRA0UwLpqs9muspFRpzsO4pWXuj/ClYxOi/UHycXQZ0wFA+vQj3I/boLLiDk1sAFhHEyqL6lHy8H6iggGyeMk/uskiBOhrNs3b7q5Q/dWDnYd/vlA5G6sMWx0A5bYE+eXK6gEHBgoMkl4h+n/frqeREiLICMphAXlqo+fUPGngpCnYEulFm3E8hRc63KZDR9F5iyv9lfnNa6AGsvhwsURPgwX6mWwtzrqdq65+3gb1AQ+bsuuIBw54cLeB7RPyc0Zv4w6sysalno7cpVS+gR4QKV4BxwHOkDSoL+IXVgd08Nzw5RlqpzYuF17T8vvEdtbUEctPBvv6bbluMQOXiwuyTBhaVucZycLwf68RxLmndtupQXx8kBWWHHip9GdYm5vBpQRmbgQ98hVQUuRXAi5J+GPAhY6hJjw66yBB+We9h559TqKT1lhs6rP05Gf+nyasJxMhy3KkF8SOsmCJYwL2hnX3AfhsEyy59wLhOomaL8fsvQ/L9fYGRMN2k6O4y6xxM6EuLMnjeRDd+a36VXq8VtOnGdaZapRLU84lptRpNbEyeejqnC39qo/pR23wwIW1XaMGw9e3dwRMvgdbx/8NizQ9TFgJEQVD7N/q58GvwaKf/a8ZcjtB0olu6/TwJm0eDXTQxtXo3J5tWITsjcqPJqEuj+x+XbxOJbX42c4cOI9qTQespmID627RBF+Y2Hu/ZkHTu7Q+1wr/4eZFuPXh8d04DlGMXUs+nH4xWK0YomYzkqf8pnowF+T1g3hpDpX2E/F79uwpsfn4ulwp9LK19on+5hhPmEJjU3orMP1uezw8Hx5d/QMC+THDVs3bYIsD3b5Msy5rG9EV3wnRnxr+3acVivoR97xJm6/7J9fibAFR3U6MeLXzcR8K2xjTnVWVDMufAx+dhhfs2NCK/mik7e0O1fZnTlgRIVGddpT3ECVs3rD9S8tiBXM0fGuGN6Z98/Y+fZO1JPQRHgXZyFR0ZCNBQfjii1LXOwpS/5ONl4XBj0j9DGLMeDSfwl0XQ14qjwZwMOr0T4h6Y9iAsmER4fvLfH4HgJGhg/gqNA6ptL5DVkUCaaKILGf6Idkply1A7REDPFgxG+9dqogn4Xz8ZHFry0D7cfT6deIubViM7J2rpaP55P9z/GEa9fLyt8GHyvTTIzp+5tsFt0GgkOX3i3OjpwmUqOv7QHldg643RYDtrhUmj+TAN4h+nJy8xuxCTspIsPzQGglKdaV2bhw9acqa/Cn57/i+DDYJ+JSXZlrKAQEzvdxgLf+KsX7rgbdIRgYeOfTjfdAe+nW6TAwrDDLOrIpsezlvbjaTPA1gIAMfV+PDV8mFujbcxJ8KFSriSpnoN6Px45rwTzhmF8GOw5Bgsciw5h8NaT5T/m7lEFPxh8NuiMZMLvI1Nkg99ryrkmhnEOvo+7Rl/VhFKy2XBuQv4R25gbMC/U0FXhzyp5eIXRn0Jzam5mLUcjaJN2odgPt3SQ//vG1OaZnISfs+jH4+PDdHT/pxbnef14OV6+kJ031MgZBvvxIOKyFPKFiWeF6up9KWBCXh1ZdhgsHZuWdjo/x9eZ54+nRxaG7e4TdyaEd99nhRnxDJtzmTH8Hte/bdQm0+IZivbwnJYKfy4LXMjBh0p9yBu1EelcqJR0/1k8Q55+lwLPMIY9sV8UI2+oo9GwUFtIiWco1l/Q1INV5hm2SvOFkf4Uhi4Nf548PV7XnjZK979pVmjcV2r9KGz/iAJ0KeLBHHcOlKGuwp8NLnT8o9GhPz8e0goN0v1n+0nOu6+u6xrFhyaTZ2iIxn0JfF6ekTfM6Wh4WXTSiVo/XmsSjKiswq+o+y/gGQpxoiHPp4R95f8Xh0I0Rvc/RR8Vd/HHfcX2fwrxLwjQJawr2/lC9rwT336uqMKfVd7Qjw81552UUV+wMbr/oZxh3vNsbB+VaqwhHfeVet7QW7PYxqyGDZPqHimp8PPmyXP1uxg8w6tXRP3LQjzI9HegWjrQGN3/JD4qjSUb95USPmSsYfgbp54vpDOhzBBGLE3IVfizxYYx8SHwq6qN0f2P+EsFHxVP9z/KM1TbrpLkDIX6XdDGnF3eMHAs2nl7vgp/LsU6MvvoiYMPwQ7LDdH9T9VH6S+lcV9J6sgMP+ceKECXUh1ZvIdDN8VEq0iF30zD70mOK3HwIUhfFBui8xrhGar5qDRy0OrpjNRyhsF8IahGpcQzFGu2PidTmVtzJkeF38wzeYY34vIMef7SYOi8SvAh2GFjdP9j+6g0lvKQ1fR4NoEBUXTuUwo8Q9H8+FzrWu2VbctMFf5MMWHCegoIazVE9z/kHzV8VFLdf71xXxGeoTZOZPEMoY05JZ6h6JjHXLA7lz4XKhqlwDNUxYiG/hyokdpr83zqKXF8VLylU/5PEx96fg8E6LLEh3TBIOqpkM9yoEHG/s+PDSk+1J53MlrbaITuf4hnqOWjkuYN9cZ9ZYEPc4B+hlLiGXIXqKksqOp3afAMWxXyhRF8yKkhCw6wQ4buf/Y8Qz0flTk4ZLjfFPGhSQTo0sobcvDham2tK8OZeRnjwwkYX9egfKHrL7V9FNPelXT/9cd9GXF5hjRvmGdzDOdxdnwG+ULvQHUz1KnJdVLmDUBdW/c/5NXpI/QV+Ep4JG4d2ckXhm8NhbxhSPcf7LAheobp+Kg4S7d9KDbPUOTfoI25JyWeIbvuB/oXM3acnHOiZfKSH0zp8PKWXCJceMU9yboaCx9O1taS6bxq4UN66vuoONysHP1EaI/7MiSahvHmQb2GNub4PEPpvKeBDRwu9QN2WpK/xO7Hd20G/eiQ7l9vPcUe4qqxAtIIxXvQSHe8fa8lF5NnyPOVRrv2bCiww3PgGer6qIagQ9f7mol42Gx/CZmb2DzDHC9f6NnzKkiPoje8tPIR24qgL27/nk8IPaC1ZTzZO51bAWmEvY9zzz7ZOh659OJmUT2l1MvxjVPUH4Jcl3iVOsR4MKL3FfaTj7rtmkosH+XJdXF5hl3FKD6MNe6LyzMsdYlzhl0lvu4/CNC1wrsg5hkStS3RUe5hPz4D4LDQ+guRQTggokREWmuENL5F7LBzt36wi63r0NgOUgp0b6Z+sK8iwYeVW2K0eLsSzB8G84blKpAZmP5xCrrJ2s0OUN4T8gyLVrlDFDfny1ZJ6JbgAvkkPip4AaZ8oVVMEJf743OO/ytZlYIIHxYqVonr71CArmRZIuW6XBdcQMgzhAv0sPZzQJ+ztIpChYr8KoJb3r68AlpFHzfvGZemP86BEc4ebv19j6gXHe/bDrHHsspC/1e2rD4RPuyzLCuCDz2/110tcvpOZmqreL9Y7RDiwQ64gNDfFSvdAp5hu9EBaqy0/ySWj0I76xdjwyKoZEbxYRw5Nk4cQeVcBfiQ6sFyeIYgQAdyrmJ8WBKLXIKZlFg48l/rtVXyNcQk0LB+tulvPCeSbgAaO5eOsDn9ul+c1R2Qsw+xCsGG90HfUMQz7KveF/tLqgfLxYMFHj6cRUV78HkFSd6wIMsZaohLx/FRceWt48hTiv4GQnxYEMTT+IcuyPBhFzNn6PEMewI40fHXozNTFfv3QSPbB+1VWzULRAPHYFve2tu/jsqq288+oPjq0vEx6goeH8PWDGrUu+TVOVV9bElNpUeNbxPmGc7WFhuTN3RnQsXzUWo8Qzzydu9d3owr1xubZyjqT4a9s5JqxvAXtkO4NIrocP8eBsQgHLOP8PAjPIDjw1BzCyVkqOrRe9Sohq8wZEF8qM8zVMgfqs6TBztsiJ5hUh8Vc8WSL4/NMxQeIECXGs+QR6mx5WKOwLr2wLpWMApBf7hSP30NdghCgyvoD4/qpx9wO4bZdSCNuVvfD8fLijzDcN7QPq8aajlD/5qvLaRfVzZE/cnxfFSM+fFYTYk3ziG9+fG+AwTo0uIZktMMBcK2TGXn7ty9S5MYsBxcN6oT14kdXtqdI+MU37ct1UnOBkSpT1bIt+/AKyF10xWHZ3hVkD/UnCU/j/J8DdAzTOqjMi5jB5WwtHvzVPQMsY05JZ4hsWWOHT6jMpcoeD7npA+3jHGMoP8L4oJoh+PvHoO3XLz35LfdD/UD+IZN2JaT8WyC/jFGPWUBBnw0QK/G9HRq4vkoOc+QoWcYd8xSbJ5hJG/o4xmCAN3zNPGhSQQrg+vdY5I6tGNiV2l62xG9PNtGO5ymsxXfv98qTn/+8gGVBn+M2YvC5R/K8GD4ADtMUE8xG+ajGuwPY/IMhQe0MafCMxTiQ5zONEYFz10lS7TAA7g5oMKCcyuemCDJNELpJRfb/12J4kP0h9K+u5BvW0R/mDrPUKRXk5YdqugZxsaHZvr4sBUE6NLgZTn4kR0vU519dIf7hzhxmzzyx/EWmV5yaffsA9hhdfrT2ebI+BE6TLDJM9yWBTzDKzHwoRq32uf3FmFESYP1DBvpD+PGywnqyVx/+RynmqeAD32xDiF7BVzkLinUTaM2vz2vBPHhP0nqGr4awn0ZnOXZu8k9MpYEnsWbXGr48Eo8fLham22wnmE8HyXhGbL1DFPKH2rwDIV9ySBAlwIu7PLOUSR7Ua0aPG+YGKWAWYGrg9iE1Piu23EKTCDZbyOOEoaITdsbNB3ASAyx5UqsfCHj7OuJ4kOPZ8g7VmHeUYP1DBsZL8erp5hp63PRA9uYw7gwib5IldTzvPUDJTiQIbO4JWPa+oQkbNxJn8tYTzGe2Ia4TVM3tJ4Sg2cYOt3D0NBksH3bq9qM+jz5GPiwPTIDJUn+kMcz5MxNjl9fThMXuvYEbcwp5A29c7G2MeD/Guzwye7HsV0MPehwsE8A/sLZndO5XRK4wOaMeewdUpF2+DbxMWEMfOiPi1/VphquZ9jAekoSvk0snqHIX5ZRgI6PC1V4hn7/OIPiDZEQ+p8YA6M3RO7/s8P9e7gle+tPzB9+OtuHUPrJ4rOjs23yIhZA1PWPvhWjnrJWm0xXz5CRMwzOQYnno0x+L4pAzzXeuK+4OUOpniGA8fTyh0j2cucm23NQaGfKk9+Q69+DZtn5KPS5HEf9/UGHIztOMjvwopaupDlD97DxoWLe0DnADpVxYVqx88uGhcuxuI5mVvgwB23MkZyhGRMf9q0FwaHjEv29KaK3yhUfMe2Xx8GHVzj4UF9/Yb02kaKeYTsTE4b39xg+SqmeHMGHZpxxX4ZG3lBzRh4I0A3GzheG8ONCbWOIiRt7TGqFyNAC/wg9eaEJudAolSP5QoivjR+v9ABrsVOvPzkBPuTp1azDGLuGz0CJw8dufL9e6vgwR9qY+TlDhp4hJ29IlL0mG9GffKVB+HCjNpoRzzCKD/Ouzpf+tizkGfLnJhva474MMc+wNdEcFGhjTiNv2NoDnnVBpHGdrp6hUv6wj5x9eMbAh2CH2ehdn3u/nvu7vkmGDoP+LdlcvAlQE1LUJRavV7W1BmvWqOQN9fGh699gfEpGPEMuPuzX91FSXGianJhZd9zX5OpwGpiQY099pK8ubr7QO+cJdyc8N7mQlZ7h1fTyhzx8CFJlGfo9xuqdfdVYPQctLZ1uGCI+fyMRz1B4oACdDs+Qbc8TUWWvBvlGMS706TnoalxDO2NGPEP23OQpGEc7oemjDF7OUOnQG/eFoyHXJ2PyDOXaNdDGnBwfDoJ4Q4y5yck0DcU5w6s2PrxK8aF2PaUX7LCBfJsJGEW7MdMYvS//762stQh+DT8pq8Mp5g399WQUoEs8swLEG0oN939XYuJDNf+G41Pi8gxNtbl4ZmAMbW22Xyd384Y/a5aBD9mHjj42LguH2c/3pJQzDK01IoeUIG9oK3tloGd4JR0/2cfEh5I4GMenNGhu8tAivL0Lg+egB6s87svJF9LNOcW8oXdA5iYGz7CVId5wzvjwSqr4EMenNGRu8gCEeLXFp/65yao+SmFuco4/NxlPxdkEPp4h3Zxj8gwlVeF/6ecLvTpyl4Vkr4SYUD9v2MPLF7o5Q/9paPTqUT8JdlhRqCknXR2wl9RejcbyUWnMTVYa9xXwb/bmHHcuXpRn6Pg5aGNONMcMyF6DjcoZquJBlfyhWM8QcHO/Vs5QxDNsD/AMfXs9epf1SUZCRe6j1OrI0sOQjvsywjiQbs5xeIZCnLdIVazj5Q0LNtnLmYvXE5iD0qOfM0wxb9jnnn36+BDHp2SND70gOTpkVOKjBlOZ9ej5RP64L1YdORw5pxI/T9bWNXmG/kUm9TQYF8rzhWF/ya+ndHP8JB2fAve7JTzDbhnPMM/JG9IguQglR3aOWeSjJoE36uLDLpn/K4jnJhuCcV+Uc9gV5hram7OTJ+yR8Qx7JJgPnwckNMx9Ra8AJyI+vA2TeoTYsE8yN/mWzN/dvqr6PM0X2vjwap9ze0uUP+yoFNlzk0dAZABv+yt5Yc6Qq/rmFuvY6oRukMy/AN9HGauAhbR+A5G+f8EV8gyP+7JdYZHKGwZ8nR05UzsH3TmhrytWurj9yej3qO7cGrQxc/yfVHduofZ6SPQCFeE6of+DCwh5hn3WfTE2vG/dov6QiQdBh7OD6edwfAp6u2q1JOAZmvlStdwt4hnmQcgzGteQIHmVBAHFKl9Gk+OjDLOyXnvl2BFcoCCqKResakloJaWqVWAzQunqggsw0oV25Ay4EC7QI8oZ9ljVsjDeKFfRTGgbMytfSC8gqDsTspdgbnJPtWoJ5yZbVatP5C9vW9WK0B/CBW6L8OEt+A0IPuTUkYsFdiyM41OItylKkFZRIj/IuEA+ECRLLhDxUWSNgDON+xvgv2tmfjbyNwi/yuUZFkrM/CDdnLHmXCqI8WFXSYINSzgzgAjQsXmGXWUhPhyqOTEO19+VJWCw3CPmGfZUJPiw0ifGh30VCd+Gvej4lEx4hjRIdurK/LnJHNo6PcADTNm4UCNfSDFeYRICpImYc5P9PEO6Oac2NxnamPXzhngg2aupeIbss09YX2bjQxyfkgnfRhAkay3Y2Udj5QyfzsPnoFYrKHOrRTxDe3NOZy4eZm7izDJDsldz8QxF+UO9fjscn5IBz3B0FYPkR2nkoHEigwLPMIQFpzBKxwpOSvNP3MhZnbfKrQ+DAF2c3CFO6mkynqEvbxg4DPW5ybbN4PiUzCvJiRaQnFY17Xl0oeasSckMFH+87KzQIznqRt2ac+K5yRb4NTWeoX8Nkkk9zcUz9PlJ5X49dn0FxlakzTOkQfLTxHOTnZoy4Pp5jVpadea30cEBZ9HYpiWKCU1/72SLxzN0HkF8+EP0l+4spzAjDwToVPtQPHwI+4KlVzPJnmeogQ8l9RQcn5JqPaV99jWjkpxoQSlrUn0/f/Xvx2qX/SftJD86mAuOnbs0vvvuXsC9T/m+7BwRzskzVfQMZ7G5RBMfhpS9moNnKMeHqnqGOD4lTZ7h1Dq7kqyNFP33RmdmBk27+dufeWHbw4vrxu5xYDGHOI8f7tDJDvZAJe+JT7aAJZjkygcQ4qifeBIxO8aztcnYHAV70Tbm+TVK7lfqV7HJXqnxDK9E/OSVlLAhxYe6Oq6zmuArRpC8ckxGyUx/fBdwVJ27xydtndNt5IvL79/9hk7n2R+rj53vOmnj/RgYTri5wm3jM+8Ze0FlIfj5lw8DlnnSBiIwZ+Rx0Cyn05aGL9ljl/bcoWAD9EJnr312+GSDRM6J5iav19ZIMD+q2qNXWWeKN5w3z5Cr96WND+n4lAT40IcTSZA8X6K9KJRnuESUfWBizEcQwz0YxXfbtRcU0N0l0+CIGqTtnej8IzKBhjwzZBsJCLOMuXZ4WH/3CTWqmHlDwKVRf3j5Uz00ZI5IVRq+yUsnS2HVc5j38BHUo+cGUEIQfolxHIrYifB3vi/JpOQ1J4qyBDzDAAZEshcHF54nzzCMC/G8xskf0rwhbwYKjk9Jh2fIDJKXPLGzQ0eS2bPD0znQPCNzMe3dEQzM8YK2HTqT4vbBce1fckT8QFF3D/TuDa7Pj6yoHaLNHzw5FNsh/gvQZj+Tj8dlMpwzUHPWyRsSn7e44cbyMPlRcUWVvZqDZ8g+rnLqy6IDx6ew68rKPEMSF1dJkBzRy8QRg7u4yw2voFcE13jgatsf4ReH9YN3j3dxzBb6THi/z9CBbe0iLDvGh1zzhQE0m59CMxocDZtY68nhx7kl54OB819xX0Z5aW9W8cA8Dv16s+rHhzjhgaa148xNnqr51qpS3rDHJns1Ic+Qd+jjw3mvfptk8YJk1w2d/gn7WydMjGHN/NhzfKaD63b2fG50f+QZ/A+R3EHEDpkrOPd6JAAGAob4GNzx6RxAx010v3M+mXMPAJDfwo8Pie07bG1NXAjHjM8OZyW4cNHtrXrVnDzD+HzssJ/E8SkJ9QzzdpDMqiNf/oQY0DY+GPH2ZY5th6foHk/XP6E7/C/iMvzy/Qdqh0RYEvbRk+VPNnrcs0eDmDzJ/Oh4m2j9Gi1xD2ABbrq469+zv/fE2f1fYECEnvrjnOchAffSPhNac46BDj07nODwDJ1zrUZ83QIyFs8nXyjgGbKwoR8fGu06eoY4PiU7ujX6Q9yM/1s/GV/+dPanb0g6wY5bDlI8wfkz8DIIPmwwhsMHAZuNeXb4T7zaG6IrDnb4rDZG8GE4Noa1zbLDSDkZftA7GM3+HH4P+KmdcAdt02/DBBIeIj5cccEEiFi2hGvO7D4Ubt/AvGuHQxIPRrbu1smY4g0p6hnq40PdOSgwtiLAM9TWMxwhQXKZY6OXD1GCGZzcARl09GUsGMPsBOzwtHaIerrUDncjdmh4dggudgmnd5lMO9yiyZcvYyNL9hfDtua1b9ERD5s0RqdbcUvO8MfPKKePX3/ZfLznfzDn5Azp5tynrWfoVB03JH0qw+RFQ6+BFhHiGYbyhT2MfOHVc8WH2jrXoJSbaSX5EmqCfzzbbyOjVuun78acd/rL8mefHb4YQSH7J3s7jh3CmMKQHe4evHL25RVEkPY3r0SGe83RsUoQeXsuN8K5oanDNooB4fPROTiCD644H449YocUIB68JmHVadAf5sxI5BzFhkye4SK1w1eSvOGEba9rPc3ah6KDD8U4EcenxMaHNEgeCejXBPAhzkAH5/URprnhCAWE+ztLvlnoYF0thuvSEAzac1rRjvaNgB3C/7bBDjEfvQ+5SACe4MDaefZ/mUw79NlhdC15g+gwLTjzGhAKTrjZ9NkhPolw4rrttAnfNqBXQyNnTYy4SuxrgccztI9Zzw7Pj2fYI8sXOpgQzz59fGjHzTg+JUmQvCauJC993n8M9ZSHu5tLx1v3oE520PZkeXkPp6AvUlMx/HYIs7dOyPx0tLqdoB1Ofz7btPfl/SU6FE6Q86RGRu3wGbMwA8H7F+rxvpCZIp0zUNGBn03T5yTLDk+evQfH/XHlGCe4Y0ppn7QR+PCgvTnraYyUCCtNhvpWXSDZrDxDBw+GT318CGMrYvIMlSrJnbsh7GZXTew976QtuC/jy/eJ8YzjFhywwxX0oGCKUOzF2erotlrCPANIisySXuXLxLPadghb/ORyeI3BTwBTJjOXnmBxz2j5f8g2vO9kbEiu+4TksT3UuB+dEEs3Zz09w8E1UtXjPG/rGa57kfVC0/AMBbjwmnvqa3ZBrT1TuvWKM7WjTu9seXZIXc4STJxx4pQ5sJ+TMWI8OH4LTc+1Q3BfYH6n1A7HHVca5M1CZLlg0gI0HahELgXffRAtleyQEiLCV8SR6IfpkE47lLLtcHqL2OElEvjAhwUjnpYIGrQ3Zx09w6EN7FIRrtv+lPdaRhrXyXiGKvhQjZeN41NkdWSCC2f9eUMaJFd89RT+HrlChwJ/eUO8kOHY4cjCKrEETCB7dmiM3CPG00nCDL8dYsFjCV3i6Qc0yLPNlVMoMPv7k6H3EOeGESqNF+3uj2LtOmqH+ziI7onzQpy6uY0EB0SKGPkc0qlzxj/RDqsjrh1CArElivfszVkHI4JC8RCTZ+gez/12ON+UPMMwPrzm4kPdesoaimIqrNGaL0he0KFb20bmbMuds8sQepKkHtYu7kHdrM3JY8/Z0A4nHpHMNdiCU9e7tPsn2usLxIc4R3hrBV/u/5c9fw1SWhjzwjcTLo2bDTzbHI8E1ZvThzv4QrTmG8QvHuAviV50118JRztcCQCLFpPBM7RFSDS0GUZlBJpJ37Y8lCHPOpW6sho+5PeewPgU/hwUHyZcozsenBU7SDb07PDLGC1HeIniE/BGZ9uwaXp1PSQyvD4iE+DO3uHQ9JPnHj2iCC5x//Knk8e460IuG3dQ3+44CGSqClWyWYL928saUeNiEmGXoMBjdCIBtnOFoFMylo46TyAC4RMMO2SbAbPmrNSvwjhv0LYo2wqHm5VnqIAPFfvu5okUnErXnO0QZ+DPvTahaoQrdpzp4sPjt+jQzj6+3/ht2PaSO2CqZ3Twm+2KTtp2be7pPgYzyK/Zt0lhnSPDD3F68Ge6b3r40FqrrQ86bJvZx07Rr0prcdyQn74QKItGFUDh4j2nPv30ng0/YQ5YKNxu4dSTnZozwYQmBx9qcGbtcHlxuGn6UK5kgQ+DPehiniHJqK66lWQvX5j36RmajAruShSXLS8+vefyWeskMPDwIXFFXzZhYuvmZQLRHvrqKdNHNIhYOtvBwBopB16/yavaxnOXf0iKI3kfFYc1N9npRMH7z90CdN5H9y4wB4Pl+dqGoZrzwqiCniFXy5AQxFZHm5VneNWXL/Tf9vnxoSxvqLeqlDOXWk+yl9aZfv8f8DaDGIZW0Qd1OuQYaAkZGqY8WI8sc8mu/QAouDT97+uOL8QaCZQoRv0Nd77WO/yCo8/l9hZY/576F+lP8XhktIuZMZZOxDO0N2fb7yWacTJKrbCpeYbhk6xr4vyhhw891TfU8njhvc+8urJdh9ogQXIq2nRUzzDO8vMNPR4qbImTifqTsYUunp5hEO+5kTPcf0V7SlT7k0N6hs9rG6PNzjP040L/oaHz//LNtqNt9Hb7jVCVf8oXtxnnv2Aq4dTicECjEypgU8nm4pFJoPHmAYTyhk7kbLZSSk3MXqrWqYmhxui9poAH5XoOkYO8lS/ehIVY3755Qd/kaB15yOOx8+rIwl5Obn+yqp5rVM9wAjmkbt6QlFFyUh0b/hwUOEgLHXdust5hb84U34n0DOlJNXOEetfNyjPknfycYTHv+cYXHOnLF2yb8sqcNT29r8SCYUF7fuRTaAQHOOF+BYm2efB/hUcSn/eoINBwhUmghZLk81AqiPtQekp0Pyebs90MFSgil0LMmUBTAwyj7ZGNRSn1iP1fX0kSD4Ncl5Bn2FeR+LpKnxgf3qqE8GEgZ1i2qgUbGVp8dfQ3FkWJgTqyn8i+wbeislUU+seiVcmz+5qojyyUrZJwDkrJ8qtcAmQdtu9PkDIK6B/CBUT4sGRZXfw5KAu1VbiAEB+WLbHKZY9llX01Z/tPNujhR3gXejw8yMBM+X+VWgW9yT0goHhLxDPsq1qW0F9aVvWWUO0V9A2F+BCevyvChnfgNyD4kI0JPTFVBWn0wApUlwRkxf6y2N/FFZT1LlDp9+ULC2u1tQ5ybwTKKOSxYlms7VWoFAU6X6O116AHK8SHDD3YIM+wVOlxc4YuSWHRs2dUY3XnxnOCRVMm59oq04MV4UOQcxXnC+9bfWJ/GVMP1jk77IzhpmRUBKlD+PDh042AHdZ8+DBkNnmJXk0+jAvDeobdEj3D7gDeG36NXjCfA8LAWok+1iXRM+wSzUGBAW+jvRLkJ3ver48d7EKxMWGPkzfMCYLFHItnaN/eluHBWxKe4S1Z3vCupI5895ogb4jrrhAfKs9wehMtpHjb8sb6QiPiYUOoc20fGKtAvyqWUdKY8+SfBKrZl8zax/1dyrfDXisnCRZzF4VnGFjX3POaIdJv1Rkl5uLDqcXZ0dGR4aHBatFMyZ44c1C0Z+RgrAI5uo3hOPnC6AGTQPXzhrxzIcCVCT1vSoNF84LwDHmHJGe4qTRacdNorsX1jyC2sYpllBg5w6i/zME8iaG4ejWROnIQzASrIqZCsGheDJ4hz18awryh1qjZ8NxkIzU9Q2X/F5x/4vEMnbOCscBEjHxhK2MOSiGHk0AL6RyvgnZYG/LlDNWCRbPRecNYPEOF/GHUZizl0dtWc/q/iJ4rJG9epTUHFPf5Vbb/U8GH4b3cGno+MTkzv7D6an0jMB9UOVhM3f9lUFe+6tzauNA5DC7PUHngsW8GbEb2JJiBoneQzOaMky80E+LDHBALyrH002V1Z6s61OrHhmrBoinmGWbTn6zJM+TiQ8F68bv6enER8CGWUeYpzUYbGzL9JUwC1caHmjxDUyNYNJufZ8jzlVx8CP+sbQ073KZZRD9GFPMMg7gwJ8SE2nNQ2Ccpo+Rx8hlzDopgbnKOM/9kETuKkx8CnmFOK1hszYZn2JMez5C3BPhQxx2ej0NUw4SO34NdFLtRBtbJTQpzQHES6Ia+nqHWHq4ZLCbLGTaAZxjGhWx82B4PHbr7Qkr2lGhuMme2tl1GwSnJOE0gES50bcoKzskpxMgbik9TM1jMNTvPMAY+fKtlh2+bBheyD3CDWEZB30gmn8XCg5HjFXbhx88bSv2jdrDY7DzDgL+85p7XDDYPW2M7COQQ5TxDI1ueoZsvzAWxYS+WUZyvoXYxoswzZM9Ntg+cJ1FI7YjoGZrawaLZ5DzD8Nnn5Q85++kbTTt806w5Q3Ku+rtRwI2tW/w6icaBZNgM8WGMYDFpH8qV88KH4bnJpC9Ze1tOtDHz7CmYMzQT4MOFGsmwOAsnnyXBh549rcdRvFTFj2aMYDHXHHqGOthQjA9/113Niw3NebsbxfWPOOQmVk05fMyTuZDaeoZq/jFWsJixnuGVBuPD59p2+NzFh/k4dWQBzzBmvtA9gWcz688Xwv9x8hljbjIzZyiajQeiM5nkDckRK1j8sSn0DFXzhr78IRsfvtC2wxfNwjMM10qmSDdKyMehlHnsvKGXDyog7tTiGaovM1awaDY1z5B9XPPjQ/8cFP2/gB0wNwXPMNiXDGWUhSgG7II2gdsRTKhvT0CGTTFf2OqLx9EOYwSLZlPzDLXxYZZ22FD/SMso0VoyqJkvxsOEQSXD2roWz1DDP8YMFpPzsDPkGTqYULGekq4dauLD5DxD3zm8UXtVZHINsU1AjWcownhIhk0DHzL0DGMGixnxDK+mwjO8xtO3SYNs01T4MMilwTLKAMffkZbmWPjQzzNEMmz62JD6w1jBYlPzDAX4kDU3OW683CQ8QxcfFqGMMsTlGUKbwJByPZnHzZqVz5ctxKg/38DeqFjOoDVDnmFPUp7hV5k/lPtHuxuFsx6tsdnZWjwcJMPq8wwV/GMuJjjKNSfP8IofH5LjSggfMnr10qmnmOfDM/ROUkYR8AxHMJRW4BkKj43Q1DsdTCjSMyzEtMNCM/MMmeuWAB82U31Z6vc4/Op5m1jD92/A0J7R3++DdWQgw6aHCVPwh63NzDP0Y0LnvObhw3wEH8bj2+jZUy5SR06BZ+j1ncyikUl4htgmoI0Jg/hu0hl7lzhveIP4SEfPsDUmPiw0M89QHx/2av4FepsIFxLfGCmjMBdpE0jEuQEy7EhSnmHa8XKynGGGPEPewdW5jlNibwKeoXfaZRQZzxDbBOQ8Q0nv8WxCniH7iJs/bGaeIRNPCvGh5sYc3ZbzMreWV3le5PsKAnyIZZSCLA4u0Hh3nqvXJcOHPejtQBmWhw+lcz970q+nhPS6BDxr4uv6JD6vT+bvbknw4R0RPsR1h+BDztzkOP16Mtm4oD25qm8cnmEXqL4JvWTRKnDxIZZR/l+rKO5DKYG8ISilo/QlExuCaJt4Py0ReUOiDCtSfePnCUtWb2gGim9ushG7vuzhQlB9E+PDsnVbiA/vWmUxNgTZOCE+vGPdF2PDinVXgA/zeg4x6g6LVbE8Yb5cFQvCsi/g2XKhjEpObHyII3qqxWqlIIKGhUq1ZIfVo4yY2jRLVasg+iR0wQVsZVg2zxAu0CPChz1WtZwZ34bgQ9Dh7BNhQ5DJrAh5hiCj2Sfyl7fgAkJ/CRe4I8KHcAHrWgQf+magxNNz8PKFpbw4b9hVlOQLS93ifGFXOfKYzS8srZFKSbkrpGcYOnpL9BbaBKrMvGFZol/YU6ZTT6Ckwn5FuUfMM7xdFmhc52IFi63BfKF1S8wzvG1JeIao5iriGd61JPlD6y4jX+g774JDvSX0SI+VWxYf+7/tAf6vozwwOPR0dHRiciprnqHBCIJrIxp1EdImIMkHifpOgAybYt4wKR+7qXmGflzoX4K5ybp6X65K+wbIb/rF/FR5hkbCfKGvbkzKKILek9BBWprjzUHBE5VhE/AM7Zj5ijMHxfWLuRjBYq65eYbsQxgvqxdVgjmbakhCreE8G8B7k5q9JzPkW2LOPzEJGTY+zzDlfr1zrCNfjXANVWsqRnRusjcHRUcP1mcvEwEzXEyFZ2jKeIbeScsowZyhlGcIlejnufjzT2rrCXiG/BlQpnawmGtyniEPJ0p90ZsYGezJhO4wBs8w0I0yG4M3A20CD4Q8Qw8fRv0ekmFz6WLDuHoODeYZMvKG12Lhw3bW7GS/5tKbGIWUWc8MVxvCM/T0DCeZ3SjyvmSQv1mMM2uWLiTDxuMZenPyWDNQcprBYi7FunJf4/DhtT4F76Q7PwXXomuHU43lYY/WuF0nEp4htgnEwYckbwhkWD4+TOgQdYLFZuMZXg3zDGPhQxsjDvOx8vYwm2dYXPNGV8xWM+cZuicMb3kVV8+QTBOIiRDB/CuiOnKXqI7M1/m/2tOqFSy2Nj3PMHS6h5pDeskZmcDnekE3HB0ntaExdDQuz9D1b6SMElvPcJH0EMTTM0QybCZLTw82WEtuCp7hVS4mlOBDps4/wxL5VojfN2GP1+udQY3+xdEMeYbuqqzZDSfx9AyhCrOmPjc5eAIZNi7P0MkXXmX7Rx197MbwDNPMGyrmD32r8tI3zejtm5cVyetn3GB5AocyvJrInoe9Wns9kkTP8DnGOPH0DJEMm3o9xZsXoBQsXgSeIc8/RvBgnjMHhazbOGEQZgzeVulPxglJdr5wFOOW9ZnbmeQL3XMRudWJ9AyxTSAeQkQybFyeIX92Mo15FYPFlHmGPZnwDJPhw3jrFZT0XLy4QEKWwWxyhk43ymRS3WvSJhBLz/CVf+RJa/oeURYsmgL/l5Kmfxp9KAJ86M5Nlsw4095PBzf8NlSlIctwKnqGDHwo6EbR0DPENoFYtkKVYdX6VEI8Q/bsZDr/pJXoGJrSYNG8IH0oCfKH6a0pzOasjmZSU5lRVjQU+svqOrQ0i/EhW8/QJsNmgA+9eaP8YLE1Vr4wbX+phA+5fJvwEcWH6ekZTgAjq7Y2mThfmA/fTtJO5HxSPUNCvYmFEIEM26XVn8zMF4b1F9wjJwgWc43VM7yWQr6QHHfc807DNRhGaMjyKBWeoevfaBklBT1DsxXbBFRmVoT93oJcXyTuItzqnMkJFs3cBeIZZooP9fQMh3BS+Ov5weT5QneNvI7oXSvPQInso/Pu2FktPUOiDKvCM2yN8AwV5yY7M+mDs7l+vEA8w1DeEHykc56LlnWFhCyLIynpvZJulIqZ2hzRVWgT0Ncz7AlPTc5i5QJuwjRbLxrPkOsPwznDdns2XsA3rmzeM4xn/7kesJfO3eOTts7pNnX9Gt9BQ5aJBP3J3mmtwYge9bnJrTKeIbYJxECIVBk2WlfWqCer6XPZPyWl/uTG8gwT4cPpz/WDxyv1s63gw3v1L2O79YO2eE5xlIQsU8lyho4kw/Nkc/JCPEOMVZh+T8ijATJsVtiw0XrX2fEMuf5QARM+OayfbRrjn8DsQnZ4OvfsqL5/z4inZ/ic5rathDiRlFH0saGIt49tAtp6hkiGFWNIPs+w8XOTz4lnyDxuKeUPL+3V6/uwJa/Uie979t5ZR/Wzg/eH9YN3j+MCxcF5pOXMDyWpqSzIu1H06ytw0aeKeoaePVMybDa4MEeZN3TEMvrAH4L/whx5hIbP5DbX2pQ8Q0V82O7OTXbrypd26/WTMdsewRBhkw6tk8ec3hMFnuEjm46jyTP09AyxjKLAM9TtPXlVWyvr6tUAGTY2z1Dk3678gO/JFbprtZD4+EZkC8uFH2npUssZyvOGafIM/ZjQf8i9IZjh6Ry5C3tw/aSNaYdJ8jyTa5SOo5MvdG9n1FnUqnqG5MA2Ad2+OyTDpkA4ZKGkf5I/2O7Hd20G/asYnSP+9RSxUdVYOT54XLxnPNw73r5n/NiMPMO4+PAJOMHTTfsLNMQvc+5zS/X6lmtZSfQM7ZDlF+28IXajzCfPGbLwHrYJ6PYjU2XYIM/wRiRfeEXIs7nB8gUrH3FDevbJxuJ27OhbX9rgnTqdWwGfsPdxDl644/nOpuIZenlD+/YOOWV8m04AhfWdZWftwj9+x2+HOynpGQ7TkGVAM2bmdKMknTNPMCG2CWjqGRIybHL+9e5xYG3iHxqRObwXO7b/G4jaYSekLnbrJ/Df2FL9jHqLltZm4xkK8GGQZ2hGgxTfOjjcv77k/NuXP9t22BJTz9A/B2XQpuPo4ESiLRdrbrLKsVh7PaSnZ4hk2AQ8wys2Fgz+yWHPwTdhx3h46H/M3ZdX/qzXP0J+99L0xzkwwtnDrb/Dy9GA9xEjNhnPkIUNlfBhMfDB27/02HDt8CXsEylyrG9OrRM6jlLOkEyE2qitPUqUNxTyDP+15uoaKvJogAz7PAV/GLFDBERnm0vBxwho7FwCqHS6dZ3uTt77Qt8sQxcjniM+5BugzbKBD94uQET45IFFot09WV7eq59tLy9e/gTpbYObN3yUF/MMux5FHqMdBJO2fTzqEuLDKpZRhHnDUpcYG/aUhCYBbQKL4vwhXCCAEV8FMeWN1lKPmGd4qxTgGcLRynwzlur7kMW1sfkKJHLhvdja278ON6fbzz7AGzS3dHwMHuPs+Bi2Znh3dvHV4A8rt8T48G5FwjNEdULRcceSoEPrDiNfSM475Lxr3bnG94dFy1Mf3KMRs22H5C+BD8BGcdKmdAG2/qFVjOpz2h0ED+B+yarkBfjwFxjRI+xGMeECBRFOLFhWSdiHMlUjs6K4+LDHssoRMqx/lS1LqAgbuUBr6w/srMUoosP9exgQX4bSAb4XH+EBuNnB6BHfj0srYIcn78fgbYGvMGQBfFixrD5R3rDPsiyhj4Tn+0T48A68QOgb4fk7Ik9ILuDhw3yIZ+jIuYKNXD5EHEzscMdvh6SwZyztPyYIMTw3uWAV88Le5KLVzcJ9tIMA6DhdIOeaZ/INCc8QYuyJLmHOsKtaEuM6VGMVPd9LqDcCvZpStSfAMyRkWB8O7KmWxDxDosYazBe25vwRVxf87XIF4hKP4G++B9a1glEI+kN4F17DWwLeAN8P2KFPP+B2/F84N43dOsLDvlvVsjhfWKneFeK9u9WKOFkIFxDVkG/BBe7wcSEcVvW+CB96Rkk+iYH4GP/dIwurKwhUVvypHPYFOJgwz4mL7Q6CpwVRHIwjerok+K9LpmfYJcnx9JA2gZy6vDWQYZXlr6MvYNSRe0jtBILhuXuXJjFgObhuVCeuEzu8tDuHrmH8fdtSneRsxuBcIXB+B165A+4Q9FplePCWhGd4S8YzvCPBhHdk2PCOEB962OSzzXCgdtg5u/z+iOavcaO+t0udZbp6hnYHAT9xOE/Zqkl4huz8YfDENgGdHCIlwybkGUbqKyamDhGKAyK3P/Roh8Y4RtD/hWIX2uH4u8fgLRfvPflt90P9AL5h02hpPp6hnTO8ZZ93nFNqhc8wetu/vnuM9WSM07z4+QQJENuHdrCSsl6N3UHAiZnZ3ShJ8oYcnuFozT8tSho3Axk2da4NpnJW6FaEMfGOY4fbTlx9to12OP3+A2BGKPtvQYrjyweETD9mwjNMlYft42Pz6ynw+DjmACCJukJTAmPkMwn/9I/vN34bth/dMYws5qDYIUuFMQNliuq3JuQZKh3YJsDCh2ye4W0AlMl4hoVc9NOF+zH+6UkyF+60mLY3OEBGHkkr4r7s5NZopnH/XkvXufIM+2Q1Za384dLns+3rdnbqBPeEh8uLT53q0kP7D5Ou3rXHs54nusaDYX8HNbfFNHiGXD1Dv/+b1+JZIxk2if8zeQTQfeoO9w8J9wkf+eN4awQw086l3bMPYIfV6U9nmyPjR+gWwCaBqaeePWwcz1A/f+iseRHPtXP6/X/aiIUx8KGZvD+5MkvoOCMBbIhllHR4hkpzk6FNYEC5X4WQYRPwDH8wLi2H1yJgcCzUTSMD1A4WER/+c8nejYZwXwZnefZuco+k0uBZvHF6V84NHwrzhn0UG15Tw4fnNlfe8Y+TtIMgWEb5V0o8w5BujcniGZI2AVV7pmTYJOWUy58ifCYIOsCsxo/cGt91O045guJdG3GUp3Od0/YGTQy2Tgyxpel4hkJ82C7oTybcNiPn3gZ5hqS6nKGeIckX2nQcew4KDMTDbhQ1TcNUDtImoKpXg2TYmDxDyitk2CFQ73Y6MSGDWzJh35GEjecxsZ5iPLENcZumbkg9pefceIa35Jiw784d92yCuaAKPEO7gwC76HqhjDKcah1Z3nsiaRMIlVRWk/SemMbD3feh9W5k9yM0AoEZksQEeLuzzTAL9HRulwQusDljHnuHVKS5CPH86sjx8WHj5yaz1uD8BukggKZOCBtS5Bkq9ScvoJqXWM/Q4RkiGVbCMxTlDdllPaA0PCQBSgsGMs8O9+/hluytPzF/+OlsHyLGJ4vPjs62yYtgA2senqGXN7zDOpsLF4r8479IBwGcE+nyDGX9ycSWYfKZKtU6gTLslVZewIz0kt9o1wm8oPNR6Lnx93+MGYNOFmOcJDDgRVhPaTKeoZY/lOrXJOAZ5rQxoqdnOIl0nPWJlHmGKge2CSjqGQIZVoVnqNVnZ/fPE371lR/4H/SWwg++bhWaP0yWN0zIM5Tgw7/ZZ0PwYaLe5KDfo/Mw1mcKGeFDfjyMbQJqTg3JsBn0Jv9AnCFZP4BH+MG/D9jRZI6iQdNoyV290mri/69+1fjQFM5NzgQfkoVlFLuDYFBRzzDR8uNHOk1AQc+wigBWomfYkL7kc+hDkeULr7n5Qu/23PBhbP8IPmkBbgbsDoIU84YqfSjQJjCsZL3xlWE1/KOGnuGV89AzjO0P4+kZhvKFsXOGAp6hiwNpNwqZmzxDOwhi9ibr9iXT8y60CdxQ0TMEMqyCnqHwSEvPsCddPcM+dT1Dlbzh33xn432eYt4w4t+GYUTP7UgHgak2NzmXQt1vmNcmEH3dYEK/d/H1DFPDh+p6hpp5Qw08GEggrtNuFG9mMqXj3E+FZ6h0TmKsEtSrYfIMgQyrwTO8khwPauHC8+UZRs+/kbN56sji9eAVDnsK+ksi6AkdBGnwDJX8I8YqCg5RWxlW1z82Rs+wof4xlt51ujxDcc7QzhViGSWaN7Q7CEYyxIeBujK0CQzJ9a6BDJtNHNyceoZ9+jnDIDZMHR+m5f+i+HARxRWYNm93EHA/D3a+0FTQM5TneSzSJiBbfTLGYnPqGTYfPtTTu06DZyhZ8yLt9AmbjpOUZ6hSd8Y2gbCeYWuEZ4hk2PPTM2xqnmHw9m8XCx+itpzIX9IZBLOVBDxDU9E/kpZm2dJRhpX6xuaem5yaPwziwlwUF0r0DHPp8QztfGEuzCok3ShinuEQ7SAYSj9vGK4jz7M6UEJx8VCtNhzLv/XI5yc3m56hJs/QwYPh1Vw8Q2Y9ZEIyBZQeZUfQMwHPULEDxWkT4K+QMuyVmH4v6N/SzRtq1JGzxIVMfNgEPMOoXg3pRlHKQdsdBAl4htITeIakTUCiZzhfW9XpT06eM7wwPEN/zhDPn8iZEd8mqX/0LyyjdKnWj50Ogtg8Q5VF2gSkL7GS1pFbm3Zuchb+sSl5hr6eZBzRU3XzhTkpz9DuIBhIBR9yeIbQJjAl0bsGMmwG+cIevbnJzcgzDOcNM8CHKfIM3bO0hmUUrf2fdhAsDGeFD0nBRKZzGFSGjTMDJcu68jnyDJnrJxE+zMt4hhoqR2x82CWBh6BeCPvsCJ+j0MO2p3/ZIYuyyhEXP/ZweIbQJmARXNjH4RkCGZbkCW/L8oV9En95S4YN70rw4V0ZPrwjwYKy56/ddfOFt5g8w/syfPirKH/o6M5xVz9f3pDYcr7SL/aPxXJB6B0LleKivxsl4i+LFpeXPUnpOEUxPixZPcJ8YY/FEeoc2qAl5BJP3rBKG6s4F/D8432rT+gf+6z7Yp7hfZQ3FPhLuIDYX963bgnx4R24gBAb3hfLG4K+4X2xNyQX4NaRS1UrnxPwDLsr1ZIwbwgX6BblC7usajkXNOV8IEtYruKIHv4MlF64gGCO8iqh49wW4MCearUc5Rn69AytarWHXUnGNgFQs7GqFY6fAzIs/N+qor4h/7hdrVrCvCH8BrdFOcO71qAl5Blag1F9Q/+6W4ULiPKGeAGKBNl15PtwAWHe0BocuM/PG965Qy5wR65LzPN5+aKkSlLKi3FhoZt1XZ9XI2UUwc5fKAl5hl4HAVeXuCzZt8s9/DZlbGnmX4Aow16BC4h5NH1lSR25ckuMAPssCR60bol5hncsCSaUuDvwdxL0x7/AT+S8Y/107SdmjiUjnmEwb+ha3jDOtX4x7Fmi3Zs8hXS/RHqGTgdB0rwhi2eIbQKCvmQkw4p4hle+UZ6hlzOkeUP0kT81rJ4SjZvt73z5Zvvt73S93X7z0p0rDGuSdqMk0zO8YdNx9HiGKus2tAmI4qCwMux3nqE4f3g+PENibi/eODborLdvXlCX2IrdKIup6BmSDoK1SS2eYatCH8rw69qioE4CZNjvPMNoHwpvnQuPhlrh9u+stU0t8SmUUbQwgIBnaHcQlFLrJ3UalUWNeagM+51nKM0b2udP58EzRDuz3vzOW28snBK+sVZNrz+Z0HFezw/GrDv3+PuTvXwhaROgOcOeCM+QKMN+5xmGeYY/hfDhT+eHDwkufPs7f71FnDg8mKqeoUVDludmmv32pE1AURk2bk3lK+MZCvBhFBNmyjNEM9z8XbzIgNPYs5N5Stc2HUeNZ6gyNxnbBLj+DciwXyfP8FYSnmEq+DANniFe583vsvXGnqyerp6h3UGQnqD/SC0yYdT1eaAMO/ydZyjAhYGDo1eTGc9QzQxtQ0xfz/D5IsltWwo8Q6W5ydgmwOMZAhn2O88wzDN0TidviOsvSfFhDP+osCl7W3MWeoaD869JB0FKHlEwTWCe1KCT9J9cZfrLC80z5MXMevnCaN5Qk2eIIcrvaguDlUz0DCs2HUdRz1Ci54qTz9j+Dsmw33mGijixsTxrTNi8VbTDtxbfIybUu6YdBK8m0nCIQNRd5cTEQIa9UDzDqw3MFyriwwR6hqYAHyqCQw8ipsNbZeDJUSdkkeoZCueggG/ENgF2XzIqw36Veoa3RHqG1yQ15SBO/Esa+UNd/4hVlN/V1wsaM2ekZ+h2ECRdpE2AqwybNGd4TnqGVxtdT+H1J+dTmYMS1DMEu9rWsMNtByFmomfYWnA6CFQwoaguAgY9yvJjVffxJtYz7Ivgwb409Ax1VyP1DDXdIXWIHEyYzhyz27agZ0KPiG0CLL+HyrCZ6RleSaBnePXc6sjM4y/oD9PNG+YE/cla6NBFiNnpGZLT7iAQ6RlK/SO2CbD8JVGGvcA8Q8fvavEM+4Q8Q3/eMBHfJoF/hO98q2WHbxVyiK1mhGujyTO0OwjuJnCIoWkCTtxMyLDfeYYq/rGBeoYauUNfDtHMUs/Q5hnSDoL5wfhzk7FNgOHRUBk2TZ5hTyo8w2vnyDOMhQ/NVPGh9rZMN+Ys9QzdZXcQPI+t87/oVpNXfX4PybDfeYZSfPjTT6njQ4F+jfa2TDfmTPUMfafdQcDgGQbzhWw9wz5oE7iLX63XRj0/icqw3xLPsE+aL/TnDf1n1n0oQXj4u+4Ssm5keoampn+0Owji+URsE4CbWo3EyHbs3Edn+pwnz9DLGzYFz1CEDxukZ2gYz7Xt8HkqGURlnqHdQWBpz02GA2MVxJm1VV+dGMiwEp5hz0XlGf4tFs9QCx+a6po1GnqGutlDO4OoV0dOWvsLdRDo6LjS4X9gxz6/B2TY7zxDft7wJ/dsoJ6hfrhMAuZcxnqG4Xwh7SAg6jgac5PxtO2wNuh5SVsZNm2u4bnwDG+lwTNMxLdJ6h8dfBjLDhPNTY7nH50OAj2Na8cMAywbIMPGwYVfLc+Q5xuNbHiGLD3DuP6QiflG57PAh67/szsI+DnDq2GcuOCaIVG2cQ5UhlXgGfY0Dc/wVrY8w3TxYSw9w9TwYdfEAnQ3p6hnyFp2B0FVUc91zTPD2qrP/yEZ9pvjGapgwyg+zIBnyMGH8eLlkKLb5CJ5s+cV84eiU8wzdDoIFOYmX5n3mWFtw+/ziDLsd54hL28ozx/69L6Y/jH/SOIfHxVSzx8Ozbxy3uxWovclzheWJEKcPSXx86VZW9BTcgHwjTS6cQIV109WkAwr0Lvuq0jyhlK9r4oEH1q3xP4xgVyXst6XGBv+SvS+eDzDsmUVRNiv27JKPJ4hyRuC/mFvQM8wbj3FQXkLi+s+pyPSP7SxYBl+A5FeTU/VsoQ8Gsuq2h0E7Lwh6B96HSi3Ztxfb9LJF8LzQIbl8wxvw28gzBnCb3BXhPfugoCiMFUIAop3RTxDcgERJsQLiPqTqXyhYIGA4n3R8yH9w7DPK5SLYlxYrBSEeBDkXIO7ecz6suPj/EaI/jDXWgQ1VhEu5Mq5uv7OEjtMcgG7g6CHhQvhAv4M4pSNEucd/wZqrECGfc7Hg6jGKsKDt0APVpgzvI/6hgKPBxcQ48F05FwFMTFcwMczxFqygwl/+gs5LOvvP/2Fjw0LsrxhlwQXdgXnoOTMmHwbG+/9ayOAwbDxs1eC/3pleoY9Ep5hH/GLdgfBICNveDsUR5PSYG3d85iOMqxQ/1qAC2/JMOFdqXq1JG94R8IzvCvjGd6X8Azvy2Ll+yJ8mAbPJpJA7NW0w94A/3Aq6BHXFmcnhrKoqTCa8mxBTwU9Q+I+R314EMmw33mGPJ6NcxoZz032n7H42H7cN+xGKbXXAWuUzkFR0DMU8wzv2h0EClHvyEaghoJkWBWe4dVvgmcozR+m2IfC0+fSJsK+pJ2jvjqJmx/JWSNT86vrfmsc7mnNdDkdBFI9156hgB4DkGHh/z+Sa/z4rfMMHXz4U/D8i5F1XbnVPVtj9euFuVk2SrTzg9ZzvzWuL85ODt+OrWco5RnadJx/6ekZLqxN5vxC9IUfv2Ge4R3ObaY8bIacw0tNdxjhGQ6uEpML5A0rI5N+a1wFa/xXNj7R6SDQmCtvPmL8gb9ZniEXH2Y4Nzl6aOs5sFDfDJoC4/HS86A1zk8+v9+lp1ej4N/skOW5mp5hV44zFSHXczF5hmliwgA+TM6j0dBrhZ/1WFnf5nFYec7Vu17D6jJn/Wt4cjZkjZUkHpARE9sdBAp6hqZgKoKZhGd49aLyDH/y8oaBw8hsbjKz111X74tdJ+5dWJBgwNtha5wasZy8oUjPUIlnCH0ndm5bHDm3SqYitH4FPMO/afIMlfg26fAMhbxs5Z35jd27nIRn2DM8Mbu45rfGUSsl30hDlllLEDeb0qkIuW+PZxjGhWT9xckfBvOFZgpzk715yf7b1oKOHqyZUh/KUNQalfOGV7lxsN1BMMTzhjmFqQi57HmGfc3FM4yHD2PPTeYfGvrY6fahBKxxA62xGgMb+g/LoeOw9AxNpakIpipG/Fp4hvHxoZkmPmwlVRWpIVJ17Fh9yhKeYdAaXy1MjQ6EZyeLeIZhf2l3EES9oak4FcFsLp7hrax5hjz8mAkPW8bLVvEUhq6eobZvfO1Z48zoYMzY2Z1BEMSHprLXz2WtZ3i1uWJnHj5MomdI84Z5fr6QPf+EpNP4hZVtkmSLoWcoryMH4+LBiZmFtY2ANSrqtgbyhY6gpy9vmNNAwbkAJsxUz/CWnp5hX8Y5QxhE75y/ZlFHlh40qcaJJG1n2BAeDeHSjM4svApao+5cUEfQ08kbtmpNRWgVYsJmzBkq6BkyeIbCw0g/b6jQ657jWSK1QqdnOYu5yTzfGLbGiUGduXjODAL6lWaWNHtM2Meen5xAz/AniZ5hzHjZSLWOrOAvKSCtvPQled++eVmhDzMwYS4VXKjnG9cc3KjkHykdZ4KGylpTEUxdzo1vNt7FqCNfi+BB99bl28TkGeb5PMMce25ycA5K3hkFfhsLr1B6ve0ES/nY+jU9LkaMzTPEM2CNrwnBUanfzhb07NWuovc0G8+wMTXlc8eHAZ8YWhlq1+jVTQZGp8LWKKonk1tCx5nQnoqQ+9p4hte4PMPmwofOypnBvFEunXxhUp6hz1OCNc6vbgTI38J4enD2VQyW5bfDM4zPt8kGH0o0DVPRM0zPP1aj1siNn1tjTEUwU84bNi/PMLB8vtLIhGeY6txk1bxhujxDxmGNhloRgPwd1TOM1YWTVr4wJs+wgZgwhAudQ8vnJcSDenPxcueACVX41aFWBCR/3/XpGf4YayrCjxeIZ3gtSR05cNzxbo1seIZie7LxnWkXE3MF58sc/T/BdyZNJLrN+vBj1PUMHZ7hjWQ8Q76/tJ6HWxGe3yfP5GJ1abc2N8/wbxGe4d9i8gx5/jEVTJgT+EtWTBx+huJC39eABX+IfltLrkH+8Yrq3ORKtBWhEEu1IqeYM7zwPENe/GxkxDPM2f6JaYc0Q2ga00fHW8aTRapxaBrP3gFkv7Q0R742jcuHH+GuUR2h6+k9Ix9bz1B1Dkqs477fGivxVHy+FZ6hDx/+GsWHGfAM3RzhUj24vrS59jj9ub4z/ulsi4gcGpf26meblw/rJ21GC3rHlfrZ+/fv51bs7zudM3Ln7f9Ec5PvklaEjZiqZt8Kz1CcP8yCZ0iOH2R2uA/m9mWOlBbhhQePjd16fYd8Of6JvHxr5b/1+tnxn2iHeXWeoWRu8lVG3lCIE68q+suemCqPPzaKZ3jrfHmGvNiZjw0LMv9YkPjLAp0xulQ/216G9fr1Ovx/D+xw5b29Pnyuf3z/4c+P73H/nf6Epga7cR0dpPEQHOOL6c/wEDyyA1f5MhbxhzIBB6nAQ4/EP/bI/GNfWOu6NabqbSsHH/bJ8oV3JDzDOzJHdyfe855//FWCD3+V4cNf+fgwD/qGRTHPsGh1CfOFINpWaP3FBAtC8wK3Z998adurhxcY3vgRcYTESaIh7sLrYafeJ/vzJnwJfrQzyDME1TchKuyx7ocwYQgPlq3bQu922yoL5yX3lK1bobnJrTFVwAvsvOFdqyLOG1asu0KeIVxAzDO0rPtCnuF9SyxveAcuIFbzohdgYEL7sKx/ID7k4MJStVIQ4cGuSrUkRIZwgS7qD1XscBrMcP862a0BEIIhOrDwy4d6/eSwTvbsXEidsFoWejvQ4ewRyxvCBUS4sAIXEM3Fu2VVKyEPFtcOW9m4EIQ8b4kw4R14gViMtSrWNxRe4Cf7AiJM+Ks1aAl5hvD83/l5w5/ukAtQvg0TF5a6xLiwqyTJF5a7Wlt/IP5w/egYAF79+Pj4YNePD3HvfUzuLX0GM6R3jU40wf3pz2cHR2cfPn95/fkLxioYO+eDeLCnLOEZBvwlI2a+XZHEzxJ/2XPLYvQsx7NDDrazJPqGoAoszhuCv7RzhX3MXCHKaArnoICMppBneF/iL+9E/WWwnvIPK8K3Sb2OTP3h68+O4zsJ2OGlPfurZ+ANTxA+0gXu72Ts8HTu8MvLTwAnx+5Nv56z84fnmzeUzz9Jjg+/bp4hN17OlmdI8eEahCRH9VOITN7hvvzw0LbKHccOERT61umH07mHh7Y/HDs82yQ40fDhw1R4holmxXP0DH+MGS9fbTjPsO9ceIa8I2OeoYsPn33CvCDFh54d7pLnsLRS9YPG07khw3kRuMTM8oe6/u+qwtynmPnDb4VnyD5E+DAVnuEPdrx8Cc3sdJPaYef88jKY5fLyGAmF6RocgYThPhZO9ohxPjw83ST78odgHluNZ3hFl2eYmr804tZTmoNneC1jnqGcb5MhPpx7AmZ4RkKRFboTX/5EdtolkrLxZ7VhuXZI8CFG02Ca+1jXuwD4EJtTYtSXza+DZ3hNyjPk6jlkyzOk+BBd2pc5SFS7cYpth+gCjYe7c06+ZofaIb7E25f/aDNsfNjSGJ4hW8/wag9/DopPo6Y1Ht/mPHmG54cLf3VPQ+7nkvAMqT/chPzMGEbFZ1s+fzg4vvwbJm6gXoJWhoWUOZrMwZdc/nT2gcQpu5DugdT28fG+kYZDVOYZxpyb3BprKkLrt8IzpLd/IZiQ3NqnkQHPMOfxDG18OP1vkqJ+skbw4ZPl1x9ofLwF1IY5cIrgB59gsuaxZ4fjnyBSRny460Qv+76+5obxDPXnJsfjY38rPEOef0zIMzRV4mVMYDvrz0A9ZWuJbNX1zU5MZJ/OjR9BvZna41L95DmxwzESukAEM2xkARA1eDZqc5PNGFMRcs3LM7yWLs9QK39YEOYMmTxDET4M821Iye744N3q6MDlI/LQGDo9KOZdpjkacI+dYHrgGf9Lsz02Pszp4sMM84bcucldMfr1etLkGX6t+NA0487FtfHh2cF7dx2BHY6/ejHgBMnoBzFWoQiSBCdnpMD37GjLGFqqOyH0vpGSN4zj//R0/XPaUxFyF4xnnYBnGM4bOmd6+JDdy2kaT5ZXvUqe8Wx58XGAm/1k+Y+5e3CzeC+kgPesDZ8cJQ9DREN6VUJcw3PkGXJmJ+PRo6/n8O3wDGPVU1Kos3Cn92EPSmuwa6DF/TLnf8a+23LuPOxWxTl5puZUBLP5+1B+ahA+TKRnKDxo2539lRn4yu1fyeOrWvKtXTli07ku+n04wt7AuaYmuZXiwvh4UJInFOULWaem3lcKeoa3mkLP8I68jhzGhc4yUtSrUe9Pbm3S3uSU5oC2ak1FaL0YvXfXtPQMozzDnwL5Quf8i30aiXChxJ509WhU9GoU9Qz5OcMU42fuXDwdPdjWtPUM+1T1DK9lqGeoyrNx/KORtV5Njq1znTtXvRpN/6g/N1ldH9tU1bn+OniGSvlDaX+yQM8wC/2aHpX+5PPhGcrmJqtORTAbxjP8WyRf+Ldz4Bn68eGvYXyYGkYM4MPWC40PryScA6o2FcG8UP4vBZ5h4ERs+JcG4MO05p+I+5P9OcPG8Qylc5NNhakI5jnwDPvOlWfI841GGnUTnx/M1G6bPU4O8gdz0qkIrU3uB/9yLV7dhMWv4cTJwng5rj0VMouTWf14V+U4MYO6idL8eKrt2iqZitCaHq+mL67uf1rzQuP6wTthfJiJrmsux58T2oz+8UrSODl0mIKpCDmnF+/q1YscJ/8lWZzs9qfo9+MVvsfJ/FnyoX67GznOVITcjUbEyXeaph+PVUP5lV9PiV9HCfm+i4EPr0g0vBLOR8bzR1aJPXf1W+vHC59OnMyNlxNwaxoYJ18Nxsr6vJormeLDoO7/lQCfw2y9klk/3jVOfBy/H0+bV6PpH39tCD5sNt1/zb6UxPjQX3O2f4WvXPc/dv9ys+j+9zRO9z89fo03Pz7lOaGp8a3vNAnfWraM2HnDptb9z5JvLZ0dz9D9v1j9Jmn044X4NX8Rnb/a+JCJCUs9YlzYU5LgvVKPGPf1lCSYsHTbzRfesM+gvmFFwq2p3BL7S9D7EvvNym0xJrxlXUE9+dyPf0U2ca7Lw4WE6YCTC5FrfQNpvz/2/X+gexFfQ44bV25cgb/Bbfx7wnK1YP8KL4IZg1cDel8hXo2PX3PHkvTjgdpWkFcTzBvGkevi6n2x/aN1X+wfQe9L0J9SslD/MMfFhV0VqyTk1cAFeljxs2PLPZYlkS+0ZPKFKhcQ+Ee4QEWICyuW1Sfyla35fIhQDubmMhAdGvlVe/RBjt62/HjlB4O7HE76j9Q/WpZMvtCS6B+qXEDkH/ECIr71360BS+gtGfqHgdiZXADxITtv2AtmJuzHK1V7hOivp1oSo8OS9f8Kdf9BjVWMD+9XbzHrJK46YfW+2N+J9GDR990FmU0ur6anj5rTyjGRRpn++I403rR0of/6H6Nz9/ikrXMaNOd7fjAuv3/32z1ocHj2xyqqiaLk3oi7JpaXF6/7THH6+HjOaPk/BB/erVpi3f9K9a4QH94HGU0hPrSqEjnXqiXGh9bgfSE+/MegJYaG1uA/RPiwIMOHXRJ82CPDhqnLW4fzhX0yfNgnwYd9IlQIW+8S6cgGrYmPIBV6MDpCmqzJFkPkUaAd9qDNGYxgS6dQPZ+QJC4IWaw4HbMoKLBPevgykbeOxMR3JPjwVxk+/Lskb/h3v35DIG/4Kz3//utffjU0c4ap5QvT0f2X8GuuCv1lzH485/irrzcbNKFc0Ql7oVwU6Ivu3yP250imnNDexSUiKoCTEGhP7aZrh0QZjYzy6BH241FeTWb9eNr8mph9KcL8Ydy8IYN3zcOHzca34eYM+f4S/GEneMDd+g64wRX0in/6W7WP8IvD+sG7x7ugz1NHnzlNdHqOj7c8XWbXblfq+zBKZhNFmUGe9GzHcF3i+felpNCPJ+1fPv85oTE0GjLKGyr143k5wx8c/Qnwh6CXMgcaFDtBYVsixfx4z/GZzm68sxJVql9BSXAibLF/HeUEcEPv0qsj9zVFHVkvb+jLH37nGcasIqMdouXYxod2NMe2w1N0j6frn9Ad/pcYHcsOYaQC6oS/GBnBIR44L6aRPMOE/XiKPEMnX2if7mF85xnGriMTf4ibMajwjC9/OvuTgkFHMcXVGN1D4agVfBmq34Kl4uOXVt5v4r6Mt8aTF7gv79W3P3mWCdfq+vp4hr+q8W1i9uPlcuE68rfAMwQ7PPwvRhUwjwMNDV1YwA53AnZ4WjvECTFoh+NEuH4H7RDOgyN4AcTb4FxX3tuWuD+9abRcbZJZoRngwQDv5lc3f/idZ6jPM/wr5A8voVDZx7P9tksruCGfvhtzQugvyyRXQzM4sNfuEnnmHWqH9EWOHeL3gQjayREZ6OYMPoI45dbXxzNMhg8jPMPchecZ6uq8slQbOpeOUL7xI4wJRGCHY2J2XDt8iZrLLZi03vNyO5C+QTuELPYzmBoIqnvEH44tfdyEfRkkHyGnvbxLBxKOpRcvNxHPUIAPv/MM4+HDG6iaB8rzx1sPdzeXjrfuAeY7ALFbmGUJhrQI2PHgsT9pfToHInsnY2iHnU+WQREX8jPEOPdH9zCE3gcp5vcePtyBSszXxzPMDB+2+rmG3xTPEPOHu6Gw166a0IEHTtLa3Zfx5ftLRI4Z15/4v4NdWlBZIa7xHU5hpVnI88SH2fEMBfjwO88wJs8QDHHFUVu2tZe3PDskhT1jCURFnTgFR/ieIIDcWjk7qAEuPPuTGCKkuLGecgBDZbamN++RQR+1xwQffnU8Q+b6uwwffucZCnmGyI1Zef8OjezLm2WC6Rw7HFlYJcVknHLu2aExco/kc4r3DBgpc7YF2JAK4eI3fYT0IkxW2MeBhES6/sevkGfox4RyfKiRN0x6RnX/bzSH7r+4N5n0J5teUsbZljtnl98f0fw1ziW6t0t06Wkee85ww2GiS0/i5WdIa3iBdggmiansOXzBLvpS5NzE1f2P8Ayb3D/6+DYp15EvgH9M1n9C3KFjh2SswciAb2DlCRBnzrbB43l1vUvgMl+jQUKcjVwGUl9Gfk2dxMtDAzDqaP/vaIswjhByjT9ePN3/KB78KYoH/xKNmQ07X5hrhH5Xl0q+kIcPr2SUM+Tp/rPxoa83+a8EHn6mBAdnNsdbzEOffXy/8duwS6HZoy8BN0jDmpO2XTpPmvIcMAcJGWy4C1wbnOKBr1zB7frHptL9/zUzfPhrmviwgTHxlabAhximROrE+8uLT53i3sM9MpPDF6eQ5OKXTePy0f5jH9/mGeS3V8jd6U18CeR7ULe+5ccLpvvP4xlKsCEbHyawp6+HZ6iCD/9qGpLVOf3+P204ShXYsVUcVNlpM2WNf9I56Cvv3TGX0/ZdyD86oxN+bEaeYUb+0fhmeIatcXmGAr4Nc8HfBabLXxN1oWD/QO5/7JdfMc3QaARyJ2X2YZPwDMnJqqd85xlKuYa8+fB9f2VsCT1eO/INMvPgBvmEt8IJn078P7wEIPn/6aM9fT/2QETcSibA5f7PX/FbsPHvq+UZhvOGzmlIeIbmd55hpC/5SrA3+erFmgUVQ9MwRZ5h9PiVnEaT8wzPV/efnTdMfvTJdP/74ur+nx/P8E4i32h85xmm5y8vsJ5ho3iGPP9ofOcZSmvK1xTOvr7G6Rn2XWCeoRo+vOi6/5nwDPn6NVL/9+3qGarhw1/V8OF3nmEG2DCpnuG1VHiGf8lI9//XrPFh8/IMk+HDK+niw+96hk2AD9l5w+96hrH1DPu+Op5h6HQPo9l5hnH41VnqGV5tspyhUn/yTwnnoMTiGSrhQndf5uYNe2R4r0eCA3s4eUOXZ9gj8Y99Mjx4W+InZc/33ZJgwjsyXHhXgvjuCvOH4CPvhPQMwzzDOzKe4X0Jz/C+zAnel/jH+zL/+A+Jf/yHzE3+Q4QPuypFcR25aHUJ/WOPVRJ7uZJY3pBzAR8mhAsI/WOPdV+cN7xv9Qn95S24gNBfwgWuuXlDxgEXEPvH+2J1QpAnvC92hcwL+HwjXECMCy3rVyEe/Ltlib0mXEDIM/w7fQG/omJZmLfhYb1yVaxv2GtVy0KeYblq3Rbhw55q1boiyhta1eotEUa8bVUtob+D528z8oYuz/AW/AbCnKE1WL0jyhverQ5aQvwIF7grmCd/h1xApHcNF7gv4hnehwuI1VwHxfqGgQuwsKE1OCjUc/3HoETfEC7wDxFOJBf4u8HpTWbrEvv9X09ZgurKEv1C+QX6xNiwpyLBh+DuxP6uIsCHeFi3OHrXVx1/J8GHEncH/k4C/ZQuINRzvSPGh3+3JCjRr+bK4hnCBcQ8Q+vvYnz4d8vGh5nzDAtp8QyvpMfL1sgZNi5v+PXzDHnr/w8Tc0BpBwx4jQAAAABJRU5ErkJggg==" alt="初中数学知识图谱：一元一次方程、函数初步、一元二次方程、二次函数、因式分解、分式等 15 个概念及其前置依赖关系"></div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ================= 15 第9站 实践飞轮 ================= -->
+    <section class="slide s15">
+      <div class="hd a">
+        <span class="kick"><i>9</i>第 9 站 · 实践飞轮</span>
+        <h2>用好 AI 的学习飞轮：<em>四步上手</em></h2>
+        <p class="sub">原则只有一条：<b>把记忆交给 AI，把思考还给学生。</b>具体这么做——</p>
+      </div>
+      <div class="bd">
+        <div class="g4">
+          <div class="card step4 a" style="--d:.08s">
+            <div class="sn">1</div>
+            <h4>先想后问</h4>
+            <p>向 AI 提问前，先写下自己的猜测。AI 是验证器，不是替代品——<b>没有自己思考过的答案，留不住。</b></p>
+          </div>
+          <div class="card step4 a" style="--d:.16s">
+            <div class="sn">2</div>
+            <h4>追问到底</h4>
+            <p>一个答案至少引出三个新问题。深度不是想出来的，是追问出来的："所以呢？""举个例子？""边界在哪？"</p>
+          </div>
+          <div class="card step4 a" style="--d:.24s">
+            <div class="sn">3</div>
+            <h4>讲出来</h4>
+            <p>用费曼技巧讲给 AI 或同学听。讲不清、讲不全，就是没懂——<b>输出倒逼输入。</b></p>
+          </div>
+          <div class="card step4 a" style="--d:.32s">
+            <div class="sn">4</div>
+            <h4>织进网络</h4>
+            <p>每周把新知识"挂"到已有知识上：它像我学过的什么？能解释什么旧现象？孤立的知会蒸发。</p>
+          </div>
+        </div>
+        <div class="quoteband a" style="--d:.4s">
+          <p>AI 不会让学习变简单——<br>它让"真正的学习"变容易：</p>
+          <b>把记忆交给 AI，把思考还给学生。</b>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 16 知识图谱 ================= -->
+    <section class="slide s16">
+      <div class="kghero">
+        <div class="kginfo">
+          <div class="hd a" style="--d:.04s">
+            <span class="kick"><i>＋</i>学习工具箱 · 知识图谱</span>
+            <h2>小初数学知识图谱<em>53 个知识点，一张网</em></h2>
+            <p class="sub">小学 4 年级到初中 9 年级的核心知识点与前置关系，全摊在这一张图上——箭头指的方向，就是知识生长的方向。</p>
+          </div>
+          <div class="a" style="--d:.14s">
+            <div class="tstats">
+              <div><b>53</b><span>知识点</span></div>
+              <div><b>76</b><span>前置关系</span></div>
+              <div><b>2</b><span>个学段</span></div>
+            </div>
+          </div>
+          <div class="a" style="--d:.2s">
+            <div class="tlegend">
+              <div class="trow">
+                <span class="tl">小学</span>
+                <span class="c" style="--c:#2dd4bf"><i></i>数与代数<b>8</b></span>
+                <span class="c" style="--c:#fbbf24"><i></i>图形几何<b>6</b></span>
+                <span class="c" style="--c:#fb7185"><i></i>统计概率<b>2</b></span>
+              </div>
+              <div class="trow">
+                <span class="tl">初中</span>
+                <span class="c" style="--c:#0d9488"><i></i>数与代数<b>15</b></span>
+                <span class="c" style="--c:#d97706"><i></i>图形几何<b>19</b></span>
+                <span class="c" style="--c:#e11d48"><i></i>统计概率<b>3</b></span>
+              </div>
+              <p class="thint">同色即同一领域，浅色小学、深色初中。</p>
+            </div>
+          </div>
+          <div class="a" style="--d:.26s">
+            <div class="tchain">
+              <b>最长的一条链</b>
+              <span>简易方程 → 一元一次方程 → 一元二次方程 → 二次函数</span>
+            </div>
+          </div>
+          <ul class="tfeat a" style="--d:.32s">
+            <li><i>1</i>点开任意节点，看它的<b>前置</b>与<b>后继</b></li>
+            <li><i>2</i>按学段与领域筛选，可缩放、拖拽、搜索</li>
+          </ul>
+        </div>
+
+        <figure class="kgcard a" style="--d:.18s">
+          <div class="tgwrap"><svg class="kgmap" viewBox="-463.97 -466.2 938.66 849.5" preserveAspectRatio="xMidYMid meet" role="img" aria-label="小初数学知识图谱：53 个知识点、76 条前置关系" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif">
+  
+  <defs>
+    <marker id="arrow-normal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#94a3b8"/></marker>
+    <marker id="arrow-prereq" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#0d9488"/></marker>
+    <marker id="arrow-succ" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#d97706"/></marker>
+    <marker id="arrow-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#cbd5e1"/></marker>
+    <filter id="node-glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="3.5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <g class="edges">    <path d="M -175.58 -193.23 L -215.67 -205.01" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -233.25 -227.88 L -219.79 -267.69" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -165.55 -205.72 L -200.55 -269.39" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -173.79 -177.12 L -192.15 -166.94" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -228.04 -163.47 L -279.02 -191.45" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -205.34 -170.40 L -173.77 -231.57" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -196.55 -159.02 L -113.00 -177.78" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -150.47 -241.16 L -106.94 -199.62" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -172.36 -174.89 L -243.67 -122.52" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -293.87 -187.17 L -271.76 -130.66" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -134.45 -188.21 L 12.64 -194.50" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M 237.20 -190.88 L 258.65 -282.20" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M 239.62 -369.59 L 255.55 -327.98" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M 290.67 -218.04 L 271.10 -282.60" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M 275.84 -196.18 L 192.48 -189.16" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M 96.13 -73.63 L 155.65 -166.91" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -163.14 -167.78 L -196.01 -84.54" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -211.62 -138.36 L -206.96 -86.13" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -234.94 -195.19 L -210.13 -85.63" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -196.77 -47.25 L -164.86 12.10" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M 76.51 -36.65 L 27.21 77.43" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M 230.76 -149.50 L 220.17 -14.12" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M 216.07 26.66 L 205.07 110.19" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M 298.73 -177.04 L 310.96 -46.95" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M 379.89 -149.36 L 312.04 -106.88" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M 51.71 -187.70 L 176.00 -123.23" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -212.97 -47.30 L -250.30 21.09" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -262.88 -91.31 L -262.00 18.16" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -263.55 59.06 L -276.65 185.75" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -295.09 215.45 L -329.15 227.90" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -279.78 192.63 L -280.59 171.67" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -264.92 58.87 L -277.11 124.10" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -219.55 -53.72 L -274.76 -21.84" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -268.35 -92.17 L -288.02 -32.63" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -288.04 5.41 L -251.77 79.08" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -350.12 219.21 L -344.67 160.21" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -290.24 196.76 L -326.77 154.47" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -300.74 6.35 L -335.12 113.46" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -295.64 138.23 L -356.26 97.66" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -306.60 3.07 L -360.59 66.09" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -312.23 -6.57 L -367.42 4.23" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -278.90 -6.37 L -233.59 3.09" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -97.23 31.02 L -186.58 12.79" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -222.84 19.24 L -284.12 73.34" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -296.67 7.12 L -300.52 65.28" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -199.19 -5.05 L -158.61 -53.59" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -96.98 -167.74 L -132.78 -93.61" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -226.66 11.84 L -312.49 31.79" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -341.33 119.35 L -337.46 61.18" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -311.37 74.97 L -322.80 57.36" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M 17.85 116.46 L 18.49 185.13" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M 25.57 224.68 L 47.98 275.60" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M 71.58 287.83 L 107.87 262.49" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M 115.48 236.77 L 97.32 218.76" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M 26.55 113.96 L 67.77 181.38" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M 87.94 217.03 L 124.15 288.87" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M 145.39 296.88 L 178.68 254.09" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M 3.51 90.07 L -60.56 47.67" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -191.41 -51.78 L -99.51 19.69" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M 194.85 218.20 L 199.92 157.90" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M 218.04 139.41 L 237.93 146.12" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M 213.11 146.79 L 256.58 196.59" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M 263.88 170.48 L 267.83 191.10" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M 255.99 -290.65 L 237.71 -257.19" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M 185.97 128.13 L 101.31 97.12" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -64.48 39.92 L 56.06 81.11" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M 218.32 129.47 L 277.89 113.10" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M 276.72 198.24 L 294.87 129.93" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M 302.62 89.81 L 310.97 0.84" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M 323.58 -9.59 L 352.52 27.99" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M 309.03 121.74 L 334.15 168.82" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M 288.46 209.23 L 322.71 197.67" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M 346.10 206.98 L 347.77 251.05" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M 275.00 -97.33 L 220.88 -107.67" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M 274.97 -97.19 L 142.34 -121.38" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+    <path d="M -73.19 -178.53 L 95.59 -132.06" fill="none" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#arrow-normal)"/>
+  </g>
+  <g class="nodes">    <g transform="translate(-155.43,-187.32)">
+      <circle r="21" fill="#2dd4bf" stroke="white" stroke-width="2"/><circle r="3" fill="white" opacity="0.9"/>
+      <text y="35" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">整数四则运算</text>
+    </g>
+    <g transform="translate(-238.69,-211.77)">
+      <circle r="17" fill="#2dd4bf" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">小数的认识</text>
+    </g>
+    <g transform="translate(-212.11,-290.43)">
+      <circle r="17" fill="#2dd4bf" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">小数四则运算</text>
+    </g>
+    <g transform="translate(-213.14,-155.29)">
+      <circle r="17" fill="#2dd4bf" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">分数的认识</text>
+    </g>
+    <g transform="translate(-300.06,-203.00)">
+      <circle r="17" fill="#2dd4bf" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">分数四则运算</text>
+    </g>
+    <g transform="translate(-162.76,-252.90)">
+      <circle r="17" fill="#2dd4bf" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">百分数</text>
+    </g>
+    <g transform="translate(-89.58,-183.04)">
+      <circle r="17" fill="#2dd4bf" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">比和比例</text>
+    </g>
+    <g transform="translate(-263.01,-108.31)">
+      <circle r="17" fill="#2dd4bf" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">简易方程</text>
+    </g>
+    <g transform="translate(232.40,-170.44)">
+      <circle r="21" fill="#fbbf24" stroke="white" stroke-width="2"/><circle r="3" fill="white" opacity="0.9"/>
+      <text y="35" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">三角形的认识</text>
+    </g>
+    <g transform="translate(232.11,-389.20)">
+      <circle r="21" fill="#fbbf24" stroke="white" stroke-width="2"/><circle r="3" fill="white" opacity="0.9"/>
+      <text y="35" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">平行四边形与梯形</text>
+    </g>
+    <g transform="translate(296.77,-197.94)">
+      <circle r="21" fill="#fbbf24" stroke="white" stroke-width="2"/><circle r="3" fill="white" opacity="0.9"/>
+      <text y="35" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">圆的认识</text>
+    </g>
+    <g transform="translate(264.14,-305.57)">
+      <circle r="17" fill="#fbbf24" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">平面图形面积</text>
+    </g>
+    <g transform="translate(84.84,-55.93)">
+      <circle r="21" fill="#fbbf24" stroke="white" stroke-width="2"/><circle r="3" fill="white" opacity="0.9"/>
+      <text y="35" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">长方体与正方体</text>
+    </g>
+    <g transform="translate(168.56,-187.15)">
+      <circle r="17" fill="#fbbf24" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">圆柱与圆锥</text>
+    </g>
+    <g transform="translate(397.69,-160.50)">
+      <circle r="21" fill="#fb7185" stroke="white" stroke-width="2"/><circle r="3" fill="white" opacity="0.9"/>
+      <text y="35" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">统计图表</text>
+    </g>
+    <g transform="translate(36.62,-195.53)">
+      <circle r="17" fill="#fb7185" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">平均数</text>
+    </g>
+    <g transform="translate(-204.83,-62.22)">
+      <circle r="17" fill="#0d9488" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">有理数</text>
+    </g>
+    <g transform="translate(-153.49,33.23)">
+      <circle r="17" fill="#0d9488" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">实数</text>
+    </g>
+    <g transform="translate(-261.80,42.15)">
+      <circle r="17" fill="#0d9488" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">整式的加减</text>
+    </g>
+    <g transform="translate(-279.12,209.62)">
+      <circle r="17" fill="#0d9488" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">整式的乘除</text>
+    </g>
+    <g transform="translate(-351.69,236.14)">
+      <circle r="17" fill="#0d9488" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">因式分解</text>
+    </g>
+    <g transform="translate(-295.54,-9.84)">
+      <circle r="17" fill="#0d9488" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">一元一次方程</text>
+    </g>
+    <g transform="translate(-241.17,100.61)">
+      <circle r="17" fill="#0d9488" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">二元一次方程组</text>
+    </g>
+    <g transform="translate(-342.46,136.31)">
+      <circle r="17" fill="#0d9488" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">一元二次方程</text>
+    </g>
+    <g transform="translate(-281.51,147.69)">
+      <circle r="17" fill="#0d9488" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">分式</text>
+    </g>
+    <g transform="translate(-376.21,84.31)">
+      <circle r="17" fill="#0d9488" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">分式方程</text>
+    </g>
+    <g transform="translate(-390.97,8.84)">
+      <circle r="17" fill="#0d9488" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">一元一次不等式</text>
+    </g>
+    <g transform="translate(-210.10,7.99)">
+      <circle r="17" fill="#0d9488" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">函数初步</text>
+    </g>
+    <g transform="translate(-302.11,89.23)">
+      <circle r="17" fill="#0d9488" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">一次函数</text>
+    </g>
+    <g transform="translate(-143.21,-72.00)">
+      <circle r="17" fill="#0d9488" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">反比例函数</text>
+    </g>
+    <g transform="translate(-335.87,37.23)">
+      <circle r="17" fill="#0d9488" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">二次函数</text>
+    </g>
+    <g transform="translate(17.69,99.46)">
+      <circle r="17" fill="#d97706" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">几何图形初步</text>
+    </g>
+    <g transform="translate(18.72,209.12)">
+      <circle r="17" fill="#d97706" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">图形的认识</text>
+    </g>
+    <g transform="translate(57.64,297.57)">
+      <circle r="17" fill="#d97706" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">直线、射线、线段</text>
+    </g>
+    <g transform="translate(127.54,248.75)">
+      <circle r="17" fill="#d97706" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">角</text>
+    </g>
+    <g transform="translate(80.29,201.85)">
+      <circle r="17" fill="#d97706" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">相交线与平行线</text>
+    </g>
+    <g transform="translate(134.95,310.30)">
+      <circle r="17" fill="#d97706" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">相交线</text>
+    </g>
+    <g transform="translate(193.42,235.14)">
+      <circle r="17" fill="#d97706" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">平行线</text>
+    </g>
+    <g transform="translate(-80.57,34.42)">
+      <circle r="17" fill="#d97706" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">平面直角坐标系</text>
+    </g>
+    <g transform="translate(218.29,9.80)">
+      <circle r="17" fill="#d97706" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">三角形的性质</text>
+    </g>
+    <g transform="translate(201.93,133.98)">
+      <circle r="17" fill="#d97706" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">全等三角形</text>
+    </g>
+    <g transform="translate(260.67,153.79)">
+      <circle r="17" fill="#d97706" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">等腰三角形</text>
+    </g>
+    <g transform="translate(272.36,214.67)">
+      <circle r="17" fill="#d97706" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">勾股定理</text>
+    </g>
+    <g transform="translate(226.21,-236.13)">
+      <circle r="17" fill="#d97706" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">平行四边形的性质</text>
+    </g>
+    <g transform="translate(78.77,88.86)">
+      <circle r="17" fill="#d97706" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">图形变换</text>
+    </g>
+    <g transform="translate(301.03,106.74)">
+      <circle r="17" fill="#d97706" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">相似三角形</text>
+    </g>
+    <g transform="translate(313.21,-23.06)">
+      <circle r="17" fill="#d97706" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">圆的性质</text>
+    </g>
+    <g transform="translate(367.17,47.01)">
+      <circle r="17" fill="#d97706" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">弧长与扇形面积</text>
+    </g>
+    <g transform="translate(345.45,189.99)">
+      <circle r="17" fill="#d97706" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">锐角三角函数</text>
+    </g>
+    <g transform="translate(348.69,275.03)">
+      <circle r="17" fill="#d97706" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">投影与视图</text>
+    </g>
+    <g transform="translate(291.70,-94.14)">
+      <circle r="17" fill="#e11d48" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">数据的收集与整理</text>
+    </g>
+    <g transform="translate(197.30,-112.18)">
+      <circle r="17" fill="#e11d48" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">数据的分析</text>
+    </g>
+    <g transform="translate(118.73,-125.69)">
+      <circle r="17" fill="#e11d48" stroke="white" stroke-width="2"/>
+      <text y="31" text-anchor="middle" style="font-size:12px;font-weight:600;paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round;fill:#1e293b;">概率初步</text>
+    </g>
+  </g>
+</svg></div>
+          <figcaption class="tcap">左半是数与代数，右半是图形与几何 · 统计与概率只挂在少数链路的末端</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ================= 17 四个陷阱 ================= -->
+    <section class="slide s17">
+      <div class="hd a">
+        <span class="kick"><i>!</i>安全边界 · 四个陷阱</span>
+        <h2>用 AI 之前，先知道<em>哪里会踩坑</em></h2>
+        <p class="sub">工具没有好坏，用法有。</p>
+      </div>
+      <div class="bd">
+        <div class="g4">
+          <div class="card trap a" style="--d:.08s">
+            <div class="ico"><svg><use href="#i-warn"/></svg></div>
+            <h4>错误信息</h4>
+            <p>AI 会一本正经地说错话，<b>重要信息要核实</b>。</p>
+          </div>
+          <div class="card trap a" style="--d:.16s">
+            <div class="ico"><svg><use href="#i-lock"/></svg></div>
+            <h4>隐私泄露</h4>
+            <p>姓名、住址、照片，<b>不能随便告诉 AI</b>。</p>
+          </div>
+          <div class="card trap a" style="--d:.24s">
+            <div class="ico"><svg><use href="#i-scale"/></svg></div>
+            <h4>不公平</h4>
+            <p>学习材料有偏见时，AI 可能冤枉某些人。</p>
+          </div>
+          <div class="card trap a" style="--d:.32s">
+            <div class="ico"><svg><use href="#i-copy"/></svg></div>
+            <h4>版权与公平</h4>
+            <p>AI 生成的内容，<b>不能当成自己画的</b>。</p>
+          </div>
+        </div>
+        <div class="band a" style="--d:.4s">
+          <svg><use href="#i-shield"/></svg>记住：AI 是工具，用得好是帮手，用不好会闯祸。
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 18 金句 ================= -->
+    <section class="slide s18 dark">
+      <div class="final">
+        <p class="fk a" style="--d:.06s">THE POINT · 一句话带走</p>
+        <h2 class="fq a" style="--d:.14s">AI 不会让学习变简单<span class="dim">，</span><br>它让<span class="grad">"真正的学习"</span>变容易。</h2>
+        <div class="fband a" style="--d:.26s">把记忆交给 AI，把思考还给<span>学生</span>。</div>
+        <p class="fn a" style="--d:.36s">因为能被 AI 直接给出的，本来也不该是学习的重点。</p>
+      </div>
+    </section>
+
+    <!-- ================= 19 实验班课程 ================= -->
+    <section class="slide s19">
+      <div class="hd a">
+        <span class="kick"><i>+</i>附录 · 课程体系</span>
+        <h2>AI + 数学实验班：<em>一年 51 讲</em>，这样排</h2>
+        <p class="sub">面向 6 年级学生。运算、数量关系、图形与统计四条线交替推进，<br>不是按课本章节平铺；三个学期都以一次「知识梳理＋图谱构建」收尾。</p>
+      </div>
+      <div class="bd">
+        <div class="cur">
+          <div class="term a" style="--tc:#b45309;--d:.10s">
+            <div class="th"><b>暑假</b><span>12 讲</span></div>
+            <ul class="ll">
+              <li><em>1</em><span>分数乘法</span></li>
+              <li><em>2</em><span>数与形</span></li>
+              <li><em>3</em><span>百分数（一）</span></li>
+              <li class="hi"><em>4</em><span>知识梳理<span class="pl">+</span>图谱构建</span></li>
+              <li><em>5</em><span>分数乘法应用题（一）</span></li>
+              <li><em>6</em><span>位置与方向（二）</span></li>
+              <li><em>7</em><span>分数除法</span></li>
+              <li><em>8</em><span>分小混合计算</span></li>
+              <li><em>9</em><span>圆的认识与周长</span></li>
+              <li><em>10</em><span>圆的周长进阶</span></li>
+              <li><em>11</em><span>圆的面积</span></li>
+              <li class="hi"><em>12</em><span>知识梳理<span class="pl">+</span>图谱构建</span></li>
+            </ul>
+          </div>
+
+          <div class="term a" style="--tc:#4f46e5;--d:.18s">
+            <div class="th"><b>秋季</b><span>16 讲</span></div>
+            <ul class="ll">
+              <li><em>1</em><span>分数巧算</span></li>
+              <li><em>2</em><span>分数乘法应用题（二）</span></li>
+              <li><em>3</em><span>分数除法应用题（一）</span></li>
+              <li><em>4</em><span>分数乘除法混合应用题</span></li>
+              <li><em>5</em><span>比的意义和性质</span></li>
+              <li><em>6</em><span>按比分配</span></li>
+              <li><em>7</em><span>分数除法应用题（二）</span></li>
+              <li><em>8</em><span>扇形与环形</span></li>
+              <li><em>9</em><span>圆的衍生图形</span></li>
+              <li><em>10</em><span>百分数（二）</span></li>
+              <li><em>11</em><span>浓度问题</span></li>
+              <li><em>12</em><span>工程问题</span></li>
+              <li><em>13</em><span>扇形统计图</span></li>
+              <li><em>14</em><span>扇形面积进阶</span></li>
+              <li><em>15</em><span>比和分数应用题</span></li>
+              <li class="hi"><em>16</em><span>知识梳理<span class="pl">+</span>图谱构建</span></li>
+            </ul>
+          </div>
+
+          <div class="term a" style="--tc:#0f766e;--d:.26s">
+            <div class="th"><b>寒假</b><span>7 讲</span></div>
+            <ul class="ll">
+              <li><em>1</em><span>认识负数</span></li>
+              <li><em>2</em><span>折扣和成数</span></li>
+              <li><em>3</em><span>利率问题</span></li>
+              <li><em>4</em><span>圆柱与圆锥的认识</span></li>
+              <li><em>5</em><span>比例与解比例</span></li>
+              <li><em>6</em><span>比例尺</span></li>
+              <li><em>7</em><span>鸽巢原理</span></li>
+            </ul>
+            <div class="tnote"><b>寒假短，只排 7 讲</b><span>周期短，装不下完整单元。所以只留三个新概念：负数、比例、鸽巢原理——这三样必须一次讲对，不能靠后面补。</span></div>
+          </div>
+
+          <div class="term a" style="--tc:#be123c;--d:.34s">
+            <div class="th"><b>春季</b><span>16 讲</span></div>
+            <ul class="ll">
+              <li><em>1</em><span>圆柱表面积</span></li>
+              <li><em>2</em><span>圆柱与圆锥的体积</span></li>
+              <li><em>3</em><span>圆柱与圆锥的实际应用</span></li>
+              <li><em>4</em><span>比例应用题</span></li>
+              <li><em>5</em><span>图表中的正比例与反比例</span></li>
+              <li><em>6</em><span>比例与行程</span></li>
+              <li><em>7</em><span>数的认识与常见的量</span></li>
+              <li><em>8</em><span>数的运算</span></li>
+              <li><em>9</em><span>式与方程</span></li>
+              <li><em>10</em><span>几何问题</span></li>
+              <li><em>11</em><span>分数与百分数</span></li>
+              <li><em>12</em><span>探索规律</span></li>
+              <li><em>13</em><span>综合应用（一）</span></li>
+              <li><em>14</em><span>综合应用（二）</span></li>
+              <li><em>15</em><span>概率与统计</span></li>
+              <li class="hi"><em>16</em><span>知识梳理<span class="pl">+</span>图谱构建</span></li>
+            </ul>
+          </div>
+        </div>
+        <div class="cfoot a" style="--d:.44s">
+          <svg><use href="#i-book"/></svg>全年 51 讲：12 + 16 + 7 + 16　·　加粗条目为复盘节点
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 20 初一实验班课程（附录·续） ================= -->
+    <section class="slide s20c">
+      <div class="hd a">
+        <span class="kick"><i>7</i>附录 · 课程体系（续篇）</span>
+        <h2>AI + 数学实验班：<em>初一全年 51 讲</em>，这样排</h2>
+        <p class="sub">面向 7 年级（初一）学生。运算、图形、数量关系、统计四条线交替推进，不按课本章节平铺；四个学期都以一次「知识梳理＋图谱构建」收尾。对应人教 2024 新版：七上 1–6 章 / 七下 7–12 章 / 八上 13–18 章。</p>
+      </div>
+      <div class="bd">
+        <div class="cur">
+          <div class="term a" style="--tc:#b45309;--d:.10s">
+            <div class="th"><b>暑假</b><span>12 讲</span></div>
+            <ul class="ll">
+              <li><em>1</em><span>负数的意义</span><i class="ln c1">运算</i></li>
+              <li><em>2</em><span>数轴与相反数</span><i class="ln c1">运算</i></li>
+              <li><em>3</em><span>绝对值</span><i class="ln c1">运算</i></li>
+              <li class="hi"><em>4</em><span>知识梳理<span class="pl">+</span>图谱构建 ①</span><i class="ln c5">梳理</i></li>
+              <li><em>5</em><span>有理数的加减法则</span><i class="ln c1">运算</i></li>
+              <li><em>6</em><span>有理数乘除与符号法则</span><i class="ln c1">运算</i></li>
+              <li><em>7</em><span>乘方</span><i class="ln c1">运算</i></li>
+              <li><em>8</em><span>科学记数法与近似数</span><i class="ln c1">运算</i></li>
+              <li><em>9</em><span>代数式</span><i class="ln c3">关系</i></li>
+              <li><em>10</em><span>代数式的值与整体代入</span><i class="ln c3">关系</i></li>
+              <li><em>11</em><span>点、线、面、体</span><i class="ln c2">图形</i></li>
+              <li class="hi"><em>12</em><span>知识梳理<span class="pl">+</span>图谱构建 ②</span><i class="ln c5">梳理</i></li>
+            </ul>
+            <div class="tnote"><b>暑假是「打地基」的一档</b><span>不赶进度。把「数」彻底打平，同时让代数语言与几何语言这两套符号系统先立起来——这是后面所有章节的工具。</span></div>
+          </div>
+
+          <div class="term a" style="--tc:#4f46e5;--d:.18s">
+            <div class="th"><b>秋季</b><span>16 讲</span></div>
+            <ul class="ll">
+              <li><em>1</em><span>整式：单项式与多项式</span><i class="ln c1">运算</i></li>
+              <li><em>2</em><span>合并同类项</span><i class="ln c1">运算</i></li>
+              <li><em>3</em><span>去括号与整式的加减</span><i class="ln c1">运算</i></li>
+              <li><em>4</em><span>从算式到方程</span><i class="ln c3">关系</i></li>
+              <li><em>5</em><span>等式的性质与解方程</span><i class="ln c3">关系</i></li>
+              <li><em>6</em><span>行程问题</span><i class="ln c3">关系</i></li>
+              <li><em>7</em><span>工程 · 销售 · 配套问题</span><i class="ln c3">关系</i></li>
+              <li><em>8</em><span>直线、射线、线段</span><i class="ln c2">图形</i></li>
+              <li><em>9</em><span>角的度量与余角补角</span><i class="ln c2">图形</i></li>
+              <li><em>10</em><span>相交线与对顶角</span><i class="ln c2">图形</i></li>
+              <li><em>11</em><span>平行线的判定与性质</span><i class="ln c2">图形</i></li>
+              <li><em>12</em><span>命题与定理</span><i class="ln c2">图形</i></li>
+              <li><em>13</em><span>平移与几何直观</span><i class="ln c2">图形</i></li>
+              <li><em>14</em><span>数据的收集与整理</span><i class="ln c4">统计</i></li>
+              <li><em>15</em><span>三种统计图</span><i class="ln c4">统计</i></li>
+              <li class="hi"><em>16</em><span>知识梳理<span class="pl">+</span>图谱构建 ③</span><i class="ln c5">梳理</i></li>
+            </ul>
+          </div>
+
+          <div class="term a" style="--tc:#0f766e;--d:.26s">
+            <div class="th"><b>寒假</b><span>7 讲</span></div>
+            <ul class="ll">
+              <li class="star"><em>1</em><span>平方根与算术平方根</span><i class="st">★</i><i class="ln c1">运算</i></li>
+              <li class="star"><em>2</em><span>立方根与实数</span><i class="st">★</i><i class="ln c1">运算</i></li>
+              <li><em>3</em><span>平面直角坐标系</span><i class="ln c2">图形</i></li>
+              <li class="star"><em>4</em><span>消元思想：二元一次方程组</span><i class="st">★</i><i class="ln c3">关系</i></li>
+              <li class="star"><em>5</em><span>一元一次不等式组</span><i class="st">★</i><i class="ln c3">关系</i></li>
+              <li><em>6</em><span>寒假实战：三线综合</span><i class="ln c6">综合</i></li>
+              <li><em>7</em><span>抽屉原理</span><i class="ln c7">拓展</i></li>
+            </ul>
+            <div class="tnote"><b>寒假只排 7 讲</b><span>周期短，装不下完整单元。所以只留四个必须一次讲对的概念：平方根与立方根、消元思想、不等式组——这几样没有第二次机会。</span></div>
+          </div>
+
+          <div class="term a" style="--tc:#be123c;--d:.34s">
+            <div class="th"><b>春季</b><span>16 讲</span></div>
+            <ul class="ll">
+              <li><em>1</em><span>三角形与三边关系</span><i class="ln c2">图形</i></li>
+              <li><em>2</em><span>中线、角平分线与高</span><i class="ln c2">图形</i></li>
+              <li><em>3</em><span>内角与外角</span><i class="ln c2">图形</i></li>
+              <li><em>4</em><span>全等三角形及其性质</span><i class="ln c2">图形</i></li>
+              <li><em>5</em><span>全等三角形的判定</span><i class="ln c2">图形</i></li>
+              <li><em>6</em><span>角平分线的性质与证明</span><i class="ln c2">图形</i></li>
+              <li><em>7</em><span>轴对称与垂直平分线</span><i class="ln c2">图形</i></li>
+              <li><em>8</em><span>等腰与等边三角形</span><i class="ln c2">图形</i></li>
+              <li><em>9</em><span>最短路径：将军饮马</span><i class="ln c2">图形</i></li>
+              <li><em>10</em><span>幂的运算与整式乘法</span><i class="ln c1">运算</i></li>
+              <li><em>11</em><span>乘法公式</span><i class="ln c1">运算</i></li>
+              <li><em>12</em><span>因式分解</span><i class="ln c1">运算</i></li>
+              <li><em>13</em><span>分式的意义与约分</span><i class="ln c1">运算</i></li>
+              <li><em>14</em><span>分式的四则运算</span><i class="ln c1">运算</i></li>
+              <li><em>15</em><span>分式方程与增根</span><i class="ln c1">运算</i></li>
+              <li class="hi"><em>16</em><span>知识梳理<span class="pl">+</span>图谱构建 ④</span><i class="ln c5">梳理</i></li>
+            </ul>
+          </div>
+        </div>
+        <div class="band soft a" style="--d:.42s">
+          <svg><use href="#i-spark"/></svg>每讲配一个 AI 环节：出题 / 讲题 / 批改 / 图谱 四类动作循环；批改打「错因标签」（符号·系数·漏项·概念），不只判对错。
+        </div>
+        <div class="cfoot a" style="--d:.48s">
+          <svg><use href="#i-book"/></svg>全年 51 讲：12 + 16 + 7 + 16　·　★ 为必须一次讲对的核心概念　·　右侧标签 = 所属主线
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 21 谢谢 ================= -->
+    <section class="slide s21 dark">
+      <div class="thanks">
+        <div class="tw a" style="--d:.08s">
+          <p class="tk mono">THANKS FOR WATCHING</p>
+          <h2>谢谢大家！</h2>
+          <p class="ts">会用 AI，更会思考——做 AI 时代的小主人。</p>
+          <div class="tchips">
+            <span>认识它</span><span>理解它</span><span>驾驭它</span><span>反思它</span>
+          </div>
+        </div>
+        <svg class="tart a" style="--d:.2s" viewBox="0 0 240 250" fill="none">
+          <circle cx="120" cy="120" r="92" fill="#7c3aed" opacity=".14"/>
+          <line x1="120" y1="26" x2="120" y2="46" stroke="#c7d2fe" stroke-width="6" stroke-linecap="round"/>
+          <circle cx="120" cy="19" r="7.5" fill="#fbbf24"/>
+          <rect x="60" y="44" width="120" height="88" rx="31" fill="#818cf8"/>
+          <rect x="75" y="58" width="90" height="60" rx="24" fill="#0b1020" opacity=".88"/>
+          <circle cx="100" cy="83" r="8" fill="#7dd3fc"/><circle cx="140" cy="83" r="8" fill="#7dd3fc"/>
+          <circle cx="102.5" cy="80" r="2.8" fill="#fff"/><circle cx="142.5" cy="80" r="2.8" fill="#fff"/>
+          <path d="M107 101q13 9 26 0" stroke="#7dd3fc" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <rect x="48" y="74" width="11" height="30" rx="5.5" fill="#6366f1"/>
+          <rect x="181" y="74" width="11" height="30" rx="5.5" fill="#6366f1"/>
+          <rect x="70" y="142" width="100" height="82" rx="25" fill="#6366f1"/>
+          <circle cx="120" cy="181" r="18" fill="#eef2ff" opacity=".92"/>
+          <path d="M120 172c3.4-5.2 12-1.8 10 5.4-1 5-7.4 8.4-10 10.6-2.6-2.2-9-5.6-10-10.6-2-7.2 6.6-10.6 10-5.4z" fill="#f472b6"/>
+          <rect x="44" y="150" width="18" height="48" rx="9" fill="#818cf8" transform="rotate(-13 53 174)"/>
+          <rect x="178" y="150" width="18" height="48" rx="9" fill="#818cf8" transform="rotate(13 187 174)"/>
+          <circle cx="60" cy="40" r="3" fill="#fbbf24"/><circle cx="196" cy="52" r="3" fill="#38bdf8"/>
+          <circle cx="40" cy="120" r="2.5" fill="#a78bfa"/><circle cx="206" cy="132" r="2.5" fill="#f472b6"/>
+        </svg>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="rain top" id="rainTop"></div>
+<div class="rain bot" id="rainBot"></div>
+<div class="bar-top" id="progress"></div>
+<div class="counter"><b id="cur">00</b> / <span id="total">21</span></div>
+<div class="idx" id="idx"></div>
+<div class="hint"><kbd>←</kbd><kbd>→</kbd> 翻页 · <kbd>F</kbd> 全屏 · <kbd>Home</kbd> 回封面</div>
+<button class="nav" id="prev" aria-label="上一页">‹</button>
+<button class="nav" id="next" aria-label="下一页">›</button>
+
+<script>
+(function(){
+  'use strict';
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var total = slides.length, cur = 0;
+
+  function fillRain(el){
+    var w = window.innerWidth, n = Math.ceil(w / 29) + 2, i;
+    el.innerHTML = '';
+    for(i = 0; i < n; i++){
+      var d = document.createElement('div');
+      d.className = 'hole';
+      el.appendChild(d);
+    }
+  }
+  fillRain(document.getElementById('rainTop'));
+  fillRain(document.getElementById('rainBot'));
+
+  var idx = document.getElementById('idx');
+  slides.forEach(function(s, i){
+    var b = document.createElement('button');
+    b.textContent = i === 0 ? '00' : (i < 10 ? '0' + i : '' + i);
+    b.title = i === 0 ? '封面' : '第 ' + i + ' 页';
+    b.addEventListener('click', function(){ go(i); });
+    idx.appendChild(b);
+  });
+  var idxBtns = Array.prototype.slice.call(idx.children);
+
+  function pad(n){ return n < 10 ? '0' + n : '' + n; }
+  document.getElementById('total').textContent = pad(total - 1);
+
+  function go(n){
+    if(n < 0) n = 0;
+    if(n > total - 1) n = total - 1;
+    if(n === cur && slides[cur].classList.contains('active')) return;
+    slides[cur].classList.remove('active');
+    cur = n;
+    slides[cur].classList.add('active');
+    document.getElementById('cur').textContent = pad(cur);
+    document.getElementById('progress').style.width = (cur / (total - 1) * 100) + '%';
+    idxBtns.forEach(function(b, k){ b.classList.toggle('on', k === cur); });
+    document.body.classList.toggle('dark-hud', slides[cur].classList.contains('dark'));
+    document.getElementById('prev').disabled = cur === 0;
+    document.getElementById('next').disabled = cur === total - 1;
+  }
+
+  document.getElementById('prev').addEventListener('click', function(){ go(cur - 1); });
+  document.getElementById('next').addEventListener('click', function(){ go(cur + 1); });
+  document.getElementById('startBtn').addEventListener('click', function(){ go(1); });
+
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' '){ e.preventDefault(); go(cur + 1); }
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ e.preventDefault(); go(cur - 1); }
+    else if(e.key === 'Home'){ e.preventDefault(); go(0); }
+    else if(e.key === 'End'){ e.preventDefault(); go(total - 1); }
+    else if(e.key === 'f' || e.key === 'F'){ toggleFull(); }
+  });
+
+  var lock = false;
+  window.addEventListener('wheel', function(e){
+    if(lock) return;
+    if(Math.abs(e.deltaY) < 18) return;
+    lock = true;
+    go(cur + (e.deltaY > 0 ? 1 : -1));
+    setTimeout(function(){ lock = false; }, 620);
+  }, {passive:true});
+
+  var sx = 0, sy = 0;
+  window.addEventListener('touchstart', function(e){
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+  }, {passive:true});
+  window.addEventListener('touchend', function(e){
+    var dx = e.changedTouches[0].clientX - sx;
+    var dy = e.changedTouches[0].clientY - sy;
+    if(Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy)) go(cur + (dx < 0 ? 1 : -1));
+  }, {passive:true});
+
+  function toggleFull(){
+    if(!document.fullscreenElement){
+      if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+    }else if(document.exitFullscreen){ document.exitFullscreen(); }
+  }
+
+  window.addEventListener('resize', function(){
+    fillRain(document.getElementById('rainTop'));
+    fillRain(document.getElementById('rainBot'));
+  });
+
+  var start = 0, mm = /[?&]p=(\d+)/.exec(location.search);
+  if(mm){ start = parseInt(mm[1], 10) || 0; }
+  else if(/^#\d+$/.test(location.hash)){ start = parseInt(location.hash.slice(1), 10); }
+  slides[0].classList.remove('active');
+  go(start);
+  document.getElementById('prev').disabled = cur === 0;
+})();
+</script>
+</body>
+</html>

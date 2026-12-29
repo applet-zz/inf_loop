@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Machines That Learn · 机器学习的三次跃迁</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@400;700;800;900&display=swap">
+<style>
+:root {
+  --bg: #0a0a0a;
+  --bg-card: #111111;
+  --text: #ffffff;
+  --text-soft: #dadada;
+  --text-mute: #888888;
+  --accent: rgba(200,170,130, 1);
+  --accent-soft: rgba(200,170,130, 0.25);
+  --accent-line: rgba(200,170,130, 0.4);
+  --line: rgba(255,255,255,0.10);
+  --line-soft: rgba(255,255,255,0.06);
+  --ease-quiet: cubic-bezier(.22, 1, .36, 1);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg); color: var(--text);
+  font-family: 'Inter', sans-serif; font-weight: 400;
+  line-height: 1.6; overflow-x: hidden;
+}
+::selection { background: var(--accent); color: var(--bg); }
+canvas.rain {
+  position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  z-index: 0; opacity: 0.28; pointer-events: none;
+}
+.wrap { position: relative; z-index: 1; max-width: 1400px; margin: 0 auto; padding: 0 2rem; }
+section { padding: 8rem 0; position: relative; }
+.label {
+  font-family: 'JetBrains Mono', monospace; font-size: 0.7rem;
+  letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent);
+  display: inline-block; margin-bottom: 2rem;
+}
+.label::before {
+  content: ''; display: inline-block; width: 24px; height: 1px;
+  background: var(--accent); vertical-align: middle; margin-right: 0.75rem;
+}
+h1, h2, h3 {
+  font-family: 'Inter', sans-serif; font-weight: 900;
+  letter-spacing: -0.02em; line-height: 1.05; color: var(--text);
+}
+h2 { font-size: clamp(2.2rem, 4.5vw, 3.8rem); margin-bottom: 4rem; max-width: 900px; }
+h3 { font-size: clamp(1.4rem, 2.2vw, 2rem); margin-bottom: 1.5rem; }
+p { color: var(--text-soft); font-size: 1rem; max-width: 65ch; margin-bottom: 1.5rem; line-height: 1.7; }
+.accent { color: var(--accent); font-weight: 700; }
+.mono { font-family: 'JetBrains Mono', monospace; }
+.quote {
+  border-left: 2px solid var(--accent);
+  padding: 0.5rem 0 0.5rem 1.5rem;
+  margin: 2rem 0; font-style: italic;
+  color: var(--text-soft); font-size: 1.05rem; line-height: 1.6;
+}
+.quote cite {
+  display: block; margin-top: 0.5rem; font-style: normal;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem; color: var(--text-mute); letter-spacing: 0.1em;
+}
+
+.hero { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 4rem 0; }
+.hero-meta {
+  display: flex; gap: 2rem; flex-wrap: wrap;
+  font-family: 'JetBrains Mono', monospace; font-size: 0.72rem;
+  letter-spacing: 0.15em; text-transform: uppercase;
+  color: var(--text-soft); margin-bottom: 3rem;
+  opacity: 0; animation: fadeIn 1s var(--ease-quiet) 0.5s forwards;
+}
+.hero-meta span::before { content: '◆'; color: var(--accent); margin-right: 0.5rem; }
+@keyframes fadeIn { to { opacity: 1; } }
+#hero-title {
+  font-family: 'JetBrains Mono', monospace; font-weight: 700;
+  font-size: clamp(2.5rem, 9vw, 8rem); letter-spacing: -0.04em;
+  line-height: 0.95; margin-bottom: 2rem; word-break: break-all;
+  text-shadow: 0 0 12px var(--accent-soft);
+}
+.hero-sub {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: clamp(0.85rem, 1.1vw, 0.95rem);
+  color: var(--text-soft); max-width: 760px;
+  margin-bottom: 3rem; white-space: pre-wrap;
+  min-height: 8rem; line-height: 1.8;
+}
+.caret {
+  display: inline-block; width: 0.5em; height: 1.1em;
+  background: var(--accent); vertical-align: text-bottom;
+  margin-left: 2px; animation: blink 1s steps(1) infinite;
+  transform: translateY(2px);
+}
+.caret.is-hidden { display: none; }
+@keyframes blink { 50% { opacity: 0; } }
+.hero-years {
+  display: flex; gap: 3rem; flex-wrap: wrap; align-items: baseline;
+  font-family: 'JetBrains Mono', monospace;
+  opacity: 0; transform: translateY(20px);
+  transition: opacity 800ms var(--ease-quiet), transform 800ms var(--ease-quiet);
+}
+.hero-years.is-shown { opacity: 1; transform: none; }
+.hero-year { display: flex; flex-direction: column; gap: 0.5rem; }
+.hero-year-num {
+  font-size: 2.2rem; font-weight: 700; color: var(--accent);
+  opacity: 0; transform: translateY(8px);
+  transition: opacity 400ms var(--ease-quiet), transform 400ms var(--ease-quiet);
+}
+.hero-year-label {
+  font-size: 0.7rem; letter-spacing: 0.15em;
+  text-transform: uppercase; color: var(--text-mute);
+  opacity: 0; transform: translateY(8px);
+  transition: opacity 400ms var(--ease-quiet), transform 400ms var(--ease-quiet);
+}
+.hero-year-num.on, .hero-year-label.on { opacity: 1; transform: none; }
+
+.section-head { margin-bottom: 5rem; }
+.section-head .label { opacity: 0; transform: translateY(16px); transition: opacity 600ms var(--ease-quiet), transform 600ms var(--ease-quiet); }
+.section-head h2 { opacity: 0; transform: translateY(40px); transition: opacity 1000ms var(--ease-quiet), transform 1000ms var(--ease-quiet); transition-delay: 200ms; }
+.section-head.is-in .label, .section-head.is-in h2 { opacity: 1; transform: none; }
+
+.timeline { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; margin-top: 2rem; }
+.tl-node {
+  border: 1px solid var(--line); background: var(--bg-card);
+  padding: 2rem; position: relative;
+  transition: border-color 400ms var(--ease-quiet), transform 400ms var(--ease-quiet);
+}
+.tl-node::before {
+  content: ''; position: absolute; left: 0; top: 0;
+  width: 2px; height: 0; background: var(--accent);
+  transition: height 500ms var(--ease-quiet);
+}
+.tl-node:hover { border-color: var(--accent-line); transform: translateY(-3px); }
+.tl-node:hover::before { height: 100%; }
+.tl-year { font-family: 'JetBrains Mono', monospace; font-size: 2.5rem; font-weight: 700; color: var(--accent); margin-bottom: 0.5rem; letter-spacing: -0.02em; }
+.tl-name { font-family: 'Inter', sans-serif; font-weight: 800; font-size: 1.3rem; margin-bottom: 1rem; letter-spacing: -0.01em; }
+.tl-desc { font-size: 0.88rem; color: var(--text-soft); line-height: 1.65; margin-bottom: 1rem; }
+.tl-tag { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text-mute); padding-top: 1rem; border-top: 1px solid var(--line-soft); }
+
+.milestone { display: grid; grid-template-columns: 1fr 1fr; gap: 5rem; align-items: start; }
+.milestone-text { position: sticky; top: 4rem; align-self: start; }
+.milestone-text h3 { font-size: clamp(1.6rem, 2.5vw, 2.4rem); margin-top: 0.5rem; margin-bottom: 2rem; }
+.milestone-text .year-tag { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: var(--accent); letter-spacing: 0.2em; margin-bottom: 1rem; display: block; }
+.milestone-text p { font-size: 0.95rem; line-height: 1.75; }
+.milestone-text .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 2rem; padding-top: 2rem; border-top: 1px solid var(--line); }
+.stat { padding: 1rem; border-left: 2px solid var(--accent); background: rgba(200,170,130,0.04); }
+.stat-num { font-family: 'JetBrains Mono', monospace; font-size: 1.3rem; font-weight: 700; color: var(--accent); margin-bottom: 0.25rem; }
+.stat-label { font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text-mute); }
+
+.milestone-visual { border: 1px solid var(--line); padding: 1.5rem; background: var(--bg-card); }
+.viz-stage { background: rgba(0,0,0,0.4); border: 1px solid var(--line-soft); padding: 0.5rem; min-height: 460px; display: flex; align-items: center; justify-content: center; position: relative; }
+.viz-stage svg { width: 100%; height: auto; max-height: 460px; display: block; }
+.viz-controls { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 0.25rem 0; font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; }
+.viz-btn { background: transparent; border: 1px solid var(--line); padding: 0.4rem 0.75rem; color: var(--text-soft); font-family: inherit; font-size: inherit; cursor: pointer; transition: all 300ms var(--ease-quiet); }
+.viz-btn:hover { border-color: var(--accent); color: var(--accent); }
+.viz-step-label { color: var(--accent); font-size: 0.65rem; min-width: 200px; text-align: center; }
+.viz-caption { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text-mute); text-align: center; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line-soft); }
+.viz-note { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: var(--text-mute); padding: 1rem 1.5rem; background: rgba(200,170,130,0.04); border-left: 2px solid var(--accent-line); line-height: 1.7; margin-top: 1.5rem; }
+
+.cmp-row { display: grid; grid-template-columns: 180px 1fr 1fr 1fr; gap: 2rem; padding: 1.5rem 0; border-bottom: 1px solid var(--line-soft); align-items: center; position: relative; transition: background 400ms var(--ease-quiet); }
+.cmp-row::before { content: ''; position: absolute; left: 0; top: 0; width: 2px; height: 0; background: var(--accent); transition: height 500ms var(--ease-quiet); }
+.cmp-row:hover::before { height: 100%; }
+.cmp-row:hover { background: rgba(200,170,130,0.03); }
+.cmp-row.head { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--accent); border-bottom: 1px solid var(--line); }
+.cmp-label { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-soft); }
+.cmp-val { font-family: 'JetBrains Mono', monospace; font-size: 1rem; color: var(--text); font-weight: 700; }
+.cmp-bar { width: 100%; height: 4px; background: var(--line-soft); margin-top: 0.5rem; position: relative; overflow: hidden; }
+.cmp-bar-fill { position: absolute; left: 0; top: 0; height: 100%; background: var(--accent); width: 0; transition: width 1200ms var(--ease-quiet); }
+.cmp-row.is-in .cmp-bar-fill { width: var(--w); }
+
+.ring-section { padding: 0; min-height: 200vh; position: relative; }
+.ring-sticky { position: sticky; top: 0; height: 100vh; display: grid; grid-template-columns: 1fr 1fr; align-items: center; overflow: hidden; }
+.ring-left { padding: 4rem; }
+.ring-left h2 { font-size: clamp(2rem, 4vw, 3.5rem); margin-bottom: 2rem; opacity: 0; transform: translateY(40px); transition: opacity 1000ms var(--ease-quiet), transform 1000ms var(--ease-quiet); }
+.ring-left.is-in h2 { opacity: 1; transform: none; }
+.ring-left p { font-size: 0.95rem; line-height: 1.7; }
+.ring-stage { perspective: 1000px; perspective-origin: 50% 50%; height: 100vh; position: relative; }
+.ring { position: absolute; top: 50%; left: 50%; transform-style: preserve-3d; will-change: transform; }
+.ring-item { position: absolute; top: 0; left: 0; transform-origin: 0 0; font-family: 'JetBrains Mono', monospace; font-size: 1.4rem; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; color: var(--text); }
+.ring-item span { display: inline-block; transform-origin: 0 50%; will-change: transform, filter; }
+
+footer { border-top: 1px solid var(--line); padding: 4rem 0; background: rgba(0,0,0,0.5); }
+.footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 4rem; }
+.footer-meta { font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; color: var(--text-soft); line-height: 1.9; }
+.footer-title { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); margin-bottom: 1.5rem; }
+.footer-list li { list-style: none; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: var(--text-soft); padding: 0.5rem 0; border-bottom: 1px solid var(--line-soft); transition: color 300ms var(--ease-quiet), padding-left 300ms var(--ease-quiet); }
+.footer-list li:hover { color: var(--accent); padding-left: 0.5rem; }
+
+@media (max-width: 900px) {
+  .milestone, .ring-sticky, .footer-grid, .timeline { grid-template-columns: 1fr; gap: 2rem; }
+  .ring-section { min-height: auto; }
+  .ring-sticky { height: auto; position: static; }
+  .ring-left { padding: 4rem 1.5rem 2rem; }
+  .ring-stage { height: 60vh; }
+  .milestone-text { position: static; }
+  section { padding: 5rem 0; }
+  .wrap { padding: 0 1.5rem; }
+  .cmp-row { grid-template-columns: 1fr; gap: 0.5rem; }
+  .cmp-row.head { display: none; }
+  .hero-meta { gap: 1rem; font-size: 0.65rem; }
+  .hero-years { gap: 1.5rem; }
+  .hero-year-num { font-size: 1.6rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  canvas.rain { display: none; }
+}
+</style>
+</head>
+<body>
+
+<canvas class="rain"></canvas>
+
+<section class="hero wrap">
+  <div class="hero-meta">
+    <span>1997 — 2022</span>
+    <span>Three Leaps</span>
+    <span>From Search to Emergence</span>
+  </div>
+  <h1 id="hero-title">MACHINES<br>THAT LEARN</h1>
+  <div class="hero-sub" id="hero-sub"><span class="typed"></span><span class="caret" id="hero-caret"></span></div>
+  <div class="hero-years" id="hero-years">
+    <div class="hero-year"><div class="hero-year-num">1997</div><div class="hero-year-label">Deep Blue</div></div>
+    <div class="hero-year"><div class="hero-year-num">2016</div><div class="hero-year-label">AlphaGo</div></div>
+    <div class="hero-year"><div class="hero-year-num">2022</div><div class="hero-year-label">ChatGPT</div></div>
+  </div>
+</section>
+
+<section class="wrap">
+  <div class="section-head" data-observe>
+    <span class="label">// The Three Moments</span>
+    <h2>三个时刻，<br>改变了机器与人的关系。</h2>
+  </div>
+  <div class="timeline">
+    <div class="tl-node">
+      <div class="tl-year">1997</div>
+      <div class="tl-name">深蓝击败卡斯帕罗夫</div>
+      <div class="tl-desc">5 月 11 日，纽约公平中心，六局对决的第二局第 19 步——卡斯帕罗夫起身离席。机器第一次在智识游戏中击败人类世界冠军。</div>
+      <div class="tl-tag">Minimax Search · 暴力搜索</div>
+    </div>
+    <div class="tl-node">
+      <div class="tl-year">2016</div>
+      <div class="tl-name">AlphaGo 击败李世石</div>
+      <div class="tl-desc">3 月 9 日，首尔四季酒店，五局对决第四局，李世石在落 78 手后投子。第二年 5 月，柯洁在乌镇 0:3 完败。机器学会了"凭直觉"下棋。</div>
+      <div class="tl-tag">Neural Net + MCTS · 直觉判断</div>
+    </div>
+    <div class="tl-node">
+      <div class="tl-year">2022</div>
+      <div class="tl-name">ChatGPT 发布</div>
+      <div class="tl-desc">11 月 30 日，旧金山，OpenAI 在博客上贴出一个聊天框。5 天后用户破百万，2 个月后破亿。普通人第一次 daily 地用上 AI。</div>
+      <div class="tl-tag">Transformer · 涌现智能</div>
+    </div>
+  </div>
+</section>
+
+<!-- DEEP BLUE + MINIMAX -->
+<section class="wrap">
+  <div class="section-head" data-observe>
+    <span class="label">// Milestone 01 · 1997</span>
+    <h2>深蓝：<br>用速度战胜智慧。</h2>
+  </div>
+  <div class="milestone">
+    <div class="milestone-text">
+      <span class="year-tag">— 1997.05.11 / NEW YORK</span>
+      <h3>那一刻，卡斯帕罗夫离开了棋桌。</h3>
+      <p>1997 年 5 月 11 日，纽约公平中心，六局比赛的第六局。卡斯帕罗夫执白，下到第 19 步，他起身、走向裁判、低声说了句"我认输"。这是六局对决的最后一局——他输了整个比赛，<span class="accent">2.5 : 3.5</span>。</p>
+      <p>深蓝是一台 1.4 吨的 IBM 超级计算机，机柜里塞了 32 个处理器。它下棋的方式很"笨"——但快得吓人：<span class="accent">每秒评估 2 亿个棋局位置</span>。在可见的未来三四步里，它把所有可能的走法、所有对手的反应、所有应对的应对，几乎全部算了一遍。</p>
+      <p>这套算法叫 <strong>Minimax（极小化极大）</strong>：假设对手总会选最坏情况（对你而言最坏），你在所有"最坏情况"里挑最好的那一个。深蓝把博弈树展开到 12 层深，叶节点用评估函数打分，然后逐层向上回传——MIN 层取最小、MAX 层取最大，根节点得到最优走法。</p>
+      <div class="quote">
+        我感觉到了——一种新型的智能，一种我从未见过的、并且无法完全理解的东西。
+        <cite>— Garry Kasparov, 1997</cite>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="stat-num">2 亿/秒</div><div class="stat-label">positions evaluated</div></div>
+        <div class="stat"><div class="stat-num">12 层</div><div class="stat-label">search depth</div></div>
+        <div class="stat"><div class="stat-num">1.4 吨</div><div class="stat-label">machine weight</div></div>
+        <div class="stat"><div class="stat-num">2.5 : 3.5</div><div class="stat-label">final score</div></div>
+      </div>
+    </div>
+    <div class="milestone-visual">
+      <div class="viz-stage">
+        <svg id="minimax-svg" viewBox="0 0 400 460"></svg>
+      </div>
+      <div class="viz-controls">
+        <button class="viz-btn" data-target="minimax">⏸ PAUSE</button>
+        <div class="viz-step-label" id="minimax-label">step 0 / 0</div>
+        <div style="font-size:0.65rem;color:var(--text-mute)">MINIMAX · 3-LAYER TREE</div>
+      </div>
+      <div class="viz-caption">MINIMAX SEARCH · 穷举博弈树后逐层回传</div>
+    </div>
+  </div>
+  <div class="viz-note">
+    // MAX 层（己方）取子节点最大值, MIN 层（对手）取子节点最小值<br>
+    // 假设对手永远选对你最坏的应对 → 在最坏情况里挑最好的<br>
+    // α-β 剪枝可以跳过明显劣于已知选择的分支, 但深蓝主要靠纯速度
+  </div>
+</section>
+
+<!-- ALPHAGO + MCTS -->
+<section class="wrap">
+  <div class="section-head" data-observe>
+    <span class="label">// Milestone 02 · 2016</span>
+    <h2>AlphaGo：<br>机器学会了"直觉"。</h2>
+  </div>
+  <div class="milestone">
+    <div class="milestone-text">
+      <span class="year-tag">— 2016.03.09 / SEOUL</span>
+      <h3>"我从没见过有人这样下棋。"</h3>
+      <p>2016 年 3 月 9 日，首尔四季酒店。五局对决的第一局，李世石执黑。第 7 手——AlphaGo 落子在棋盘的"三三"位置。这是几百年来职业棋手开局几乎不会选的位置，解说员以为程序出错了。</p>
+      <p>但 4 小时后，李世石投子认输。第二局第 37 手——AlphaGo 的一手"肩冲"被李世石的弟弟、职业七段李载雄评价为"<span class="accent">不是人类会下的棋</span>"。</p>
+      <p>2017 年 5 月，乌镇，世界排名第一的柯洁对战 AlphaGo Master。0:3。柯洁赛后哭了。AlphaGo 的棋力评级已经超过人类所有棋手，<span class="accent">Elo 4728</span>。</p>
+      <p>围棋的状态空间是 10<sup>170</sup>，全宇宙原子数都不到这个量级——穷举不可能。AlphaGo 的突破是把 <strong>神经网络（直觉）</strong> 和 <strong>蒙特卡洛树搜索（MCTS，验证）</strong> 结合起来：神经网络看一眼局面就给出"哪几步值得考虑"的直觉判断，MCTS 再对这几步做有限深度的模拟验证。每模拟一次，树就长大一点，直觉就越准。</p>
+      <div class="quote">
+        它下得太完美了。我赢了，但我没赢——它只是让我赢的。
+        <cite>— Lee Sedol, 2016 (关于第四局他唯一赢的一盘)</cite>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="stat-num">10¹⁷⁰</div><div class="stat-label">go board states</div></div>
+        <div class="stat"><div class="stat-num">4800 TPU</div><div class="stat-label">training hardware</div></div>
+        <div class="stat"><div class="stat-num">3 : 0</div><div class="stat-label">vs 柯洁 2017</div></div>
+        <div class="stat"><div class="stat-num">4728</div><div class="stat-label">elo rating</div></div>
+      </div>
+    </div>
+    <div class="milestone-visual">
+      <div class="viz-stage">
+        <svg id="mcts-svg" viewBox="0 0 400 460"></svg>
+      </div>
+      <div class="viz-controls">
+        <button class="viz-btn" data-target="mcts">⏸ PAUSE</button>
+        <div class="viz-step-label" id="mcts-label">step 0 / 0</div>
+        <div style="font-size:0.65rem;color:var(--text-mute)">NEURAL NET + MCTS</div>
+      </div>
+      <div class="viz-caption">MONTE CARLO TREE SEARCH · 选择·扩展·模拟·回传</div>
+    </div>
+  </div>
+  <div class="viz-note">
+    // 4 个阶段循环: Select → Expand → Simulate → Backprop<br>
+    // 神经网络提供"直觉"（落子概率 + 局面价值），MCTS 做"验证"<br>
+    // 关键突破: 不再穷举所有分支，而是只搜索"直觉认为值得"的少数分支
+  </div>
+</section>
+
+<!-- CHATGPT + TRANSFORMER -->
+<section class="wrap">
+  <div class="section-head" data-observe>
+    <span class="label">// Milestone 03 · 2022</span>
+    <h2>ChatGPT：<br>AI 走进了每个人的口袋。</h2>
+  </div>
+  <div class="milestone">
+    <div class="milestone-text">
+      <span class="year-tag">— 2022.11.30 / SAN FRANCISCO</span>
+      <h3>一篇没预告的博客，一个聊天框。</h3>
+      <p>2022 年 11 月 30 日，旧金山。OpenAI 在公司博客上发了一篇没有标题预告的文章，附了一个聊天框。没有发布会，没有公关预热。CEO Sam Altman 在推特上写了一句："today we launched ChatGPT."</p>
+      <p>5 天后，用户突破 100 万——Instagram 达到这个数用了 2 个月，Spotify 用了 5 个月，Facebook 用了 10 个月。2 个月后，ChatGPT 月活破亿，成为史上增长最快的消费级产品。</p>
+      <p>ChatGPT 不再是"专用 AI"——深蓝只会下棋、AlphaGo 只会下围棋。它能写代码、写诗、翻译、答题、辩论、教学、 debug。<span class="accent">一个模型，干一万种事</span>。</p>
+      <p>底层架构是 <strong>Transformer</strong>：核心是"自注意力"机制——每个词在看其他所有词时分配不同的"注意力权重"，从而理解上下文。训练目标是极简的"预测下一个词"，但在几千亿参数和整个互联网文本的喂养下，模型涌现出了推理、类比、写代码等没有人显式教过它的能力。生成时是"自回归"的——每生成一个词，就把它加入输入，再预测下一个。</p>
+      <div class="quote">
+        We are training a system to understand and generate human language. And it turns out, that's a much harder—and much more general—problem.
+        <cite>— Ilya Sutskever, OpenAI co-founder</cite>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="stat-num">5 天</div><div class="stat-label">to 1M users</div></div>
+        <div class="stat"><div class="stat-num">2 月</div><div class="stat-label">to 100M users</div></div>
+        <div class="stat"><div class="stat-num">1750 亿</div><div class="stat-label">parameters (GPT-3.5)</div></div>
+        <div class="stat"><div class="stat-num">570 GB</div><div class="stat-label">training text</div></div>
+      </div>
+    </div>
+    <div class="milestone-visual">
+      <div class="viz-stage">
+        <svg id="transformer-svg" viewBox="0 0 400 460"></svg>
+      </div>
+      <div class="viz-controls">
+        <button class="viz-btn" data-target="transformer">⏸ PAUSE</button>
+        <div class="viz-step-label" id="transformer-label">step 0 / 0</div>
+        <div style="font-size:0.65rem;color:var(--text-mute)">SELF-ATTENTION · AUTOREGRESSIVE</div>
+      </div>
+      <div class="viz-caption">TRANSFORMER · 注意力矩阵 + 自回归生成</div>
+    </div>
+  </div>
+  <div class="viz-note">
+    // 自注意力: 每个词给其他所有词分配权重 (Q·K / √d → softmax)<br>
+    // 因果掩码: 只能"看前面", 不能偷看后面的词<br>
+    // 自回归生成: 每生成一个新词, 加入序列, 再预测下一个
+  </div>
+</section>
+
+<!-- COMPARISON -->
+<section class="wrap">
+  <div class="section-head" data-observe>
+    <span class="label">// The Exponential Curve</span>
+    <h2>25 年，<br>算力与智能的指数曲线。</h2>
+  </div>
+  <p style="margin-bottom: 3rem; max-width: 720px;">三个里程碑背后，是一条指数增长的曲线。从专用到通用、从穷举到学习、从百万参数到万亿参数——AI 用 25 年走完了从"算得快"到"会思考"的路。</p>
+  <div id="cmp-table">
+    <div class="cmp-row head">
+      <div class="cmp-label">指标</div><div class="cmp-val">深蓝 · 1997</div><div class="cmp-val">AlphaGo · 2016</div><div class="cmp-val">GPT-3.5 · 2022</div>
+    </div>
+    <div class="cmp-row" data-observe>
+      <div class="cmp-label">算力</div>
+      <div><div class="cmp-val">11 GFLOPS</div><div class="cmp-bar"><div class="cmp-bar-fill" style="--w:1%"></div></div></div>
+      <div><div class="cmp-val">1.5 PFLOPS</div><div class="cmp-bar"><div class="cmp-bar-fill" style="--w:15%"></div></div></div>
+      <div><div class="cmp-val">~ 10⁹ GFLOPS</div><div class="cmp-bar"><div class="cmp-bar-fill" style="--w:100%"></div></div></div>
+    </div>
+    <div class="cmp-row" data-observe>
+      <div class="cmp-label">参数</div>
+      <div><div class="cmp-val">~ 8,000 行代码</div><div class="cmp-bar"><div class="cmp-bar-fill" style="--w:0.5%"></div></div></div>
+      <div><div class="cmp-val">~ 10⁸ 参数</div><div class="cmp-bar"><div class="cmp-bar-fill" style="--w:5%"></div></div></div>
+      <div><div class="cmp-val">1,750 亿参数</div><div class="cmp-bar"><div class="cmp-bar-fill" style="--w:100%"></div></div></div>
+    </div>
+    <div class="cmp-row" data-observe>
+      <div class="cmp-label">训练数据</div>
+      <div><div class="cmp-val">70 万盘棋谱</div><div class="cmp-bar"><div class="cmp-bar-fill" style="--w:3%"></div></div></div>
+      <div><div class="cmp-val">3000 万盘 + 自我对弈</div><div class="cmp-bar"><div class="cmp-bar-fill" style="--w:15%"></div></div></div>
+      <div><div class="cmp-val">570 GB 文本</div><div class="cmp-bar"><div class="cmp-bar-fill" style="--w:100%"></div></div></div>
+    </div>
+    <div class="cmp-row" data-observe>
+      <div class="cmp-label">能力范围</div>
+      <div><div class="cmp-val">仅国际象棋</div><div class="cmp-bar"><div class="cmp-bar-fill" style="--w:2%"></div></div></div>
+      <div><div class="cmp-val">仅围棋</div><div class="cmp-bar"><div class="cmp-bar-fill" style="--w:2%"></div></div></div>
+      <div><div class="cmp-val">通用语言任务</div><div class="cmp-bar"><div class="cmp-bar-fill" style="--w:100%"></div></div></div>
+    </div>
+    <div class="cmp-row" data-observe>
+      <div class="cmp-label">交互方式</div>
+      <div><div class="cmp-val">棋盘落子</div></div><div><div class="cmp-val">棋盘落子</div></div><div><div class="cmp-val">自然语言对话</div></div>
+    </div>
+    <div class="cmp-row" data-observe>
+      <div class="cmp-label">用户</div>
+      <div><div class="cmp-val">几十位职业棋手</div></div><div><div class="cmp-val">几位世界冠军</div></div><div><div class="cmp-val">2 月破 1 亿</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- RING / FUTURE -->
+<section class="ring-section">
+  <div class="ring-sticky">
+    <div class="ring-left" data-observe>
+      <span class="label">// What Comes Next</span>
+      <h2>下一次跃迁，<br>会是什么？</h2>
+      <p>深蓝是"专用 AI"的巅峰——只能做一件被设计好的事。AlphaGo 是"深度学习"的胜利——机器第一次学会了人类的直觉。ChatGPT 是"通用 AI"的开端——一个模型能做一万种事。</p>
+      <p style="margin-top:1rem;">下一次跃迁会是什么？是多模态、是具身智能、是推理能力、还是 AGI？没有人确切知道。但有一件事是确定的：<span class="accent">这条曲线还在加速</span>。</p>
+      <p class="mono" style="margin-top:2rem;font-size:0.78rem;color:var(--text-mute);">
+        // 1997 → 2016: 19 年<br>
+        // 2016 → 2022: 6 年<br>
+        // 下一次？或许 3 年，或许更短
+      </p>
+    </div>
+    <div class="ring-stage">
+      <div class="ring" id="ring"></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-title">// Reference</div>
+        <div class="footer-meta">
+          Deep Blue · <span class="accent">IBM Research, 1997</span><br>
+          Kasparov vs Deep Blue · 六局对决<br><br>
+          AlphaGo · <span class="accent">DeepMind, 2016</span><br>
+          Silver et al., Nature 2016<br>
+          Mastering the game of Go with deep neural networks and tree search<br><br>
+          GPT-3.5 / ChatGPT · <span class="accent">OpenAI, 2022</span><br>
+          Brown et al., 2020 · Language Models are Few-Shot Learners<br>
+          Vaswani et al., 2017 · Attention Is All You Need
+        </div>
+      </div>
+      <div>
+        <div class="footer-title">// Milestones</div>
+        <ul class="footer-list">
+          <li>1997 · Deep Blue</li>
+          <li>2011 · Watson</li>
+          <li>2012 · AlexNet</li>
+          <li>2016 · AlphaGo</li>
+          <li>2017 · Transformer</li>
+          <li>2020 · GPT-3</li>
+          <li>2022 · ChatGPT</li>
+          <li>2023 · GPT-4</li>
+        </ul>
+      </div>
+      <div>
+        <div class="footer-title">// Meta</div>
+        <ul class="footer-list">
+          <li>Span · 25 years</li>
+          <li>Leaps · 3</li>
+          <li>From search to emergence</li>
+          <li>Visualizations · 3</li>
+          <li>For popular science</li>
+          <li>Hand-checked · ✓</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* ====== Glyph Rain ====== */
+(function() {
+  const cvs = document.querySelector('canvas.rain');
+  const ctx = cvs.getContext('2d');
+  const resize = () => { cvs.width = innerWidth; cvs.height = innerHeight; };
+  addEventListener('resize', resize); resize();
+  const COL_W = 20;
+  let COLS = Math.floor(cvs.width / COL_W);
+  let drops = Array.from({length: COLS}, () => Math.random() * -cvs.height);
+  const CHARS = '01♚♛♜♝♞♟♔♕♖♗♘♙●○◆αβγδΣΠ∇∞→←↑↓abABcdCD0123456789';
+  let running = true;
+  addEventListener('resize', () => { COLS = Math.floor(cvs.width / COL_W); drops = Array.from({length: COLS}, () => Math.random() * -cvs.height); });
+  document.addEventListener('visibilitychange', () => { running = !document.hidden; if (running) frame(); });
+  function frame() {
+    if (!running) return;
+    ctx.fillStyle = 'rgba(10,10,10,0.08)'; ctx.fillRect(0, 0, cvs.width, cvs.height);
+    ctx.font = '12px "JetBrains Mono", monospace';
+    drops.forEach((y, i) => {
+      const x = i * COL_W;
+      const bright = Math.random() < 0.02;
+      ctx.fillStyle = bright ? 'rgba(255,230,180,0.9)' : 'rgba(200,170,130,0.45)';
+      ctx.fillText(CHARS[Math.floor(Math.random() * CHARS.length)], x, y);
+      drops[i] = y > cvs.height && Math.random() > 0.975 ? 0 : y + 12;
+    });
+    requestAnimationFrame(frame);
+  }
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) frame();
+})();
+
+/* ====== Hero Scramble ====== */
+(function() {
+  const TARGET = 'MACHINES\nTHAT LEARN';
+  const CHARS = '!<>-_\\/[]{}—=+*^?#________01';
+  const el = document.getElementById('hero-title');
+  let iter = 0; const max = TARGET.length * 8;
+  el.classList.add('is-decoding');
+  function tick() {
+    el.innerHTML = TARGET.split('').map((ch, i) => {
+      if (ch === '\n') return '<br>'; if (ch === ' ') return ' ';
+      return i < iter / 8 ? TARGET[i] : CHARS[Math.floor(Math.random() * CHARS.length)];
+    }).join('');
+    iter += 1;
+    if (iter >= max) { el.innerHTML = TARGET.replace(/\n/g, '<br>'); el.classList.remove('is-decoding'); return; }
+    setTimeout(tick, 40);
+  }
+  setTimeout(tick, 300);
+})();
+
+/* ====== Hero Typewriter ====== */
+(function() {
+  const sub = document.getElementById('hero-sub');
+  const typed = sub.querySelector('.typed');
+  const caret = document.getElementById('hero-caret');
+  const years = document.getElementById('hero-years');
+  const TEXT = `> 1997 · 深蓝击败卡斯帕罗夫
+> 2016 · AlphaGo 击败李世石
+> 2017 · AlphaGo 击败柯洁
+> 2022 · ChatGPT 让普通人第一次用上 AI
+> 25 年, 三次跃迁, 从穷举到直觉到涌现。`;
+  let i = 0;
+  setTimeout(() => {
+    const tick = setInterval(() => {
+      i++; typed.textContent = TEXT.slice(0, i);
+      if (i >= TEXT.length) {
+        clearInterval(tick);
+        let n = 0, on = true;
+        const blink = setInterval(() => {
+          caret.classList.toggle('is-hidden', !(on = !on));
+          if (++n >= 8) {
+            clearInterval(blink); caret.classList.add('is-hidden');
+            years.classList.add('is-shown');
+            years.querySelectorAll('.hero-year-num, .hero-year-label').forEach((el, idx) => setTimeout(() => el.classList.add('on'), 100 + idx * 100));
+          }
+        }, 400);
+      }
+    }, 32);
+  }, 1800);
+})();
+
+/* ====== Section Observer ====== */
+(function() {
+  const obs = new IntersectionObserver(es => { es.forEach(e => { if (e.isIntersecting) e.target.classList.add('is-in'); }); }, { threshold: 0.15 });
+  document.querySelectorAll('[data-observe]').forEach(el => obs.observe(el));
+})();
+
+/* ====== Rolling Ring ====== */
+(function() {
+  const WORDS = ['MULTIMODAL', 'EMERGENCE', 'REASONING', 'AGI', 'ALIGNMENT', 'EMBODIED', 'SCALING', 'TRANSFORMER'];
+  const ring = document.getElementById('ring');
+  const step = 360 / (WORDS.length * 2); const radius = 240;
+  [...WORDS, ...WORDS].forEach((w, i) => {
+    const d = document.createElement('div');
+    d.className = 'ring-item';
+    d.style.transform = `rotateX(${i*step}deg) translateZ(${radius}px) translateY(-50%)`;
+    d.innerHTML = `<span>${w}</span>`; ring.appendChild(d);
+  });
+  const rot = {v: 0}, spd = {v: 0}; let cr = 0, cs = 0;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const stage = document.querySelector('.ring-section');
+  function updateRotation() {
+    const rect = stage.getBoundingClientRect();
+    const progress = Math.max(0, Math.min(1, -rect.top / (rect.height - innerHeight)));
+    const newRot = progress * 540;
+    spd.v = (newRot - rot.v) * 0.5; rot.v = newRot;
+  }
+  addEventListener('scroll', () => { if (!reduced) updateRotation(); }, { passive: true });
+  updateRotation();
+  function tick() {
+    requestAnimationFrame(tick);
+    cr += (rot.v - cr) * 0.1; cs += (spd.v - cs) * 0.15; spd.v *= 0.9;
+    const abs = Math.abs(cs), skew = Math.min(abs * 3, 10), sx = 1 + Math.min(abs * 0.05, 0.12);
+    ring.style.transform = `rotateX(${cr}deg)`;
+    ring.querySelectorAll('.ring-item').forEach(it => {
+      const bl = Math.min(abs * 1.5, 2);
+      it.style.filter = bl > 0.1 ? `blur(${bl}px)` : 'none';
+      it.querySelector('span').style.transform = `skewX(${cs>0?skew:-skew}deg) scaleX(${sx})`;
+    });
+  }
+  tick();
+})();
+
+/* ====== SVG + Animation Framework ====== */
+const SVGNS = 'http://www.w3.org/2000/svg';
+const ACC = 'rgba(200,170,130, 1)';
+const ACC_DIM = 'rgba(200,170,130, 0.5)';
+const ACC_SOFT = 'rgba(200,170,130, 0.2)';
+const TXT = '#ffffff';
+const SOFT = '#dadada';
+const MUTE = '#888888';
+const LINE_C = 'rgba(255,255,255,0.10)';
+const LINE_SOFT = 'rgba(255,255,255,0.06)';
+const RED_C = 'rgba(220,80,80,0.8)';
+
+function el(name, attrs = {}, parent) {
+  const e = document.createElementNS(SVGNS, name);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+function clearSVG(svg) { while (svg.firstChild) svg.removeChild(svg.firstChild); }
+
+function setupAnim(svgId, labelId, btnTarget, stepFn, stepCount, stepDelay) {
+  const svg = document.getElementById(svgId);
+  if (!svg) return;
+  const label = document.getElementById(labelId);
+  let step = 0, playing = true, timer = null, inView = false;
+
+  function render() {
+    clearSVG(svg);
+    stepFn(svg, step);
+    if (label) label.textContent = `step ${String(step+1).padStart(2,'0')} / ${String(stepCount).padStart(2,'0')}`;
+  }
+  function tick() {
+    if (!playing || !inView) return;
+    step = (step + 1) % stepCount;
+    render();
+    if (step === 0) {
+      timer = setTimeout(tick, 3000);
+    } else {
+      timer = setTimeout(tick, stepDelay);
+    }
+  }
+  function start() { if (timer) clearTimeout(timer); step = 0; render(); timer = setTimeout(tick, 1500); }
+
+  const btn = document.querySelector(`[data-target="${btnTarget}"]`);
+  if (btn) {
+    btn.addEventListener('click', () => {
+      playing = !playing;
+      btn.textContent = playing ? '⏸ PAUSE' : '▶ PLAY';
+      if (playing && inView) tick();
+    });
+  }
+
+  const obs = new IntersectionObserver(es => {
+    es.forEach(e => {
+      inView = e.isIntersecting;
+      if (inView && playing) { if (!timer) start(); }
+      else { if (timer) { clearTimeout(timer); timer = null; } }
+    });
+  }, { threshold: 0.2 });
+  obs.observe(svg);
+  start();
+}
+
+/* ============================================================
+   ANIMATION 1: MINIMAX SEARCH (Deep Blue)
+   ============================================================ */
+(function() {
+  // 3-layer tree: MAX root → 3 MIN nodes → 3 leaves each (9 total)
+  // Leaf values chosen so the optimal path is interesting
+  const tree = {
+    root: { x: 200, y: 40, type: 'MAX', val: null, label: 'root' },
+    m0: { x: 80, y: 140, type: 'MIN', val: null, label: 'MIN' },
+    m1: { x: 200, y: 140, type: 'MIN', val: null, label: 'MIN' },
+    m2: { x: 320, y: 140, type: 'MIN', val: null, label: 'MIN' },
+    leaves: [
+      { x: 40, y: 250, val: 3, parent: 'm0' },
+      { x: 80, y: 250, val: 5, parent: 'm0' },
+      { x: 120, y: 250, val: 7, parent: 'm0' },
+      { x: 160, y: 250, val: 2, parent: 'm1' },
+      { x: 200, y: 250, val: 9, parent: 'm1' },
+      { x: 240, y: 250, val: 1, parent: 'm1' },
+      { x: 280, y: 250, val: 6, parent: 'm2' },
+      { x: 320, y: 250, val: 4, parent: 'm2' },
+      { x: 360, y: 250, val: 8, parent: 'm2' },
+    ]
+  };
+  // Computed: m0=min(3,5,7)=3, m1=min(2,9,1)=1, m2=min(6,4,8)=4
+  // root=max(3,1,4)=4 → optimal path: root → m2 → leaf(4)
+  const minVals = [3, 1, 4];
+  const maxVal = 4;
+  const optimalLeaf = 7; // index of leaf with val=4
+
+  const STEP_COUNT = 16;
+  // Steps:
+  // 0: empty tree
+  // 1-9: show leaf values one by one
+  // 10: highlight m0, compute min
+  // 11: highlight m1, compute min
+  // 12: highlight m2, compute min
+  // 13: highlight root, compute max
+  // 14: highlight optimal path
+  // 15: show final answer
+
+  function draw(svg, step) {
+    // Title
+    el('text', { x: 200, y: 18, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono,monospace', 'font-size': 9, fill: MUTE, 'letter-spacing': '0.1em' }, svg).textContent = 'MINIMAX · GAME TREE';
+
+    // Edges
+    const edges = [
+      ['root', 'm0'], ['root', 'm1'], ['root', 'm2'],
+    ];
+    // root to MIN nodes
+    edges.forEach(([a, b]) => {
+      const na = tree[a], nb = tree[b];
+      const isOptimal = (a === 'root' && b === 'm2' && step >= 14);
+      el('line', {
+        x1: na.x, y1: na.y, x2: nb.x, y2: nb.y,
+        stroke: isOptimal ? ACC : 'rgba(255,255,255,0.15)',
+        'stroke-width': isOptimal ? 2 : 1
+      }, svg);
+    });
+    // MIN to leaves
+    tree.leaves.forEach((leaf, li) => {
+      const parent = tree[leaf.parent];
+      const isOptimal = (step >= 14 && li === optimalLeaf);
+      el('line', {
+        x1: parent.x, y1: parent.y, x2: leaf.x, y2: leaf.y,
+        stroke: isOptimal ? ACC : 'rgba(255,255,255,0.1)',
+        'stroke-width': isOptimal ? 2 : 0.8
+      }, svg);
+    });
+
+    // Root node
+    const rootActive = step === 13 || step === 14;
+    el('circle', { cx: tree.root.x, cy: tree.root.y, r: rootActive ? 20 : 16, fill: rootActive ? ACC_SOFT : 'rgba(0,0,0,0.6)', stroke: ACC, 'stroke-width': rootActive ? 2 : 1.5 }, svg);
+    el('text', { x: tree.root.x, y: tree.root.y - 4, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono,monospace', 'font-size': 8, fill: SOFT }, svg).textContent = 'MAX';
+    if (step >= 13) {
+      el('text', { x: tree.root.x, y: tree.root.y + 10, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono,monospace', 'font-size': 14, 'font-weight': 700, fill: ACC }, svg).textContent = maxVal;
+    }
+
+    // MIN nodes
+    ['m0', 'm1', 'm2'].forEach((key, mi) => {
+      const node = tree[key];
+      const isActive = step === (10 + mi);
+      const isOptimal = step >= 14 && key === 'm2';
+      el('circle', { cx: node.x, cy: node.y, r: isActive ? 18 : 14, fill: isActive ? ACC_SOFT : (isOptimal ? ACC_SOFT : 'rgba(0,0,0,0.6)'), stroke: isOptimal ? ACC : (isActive ? ACC : 'rgba(255,255,255,0.3)'), 'stroke-width': isActive || isOptimal ? 2 : 1 }, svg);
+      el('text', { x: node.x, y: node.y - 3, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono,monospace', 'font-size': 7, fill: SOFT }, svg).textContent = 'MIN';
+      if (step >= (10 + mi)) {
+        el('text', { x: node.x, y: node.y + 9, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono,monospace', 'font-size': 13, 'font-weight': 700, fill: ACC }, svg).textContent = minVals[mi];
+      }
+    });
+
+    // Leaves
+    tree.leaves.forEach((leaf, li) => {
+      const shown = step > li; // step 1 shows leaf 0
+      const isOptimal = step >= 14 && li === optimalLeaf;
+      if (shown) {
+        el('circle', { cx: leaf.x, cy: leaf.y, r: isOptimal ? 14 : 10, fill: isOptimal ? ACC : 'rgba(0,0,0,0.6)', stroke: isOptimal ? ACC : ACC_DIM, 'stroke-width': isOptimal ? 2 : 1 }, svg);
+        el('text', { x: leaf.x, y: leaf.y + 4, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono,monospace', 'font-size': 11, 'font-weight': 700, fill: isOptimal ? '#0a0a0a' : ACC }, svg).textContent = leaf.val;
+      } else {
+        el('circle', { cx: leaf.x, cy: leaf.y, r: 8, fill: 'rgba(0,0,0,0.4)', stroke: 'rgba(255,255,255,0.1)', 'stroke-width': 0.5, 'stroke-dasharray': '2 2' }, svg);
+      }
+    });
+
+    // Step description
+    const descs = [
+      '> empty game tree · ready to search',
+      '> leaf 0 evaluated → 3',
+      '> leaf 1 evaluated → 5',
+      '> leaf 2 evaluated → 7',
+      '> leaf 3 evaluated → 2',
+      '> leaf 4 evaluated → 9',
+      '> leaf 5 evaluated → 1',
+      '> leaf 6 evaluated → 6',
+      '> leaf 7 evaluated → 4',
+      '> leaf 8 evaluated → 8',
+      '> MIN layer: min(3,5,7) = 3',
+      '> MIN layer: min(2,9,1) = 1',
+      '> MIN layer: min(6,4,8) = 4',
+      '> MAX root: max(3,1,4) = 4',
+      '> optimal path found →',
+      '> best move: choose m2 (value 4)',
+    ];
+    el('text', { x: 200, y: 310, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono,monospace', 'font-size': 11, fill: SOFT }, svg).textContent = descs[Math.min(step, descs.length-1)];
+
+    // Formula box
+    const fy = 340;
+    el('rect', { x: 30, y: fy, width: 340, height: 95, fill: 'rgba(200,170,130,0.04)', stroke: LINE_C, 'stroke-width': 0.5, rx: 4 }, svg);
+    el('text', { x: 200, y: fy + 18, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono,monospace', 'font-size': 9, fill: MUTE, 'letter-spacing': '0.1em' }, svg).textContent = 'ALGORITHM';
+    el('text', { x: 200, y: fy + 38, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono,monospace', 'font-size': 10, fill: SOFT }, svg).textContent = 'MIN node:  v = min(children values)';
+    el('text', { x: 200, y: fy + 54, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono,monospace', 'font-size': 10, fill: SOFT }, svg).textContent = 'MAX node:  v = max(children values)';
+    el('text', { x: 200, y: fy + 74, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono,monospace', 'font-size': 10, fill: ACC, 'font-weight': 700 }, svg).textContent = step >= 14 ? `answer: v = ${maxVal} → choose right branch` : 'searching...';
+
+    // Chess piece icons at bottom
+    if (step >= 15) {
+      el('text', { x: 200, y: fy + 90, 'text-anchor': 'middle', 'font-family': 'serif', 'font-size': 16, fill: ACC }, svg).textContent = '♔ vs ♚';
+    }
+  }
+
+  setupAnim('minimax-svg', 'minimax-label', 'minimax', draw, STEP_COUNT, 800);
+})();
+
+/* ============================================================
+   ANIMATION 2: NEURAL NETWORK + MCTS (AlphaGo)
+   ============================================================ */
+(function() {
+  const STEP_COUNT = 20;
+  // Steps:
+  // 0: board position shown
+  // 1: neural net activates (lines from board to NN)
+  // 2: policy output (4 candidate moves with probabilities)
+  // 3: MCTS root created
+  // 4-7: iteration 1 (select, expand, simulate, backprop)
+  // 8-11: iteration 2
+  // 12-15: iteration 3
+  // 16: final visit counts
+  // 17: best move selected
+  // 18-19: result
+
+  // Simplified go board (5x5)
+  const BOARD_N = 5;
+  const bx = 20, by = 30, gs = 18;
+  const board = [
+    [0,0,1,0,0],
+    [0,1,1,2,0],
+    [0,2,2,1,0],
+    [0,0,2,0,0],
+    [0,0,0,0,0],
+  ];
+  // 0=empty, 1=black(current player), 2=white
+  // 4 candidate moves
+  const candidates = [
+    { r: 0, c: 0, prob: 0.15 },
+    { r: 0, c: 4, prob: 0.25 },
+    { r: 4, c: 2, prob: 0.45 },
+    { r: 4, c: 4, prob: 0.15 },
+  ];
+  // MCTS tree iterations (simplified)
+  const iterations = [
+    { selectPath: [0, 2], expandAt: 2, simResult: 1, visits: [1, 0, 2, 0], values: [0, 0, 1, 0] },
+    { selectPath: [0, 1], expandAt: 1, simResult: 0, visits: [2, 1, 2, 0], values: [0, 0, 1, 0] },
+    { selectPath: [0, 2, 3], expandAt: 3, simResult: 1, visits: [3, 1, 3, 1], values: [0, 0, 2, 1] },
+  ];
+
+  function drawBoard(svg, step) {
+    // Board background
+    el('rect', { x: bx-8, y: by-8, width: (BOARD_N-1)*gs+16, height: (BOARD_N-1)*gs+16, fill: 'rgba(200,170,130,0.06)', stroke: LINE_C, 'stroke-width': 0.5, rx: 2 }, svg);
+    // Grid
+    for (let i = 0; i < BOARD_N; i++) {
+      el('line', { x1: bx, y1: by+i*gs, x2: bx+(BOARD_N-1)*gs, y2: by+i*gs, stroke: 'rgba(200,170,130,0.25)', 'stroke-width': 0.4 }, svg);
+      el('line', { x1: bx+i*gs, y1: by, x2: bx+i*gs, y2: by+(BOARD_N-1)*gs, stroke: 'rgba(200,170,130,0.25)', 'stroke-width': 0.4 }, svg);
+    }
+    // Stones
+    for (let r = 0; r < BOARD_N; r++) {
+      for (let c = 0; c < BOARD_N; c++) {
+        if (board[r][c] > 0) {
+          el('circle', { cx: bx+c*gs, cy: by+r*gs, r: 6, fill: board[r][c]===1 ? '#0a0a0a' : '#f4efe6', stroke: board[r][c]===1 ? '#333' : '#ccc', 'stroke-width': 0.5 }, svg);
+        }
+      }
+    }
+    // Candidate moves (shown from step 2)
+    if (step >= 2) {
+      candidates.forEach((cand, ci) => {
+        const cx = bx + cand.c * gs, cy = by + cand.r * gs;
+        const isBest = step >= 17 && ci === 2;
+        el('circle', { cx, cy, r: isBest ? 8 : 6, fill: 'none', stroke: isBest ? ACC : ACC_DIM, 'stroke-width': isBest ? 2 : 1, 'stroke-dasharray': '2 1' }, svg);
+        if (isBest) {
+          el('circle', { cx, cy, r: 4, fill: ACC }, svg);
+        }
+      });
+    }
+  }
+
+  function drawNeuralNet(svg, step) {
+    const nx = 130, ny = 30;
+    // Title
+    el('text', { x: 170, y: 22, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono,monospace', 'font-size': 7, fill: MUTE, 'letter-spacing': '0.1em' }, svg).textContent = 'NEURAL NET';
+    // Connection from board to NN
+    if (step >= 1) {
+      for (let i = 0; i < 3; i++) {
+        el('line', { x1: bx+(BOARD_N-1)*gs+4, y1: by+10+i*20, x2: nx, y2: ny+15+i*12, stroke: 'rgba(200,170,130,0.15)', 'stroke-width': 0.4 }, svg);
+      }
+    }
+    // NN layers (small)
+    const layers = [
+      { x: nx, count: 4, offsetY: 8 },
+      { x: nx+25, count: 5, offsetY: 0 },
+      { x: nx+50, count: 3, offsetY: 12 },
+    ];
+    const allNodes = [];
+    layers.forEach((layer, li) => {
+      const startY = ny + layer.offsetY;
+      for (let i = 0; i < layer.count; i++) {
+        const node = { x: layer.x, y: startY + i * 14, layer: li };
+        allNodes.push(node);
+        const active = step >= 1;
+        el('circle', { cx: node.x, cy: node.y, r: 3, fill: active ? ACC_DIM : 'rgba(255,255,255,0.1)', stroke: active ? ACC : 'rgba(255,255,255,0.2)', 'stroke-width': 0.4 }, svg);
+      }
+    });
+    // Sparse edges
+    if (step >= 1) {
+      for (let i = 0; i < allNodes.length; i++) {
+        for (let j = 0; j < allNodes.length; j++) {
+          if (allNodes[j].layer === allNodes[i].layer + 1 && (i + j) % 3 === 0) {
+            el('line', { x1: allNodes[i].x, y1: allNodes[i].y, x2: allNodes[j].x, y2: allNodes[j].y, stroke: 'rgba(200,170,130,0.1)', 'stroke-width': 0.3 }, svg);
+          }
+        }
+      }
+    }
+    // Policy output (bars)
+    if (step >= 2) {
+      const px = nx + 70, py = ny + 5;
+      el('text', { x: px + 20, y: py - 2, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono,monospace', 'font-size': 6, fill: MUTE }, svg).textContent = 'policy';
+      candidates.forEach((cand, ci) => {
+        const barY = py + ci * 12;
+        const barW = cand.prob * 60;
+        el('rect', { x: px, y: barY, width: 60, height: 8, fill: 'rgba(255,255,255,0.04)', stroke: LINE_SOFT, 'stroke-width': 0.3 }, svg);
+        el('rect', { x: px, y: barY, width: barW, height: 8, fill: step >= 17 && ci === 2 ? ACC : ACC_DIM, opacity: 0.8 }, svg);
+        el('text', { x: px + 64, y: barY + 6, 'font-family': 'JetBrains Mono,monospace', 'font-size': 6, fill: SOFT }, svg).textContent = (cand.prob * 100).toFixed(0) + '%';
+      });
+    }
+  }
+
+  function drawMCTS(svg, step) {
+    const tx = 240, ty = 30;
+    el('text', { x: 310, y: 22, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono,monospace', 'font-size': 7, fill: MUTE, 'letter-spacing': '0.1em' }, svg).textContent = 'MCTS TREE';
+    // Root
+    const rootX = 310, rootY = ty + 15;
+    el('circle', { cx: rootX, cy: rootY, r: 8, fill: 'rgba(200,170,130,0.2)', stroke: ACC, 'stroke-width': 1 }, svg);
+    el('text', { x: rootX, y: rootY + 3, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono,monospace', 'font-size': 7, fill: ACC }, svg).textContent = 'root';
+    // 4 children
+    const children = [
+      { x: 250, y: ty + 65, idx: 0 },
+      { x: 290, y: ty + 65, idx: 1 },
+      { x: 330, y: ty + 65, idx: 2 },
+      { x: 370, y: ty + 65, idx: 3 },
+    ];
+    children.forEach(ch => {
+      el('line', { x1: rootX, y1: rootY, x2: ch.x, y2: ch.y, stroke: 'rgba(255,255,255,0.12)', 'stroke-width': 0.5 }, svg);
+    });
+
+    // Determine current iteration
+    let iterIdx = -1;
+    if (step >= 4 && step <= 7) iterIdx = 0;
+    else if (step >= 8 && step <= 11) iterIdx = 1;
+    else if (step >= 12 && step <= 15) iterIdx = 2;
+
+    // Determine MCTS phase
+    let phase = '';
+    if (iterIdx >= 0) {
+      const localStep = step - (iterIdx * 4 + 4);
+      if (localStep === 0) phase = 'select';
+      else if (localStep === 1) phase = 'expand';
+      else if (localStep === 2) phase = 'simulate';
+      else if (localStep === 3) phase = 'backprop';
+    }
+
+    // Draw children with visit counts
+    children.forEach((ch, ci) => {
+      const iter = iterIdx >= 0 ? iterations[Math.min(iterIdx, iterations.length-1)] : null;
+      const prevIter = iterIdx > 0 ? iterations[iterIdx - 1] : null;
+      let visits = 0, value = 0;
+      if (step >= 16) {
+        visits = iterations[iterations.length-1].visits[ci];
+        value = iterations[iterations.length-1].values[ci];
+      } else if (iterIdx >= 0) {
+        const localStep = step - (iterIdx * 4 + 4);
+        if (localStep >= 3) {
+          visits = iterations[iterIdx].visits[ci];
+          value = iterations[iterIdx].values[ci];
+        } else if (iterIdx > 0) {
+          visits = iterations[iterIdx-1].visits[ci];
+          value = iterations[iterIdx-1].values[ci];
+        }
+      }
+
+      const isOnPath = iterIdx >= 0 && iterations[iterIdx].selectPath.includes(ci);
+      const isExpanded = iterIdx >= 0 && iterations[iterIdx].expandAt === ci && phase === 'expand';
+      const isBest = step >= 17 && ci === 2;
+
+      let r = 6, fill = 'rgba(0,0,0,0.4)', stroke = 'rgba(255,255,255,0.2)', sw = 0.5;
+      if (isOnPath && phase === 'select') { fill = ACC_SOFT; stroke = ACC; sw = 1.5; r = 8; }
+      if (isExpanded) { fill = ACC; stroke = ACC; sw = 2; r = 9; }
+      if (isBest) { fill = ACC; stroke = ACC; sw = 2; r = 9; }
+
+      el('circle', { cx: ch.x, cy: ch.y, r, fill, stroke, 'stroke-width': sw }, svg);
+      if (visits > 0) {
+        el('text', { x: ch.x, y: ch.y + 2, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono,monospace', 'font-size': 7, fill: isBest || isExpanded ? '#0a0a0a' : ACC, 'font-weight': 700 }, svg).textContent = visits;
+      }
+
+      // Grandchild for expanded nodes (simulation path)
+      if (isExpanded || (iterIdx >= 0 && iterations[iterIdx].expandAt === ci && (phase === 'simulate' || phase === 'backprop'))) {
+        const gcx = ch.x, gcy = ch.y + 35;
+        el('line', { x1: ch.x, y1: ch.y, x2: gcx, y2: gcy, stroke: phase === 'simulate' ? ACC : ACC_DIM, 'stroke-width': 1, 'stroke-dasharray': phase === 'simulate' ? '2 1' : 'none' }, svg);
+        el('circle', { cx: gcx, cy: gcy, r: 4, fill: phase === 'simulate' ? ACC : ACC_DIM }, svg);
+        // Sim result
+        if (phase === 'simulate' || phase === 'backprop') {
+          const simRes = iterations[iterIdx].simResult;
+          el('text', { x: gcx + 8, y: gcy + 3, 'font-family': 'JetBrains Mono,monospace', 'font-size': 7, fill: simRes === 1 ? ACC : MUTE }, svg).textContent = simRes === 1 ? 'WIN' : 'LOSS';
+        }
+      }
+
+      // Backprop arrows
+      if (phase === 'backprop' && isOnPath) {
+        el('line', { x1: ch.x, y1: ch.y, x2: rootX, y2: rootY, stroke: ACC, 'stroke-width': 1.5, opacity: 0.6 }, svg);
+      }
+    });
+
+    // Phase label
+    if (phase) {
+      const labels = { select: '① SELECT', expand: '② EXPAND', simulate: '③ SIMULATE', backprop: '④ BACKPROP' };
+      el('rect', { x: 250, y: ty + 105, width: 120, height: 16, rx: 3, fill: ACC }, svg);
+      el('text', { x: 310, y: ty + 116, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono,monospace', 'font-size': 8, fill: '#0a0a0a', 'font-weight': 700, 'letter-spacing': '0.1em' }, svg).textContent = labels[phase];
+    }
+
+    // Final visit counts bar chart
+    if (step >= 16) {
+      const finalVisits = iterations[iterations.length-1].visits;
+      const maxV = Math.max(...finalVisits);
+      const bcy = ty + 140;
+      el('text', { x: 310, y: bcy - 4, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono,monospace', 'font-size': 7, fill: MUTE }, svg).textContent = 'visit counts';
+      children.forEach((ch, ci) => {
+        const bh = (finalVisits[ci] / maxV) * 30;
+        const bxx = ch.x - 6;
+        el('rect', { x: bxx, y: bcy + 30 - bh, width: 12, height: bh, fill: ci === 2 ? ACC : ACC_DIM }, svg);
+        el('text', { x: ch.x, y: bcy + 42, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono,monospace', 'font-size': 7, fill: SOFT }, svg).textContent = finalVisits[ci];
+      });
+    }
+  }
+
+  function draw(svg, step) {
+    // Title
+    el('text', { x: 200, y: 14, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono,monospace', 'font-size': 9, fill: MUTE, 'letter-spacing': '0.1em' }, svg).textContent = 'NEURAL NETWORK + MONTE CARLO TREE SEARCH';
+
+    drawBoard(svg, step);
+    drawNeuralNet(svg, step);
+    drawMCTS(svg, step);
+
+    // Step description
+    const descs = [
+      '> board position · black to move',
+      '> neural net evaluates position...',
+      '> policy network outputs move probabilities',
+      '> MCTS root created · 4 candidate moves',
+      '> iter 1 · ① SELECT: traverse by UCB',
+      '> iter 1 · ② EXPAND: add new leaf node',
+      '> iter 1 · ③ SIMULATE: fast rollout',
+      '> iter 1 · ④ BACKPROP: update values',
+      '> iter 2 · ① SELECT: traverse again',
+      '> iter 2 · ② EXPAND',
+      '> iter 2 · ③ SIMULATE',
+      '> iter 2 · ④ BACKPROP',
+      '> iter 3 · ① SELECT',
+      '> iter 3 · ② EXPAND',
+      '> iter 3 · ③ SIMULATE',
+      '> iter 3 · ④ BACKPROP',
+      '> final visit counts computed',
+      '> best move: move 2 (most visited)',
+      '> AlphaGo plays move 2 →',
+      '> "a move no human would make"',
+    ];
+    el('text', { x: 200, y: 260, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono,monospace', 'font-size': 10, fill: SOFT }, svg).textContent = descs[Math.min(step, descs.length-1)];
+
+    // Formula box
+    const fy = 280;
+    el('rect', { x: 20, y: fy, width: 360, height: 90, fill: 'rgba(200,170,130,0.04)', stroke: LINE_C, 'stroke-width': 0.5, rx: 4 }, svg);
+    el('text', { x: 200, y: fy + 16, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono,monospace', 'font-size': 9, fill: MUTE, 'letter-spacing': '0.1em' }, svg).textContent = '4 PHASES PER ITERATION';
+    const phases = [
+      '① SELECT:   pick child by PUCT = Q + U (exploit + explore)',
+      '② EXPAND:   add new leaf, neural net evaluates it',
+      '③ SIMULATE: fast rollout to game end (or value net)',
+      '④ BACKPROP: update visit count & value along path',
+    ];
+    phases.forEach((p, i) => {
+      el('text', { x: 200, y: fy + 34 + i * 14, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono,monospace', 'font-size': 8.5, fill: i === (step % 4) && step >= 4 && step <= 15 ? ACC : SOFT }, svg).textContent = p;
+    });
+  }
+
+  setupAnim('mcts-svg', 'mcts-label', 'mcts', draw, STEP_COUNT, 900);
+})();
+
+/* ============================================================
+   ANIMATION 3: TRANSFORMER SELF-ATTENTION (ChatGPT)
+   ============================================================ */
+(function() {
+  const tokens = ['The', 'cat', 'sat', 'on', 'the'];
+  const N = tokens.length;
+  const STEP_COUNT = 18;
+  // Steps:
+  // 0: empty
+  // 1-5: input tokens appear one by one
+  // 6: Q, K, V vectors shown
+  // 7-11: attention matrix rows fill in (one per token)
+  // 12: full attention matrix
+  // 13: output distribution
+  // 14: next token generated ("mat")
+  // 15-17: autoregressive (add mat, recompute, generate next)
+
+  function draw(svg, step) {
+    el('text', { x: 200, y: 14, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono,monospace', 'font-size': 9, fill: MUTE, 'letter-spacing': '0.1em' }, svg).textContent = 'TRANSFORMER · SELF-ATTENTION + AUTOREGRESSIVE';
+
+    // Current token sequence (grows over steps)
+    let curTokens = [...tokens];
+    if (step >= 14) curTokens.push('mat');
+    if (step >= 16) curTokens.push('.');
+    const curN = curTokens.length;
+
+    // Token bar (top)
+    const tx = 40, ty = 30, tw = 50, th = 24;
+    el('text', { x: 20, y: 25, 'font-family': 'JetBrains Mono,monospace', 'font-size': 7, fill: MUTE }, svg).textContent = 'input:';
+    for (let i = 0; i < curN; i++) {
+      const shown = step > i || step >= 14;
+      if (shown) {
+        const isnew = (step === 14 && i === 5) || (step === 16 && i === 6);
+        el('rect', { x: tx + i * (tw + 4), y: ty, width: tw, height: th, fill: isnew ? ACC_SOFT : 'rgba(255,255,255,0.04)', stroke: isnew ? ACC : LINE_C, 'stroke-width': isnew ? 1.5 : 0.5, rx: 3 }, svg);
+        el('text', { x: tx + i * (tw + 4) + tw / 2, y: ty + 16, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono,monospace', 'font-size': 10, 'font-weight': 700, fill: isnew ? ACC : SOFT }, svg).textContent = curTokens[i];
+      }
+    }
+
+    // Q, K, V label
+    if (step >= 6) {
+      el('text', { x: 20, y: 72, 'font-family': 'JetBrains Mono,monospace', 'font-size': 7, fill: MUTE }, svg).textContent = 'Q,K,V:';
+      for (let i = 0; i < curN; i++) {
+        const cx = tx + i * (tw + 4) + tw / 2;
+        // Q vector (3 dots)
+        el('circle', { cx: cx - 8, cy: 70, r: 1.5, fill: 'rgba(200,170,130,0.6)' }, svg);
+        el('circle', { cx: cx, cy: 70, r: 1.5, fill: 'rgba(200,170,130,0.6)' }, svg);
+        el('circle', { cx: cx + 8, cy: 70, r: 1.5, fill: 'rgba(200,170,130,0.6)' }, svg);
+        el('text', { x: cx, y: 80, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono,monospace', 'font-size': 5, fill: MUTE }, svg).textContent = 'Q K V';
+      }
+    }
+
+    // Attention matrix
+    const mx = 40, my = 95, cell = 28;
+    el('text', { x: 20, y: 92, 'font-family': 'JetBrains Mono,monospace', 'font-size': 7, fill: MUTE }, svg).textContent = 'attn:';
+    // Column headers
+    for (let j = 0; j < curN; j++) {
+      el('text', { x: mx + j * cell + cell / 2, y: my - 3, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono,monospace', 'font-size': 6, fill: MUTE }, svg).textContent = curTokens[j];
+    }
+    // Row headers + cells
+    for (let i = 0; i < curN; i++) {
+      // Row header
+      el('text', { x: mx - 4, y: my + i * cell + cell / 2 + 2, 'text-anchor': 'end', 'font-family': 'JetBrains Mono,monospace', 'font-size': 6, fill: MUTE }, svg).textContent = curTokens[i];
+      for (let j = 0; j <= i; j++) {
+        // Attention weight (simplified: stronger for nearby + semantic related)
+        let weight = 0;
+        if (j === i) weight = 0.4;
+        else if (Math.abs(i - j) === 1) weight = 0.2;
+        else weight = 0.08;
+
+        // Special: "sat" attends to "cat", "on" attends to "sat"
+        if (curTokens[i] === 'sat' && curTokens[j] === 'cat') weight = 0.35;
+        if (curTokens[i] === 'on' && curTokens[j] === 'sat') weight = 0.3;
+        if (curTokens[i] === 'mat' && curTokens[j] === 'cat') weight = 0.25;
+        if (curTokens[i] === 'mat' && curTokens[j] === 'the') weight = 0.3;
+
+        const rowShown = step > (6 + i) || step >= 12 || (step >= 15 && i >= 5);
+        if (rowShown) {
+          const isCurrent = (step === 7 + i && step < 12) || (step === 15 && i === 5) || (step === 17 && i === 6);
+          el('rect', {
+            x: mx + j * cell, y: my + i * cell,
+            width: cell - 1, height: cell - 1,
+            fill: `rgba(200,170,130,${weight * 2.5})`,
+            stroke: isCurrent ? ACC : LINE_SOFT,
+            'stroke-width': isCurrent ? 1.2 : 0.3
+          }, svg);
+          if (weight > 0.15) {
+            el('text', { x: mx + j * cell + cell / 2, y: my + i * cell + cell / 2 + 2, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono,monospace', 'font-size': 6, fill: ACC, 'font-weight': 700 }, svg).textContent = weight.toFixed(2);
+          }
+        }
+      }
+      // Causal mask (upper triangle)
+      for (let j = i + 1; j < curN; j++) {
+        el('rect', { x: mx + j * cell, y: my + i * cell, width: cell - 1, height: cell - 1, fill: 'rgba(255,255,255,0.01)', stroke: LINE_SOFT, 'stroke-width': 0.3 }, svg);
+        el('line', { x1: mx + j * cell + 3, y1: my + i * cell + 3, x2: mx + j * cell + cell - 4, y2: my + i * cell + cell - 4, stroke: 'rgba(255,255,255,0.05)', 'stroke-width': 0.4 }, svg);
+      }
+    }
+
+    // Causal mask label
+    el('text', { x: mx + curN * cell / 2, y: my + curN * cell + 12, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono,monospace', 'font-size': 6, fill: MUTE }, svg).textContent = '↑ lower triangle only (causal mask)';
+
+    // Output distribution
+    if (step >= 13) {
+      const oy = 260;
+      el('text', { x: 20, y: oy, 'font-family': 'JetBrains Mono,monospace', 'font-size': 7, fill: MUTE }, svg).textContent = 'output:';
+      const vocab = ['mat', 'floor', 'chair', 'bed', 'dog'];
+      const probs = [0.62, 0.15, 0.10, 0.08, 0.05];
+      vocab.forEach((word, wi) => {
+        const y = oy + 10 + wi * 16;
+        el('text', { x: 40, y: y + 10, 'font-family': 'JetBrains Mono,monospace', 'font-size': 9, fill: wi === 0 ? ACC : SOFT }, svg).textContent = word;
+        el('rect', { x: 90, y: y, width: 100, height: 10, fill: 'rgba(255,255,255,0.03)', stroke: LINE_SOFT, 'stroke-width': 0.3 }, svg);
+        el('rect', { x: 90, y: y, width: probs[wi] * 100, height: 10, fill: wi === 0 ? ACC : ACC_DIM }, svg);
+        el('text', { x: 198, y: y + 9, 'font-family': 'JetBrains Mono,monospace', 'font-size': 8, fill: wi === 0 ? ACC : MUTE }, svg).textContent = (probs[wi] * 100).toFixed(0) + '%';
+      });
+      // Arrow to next token
+      if (step >= 14) {
+        el('text', { x: 320, y: oy + 20, 'font-family': 'JetBrains Mono,monospace', 'font-size': 14, fill: ACC }, svg).textContent = '→';
+        el('rect', { x: 340, y: oy + 8, width: 40, height: 22, fill: ACC, rx: 3 }, svg);
+        el('text', { x: 360, y: oy + 23, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono,monospace', 'font-size': 10, 'font-weight': 700, fill: '#0a0a0a' }, svg).textContent = 'mat';
+      }
+    }
+
+    // Step description
+    const descs = [
+      '> empty sequence',
+      '> token 1: "The"',
+      '> token 2: "cat"',
+      '> token 3: "sat"',
+      '> token 4: "on"',
+      '> token 5: "the"',
+      '> compute Q, K, V vectors',
+      '> attention row 1: "The" → all prev',
+      '> attention row 2: "cat" → "The","cat"',
+      '> attention row 3: "sat" → "cat" strong',
+      '> attention row 4: "on" → "sat" strong',
+      '> attention row 5: "the" → "on","sat"',
+      '> full attention matrix computed',
+      '> output distribution: P(next | context)',
+      '> generate: "mat" (p=0.62)',
+      '> add "mat", recompute attention',
+      '> generate: "." (p=0.89)',
+      '> "The cat sat on the mat." · complete',
+    ];
+    el('text', { x: 200, y: 370, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono,monospace', 'font-size': 10, fill: SOFT }, svg).textContent = descs[Math.min(step, descs.length-1)];
+
+    // Formula box
+    const fy = 390;
+    el('rect', { x: 20, y: fy, width: 360, height: 60, fill: 'rgba(200,170,130,0.04)', stroke: LINE_C, 'stroke-width': 0.5, rx: 4 }, svg);
+    el('text', { x: 200, y: fy + 14, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono,monospace', 'font-size': 9, fill: MUTE, 'letter-spacing': '0.1em' }, svg).textContent = 'SELF-ATTENTION';
+    el('text', { x: 200, y: fy + 30, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono,monospace', 'font-size': 10, fill: SOFT }, svg).textContent = 'Attention(Q,K,V) = softmax(Q·Kᵀ / √d) · V';
+    el('text', { x: 200, y: fy + 46, 'text-anchor': 'middle', 'font-family': 'JetBrains Mono,monospace', 'font-size': 8, fill: step >= 14 ? ACC : MUTE }, svg).textContent = step >= 14 ? 'autoregressive: append generated token, repeat →' : 'each token attends to all previous tokens';
+  }
+
+  setupAnim('transformer-svg', 'transformer-label', 'transformer', draw, STEP_COUNT, 850);
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChatGPT 后台运行模拟：自回归生成可视化</title>
+    <style>
+        body {
+            margin: 0; background-color: #0b0c10; color: #c5c6c7;
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            display: flex; flex-direction: column; align-items: center; padding: 20px;
+        }
+        header { text-align: center; max-width: 1000px; margin-bottom: 20px; }
+        h1 { color: #66fcf1; text-shadow: 0 0 10px rgba(102,252,241,0.4); margin: 0 0 5px 0; font-size: 1.8em; }
+        p.subtitle { color: #888; font-size: 0.9em; margin: 0; }
+        
+        /* 四阶段卡片 */
+        .steps-container { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; width: 1000px; margin-bottom: 20px; }
+        .step-card {
+            background: #1f2833; border: 1px solid #333; border-radius: 8px; padding: 15px;
+            transition: all 0.4s ease; opacity: 0.5; position: relative; overflow: hidden;
+        }
+        .step-card .num { font-size: 1.4em; font-weight: bold; color: #45a29e; margin-bottom: 5px; }
+        .step-card .title { font-size: 0.95em; font-weight: bold; color: #fff; margin-bottom: 8px; }
+        .step-card .desc { font-size: 0.8em; color: #aaa; line-height: 1.4; }
+        
+        .step-card.active { opacity: 1; transform: translateY(-5px); }
+        .step-card.active.s1 { border-color: #66fcf1; box-shadow: 0 0 20px rgba(102,252,241,0.3); }
+        .step-card.active.s2 { border-color: #45a29e; box-shadow: 0 0 20px rgba(69,162,158,0.3); }
+        .step-card.active.s3 { border-color: #f2a900; box-shadow: 0 0 20px rgba(242,169,0,0.3); }
+        .step-card.active.s4 { border-color: #ff2a4b; box-shadow: 0 0 20px rgba(255,42,75,0.3); }
+        .step-card.active.s1 .num { color: #66fcf1; }
+        .step-card.active.s2 .num { color: #45a29e; }
+        .step-card.active.s3 .num { color: #f2a900; }
+        .step-card.active.s4 .num { color: #ff2a4b; }
+
+        /* 画布与面板 */
+        .canvas-container {
+            border: 1px solid rgba(69, 162, 158, 0.4); border-radius: 8px; background: #050608;
+            box-shadow: 0 0 30px rgba(102, 252, 241, 0.05); overflow: hidden;
+        }
+        canvas { display: block; }
+        .edu-panel {
+            margin-top: 20px; width: 960px; background: #111820; border-left: 4px solid #f2a900;
+            border-radius: 6px; padding: 20px 25px; min-height: 60px; box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        }
+        .edu-text { font-size: 15px; line-height: 1.6; }
+        .highlight-cyan { color: #66fcf1; font-weight: bold; }
+        .highlight-gold { color: #f2a900; font-weight: bold; }
+        .highlight-red { color: #ff2a4b; font-weight: bold; }
+        .highlight-green { color: #45a29e; font-weight: bold; }
+
+        @media(max-width: 1050px) {
+            .steps-container, .canvas-container, .edu-panel { width: 95%; }
+            .steps-container { grid-template-columns: 1fr 1fr; }
+            canvas { width: 100%; height: auto; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>ChatGPT 后台运行模拟</h1>
+        <p class="subtitle">直观演示大语言模型 (LLM) 的推理机制：从输入分词到自回归生成下一个词 (Autoregressive Generation)</p>
+    </header>
+
+    <!-- 明确的四个阶段列表 -->
+    <div class="steps-container">
+        <div class="step-card s1" id="card1">
+            <div class="num">阶段 1</div>
+            <div class="title">✂️ 分词 (Tokenization)</div>
+            <div class="desc">将用户输入的句子拆解成模型词汇表中的最小单位 (Token)，如 "How" "are"。</div>
+        </div>
+        <div class="step-card s2" id="card2">
+            <div class="num">阶段 2</div>
+            <div class="title">🔢 词嵌入 (Embedding)</div>
+            <div class="desc">将离散的 Token 转化为包含语义的高维数学向量，并加入位置编码以保留词序。</div>
+        </div>
+        <div class="step-card s3" id="card3">
+            <div class="num">阶段 3</div>
+            <div class="title">🧠 多层 Transformer 计算</div>
+            <div class="desc">向量流经数十层 Transformer。每层通过 Self-Attention 让所有词互相“对话”，理解上下文关联。</div>
+        </div>
+        <div class="step-card s4" id="card4">
+            <div class="num">阶段 4</div>
+            <div class="title">🔮 采样与自回归生成</div>
+            <div class="desc">模型输出概率分布，挑出概率最高的词 (如 "you")，拼回句尾，循环上述过程直到生成完毕。</div>
+        </div>
+    </div>
+
+    <div class="canvas-container">
+        <canvas id="eduCanvas" width="1000" height="420"></canvas>
+    </div>
+
+    <div class="edu-panel">
+        <div id="eduText" class="edu-text">初始化中...</div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('eduCanvas');
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width, h = canvas.height;
+        const eduText = document.getElementById('eduText');
+        const cards = [document.getElementById('card1'), document.getElementById('card2'), document.getElementById('card3'), document.getElementById('card4')];
+
+        // --- 核心数据设定 ---
+        // 模拟一句对话的生成过程：How -> are -> you -> ? -> I -> am -> fine
+        const fullSentence = ["How", "are", "you", "?", "I", "am", "fine"];
+        let contextLen = 2; // 初始输入 "How are"
+        let predictedWord = fullSentence[contextLen]; // 当前要预测的单词 "you"
+        
+        let frameCount = 0;
+        let phase = 0; // 0:初始/等待, 1:分词, 2:嵌入, 3:计算, 4:生成
+        
+        // 坐标区域划分
+        const inputX = 80, transformerX = 250, transformerW = 450, outputX = 800;
+        const tokenY = 210;
+
+        function updateEduPanel() {
+            cards.forEach(c => c.classList.remove('active'));
+            if (phase >= 1 && phase <= 4) cards[phase-1].classList.add('active');
+
+            if (phase === 1) {
+                eduText.innerHTML = `<span class="highlight-cyan">【当前执行：阶段 1 - 分词 (Tokenization)】</span><br>后台接收到用户输入。模型并不认识完整的句子，而是利用 BPE 算法将其切分为词汇表中的 <strong>Token 序列</strong>：当前上下文为 <strong>"${fullSentence.slice(0, contextLen).join(' ')}"</strong>。`;
+            } else if (phase === 2) {
+                eduText.innerHTML = `<span class="highlight-green">【当前执行：阶段 2 - 词嵌入 (Embedding)】</span><br>每个文字 Token 被映射为几百到上万维的浮点数向量（画布中的发光球）。同时注入 <strong>位置编码 (Positional Encoding)</strong>，让模型知道 "are" 在 "How" 的后面。`;
+            } else if (phase === 3) {
+                eduText.innerHTML = `<span class="highlight-gold">【当前执行：阶段 3 - 多层 Transformer 计算】</span><br>向量数据流经堆叠的 Transformer 层（图中 3 层示意）。每一层内部爆发 <strong>Self-Attention 连线</strong>：所有词互相计算相关性，融合全局上下文信息（例如模型此时已深刻理解 "are" 的主语是 "How"）。`;
+            } else if (phase === 4) {
+                eduText.innerHTML = `<span class="highlight-red">【当前执行：阶段 4 - 采样与自回归生成】</span><br>最后一层向量送入 <strong>LM Head (语言模型头)</strong>，输出下一个词的概率分布。模型以最高概率选中 <strong>"${predictedWord}"</strong>。该词将被拼回句尾，作为新一轮的输入（自回归），循环直到生成休止符。`;
+            } else {
+                eduText.innerHTML = `准备下一轮推演...`;
+            }
+        }
+
+        // --- 绘制辅助函数 ---
+        function drawRoundedRect(x, y, w, h, r, fill, stroke, shadowColor) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+            ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y);
+            ctx.closePath();
+            if(fill) { ctx.fillStyle = fill; ctx.fill(); }
+            if(stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2; if(shadowColor) { ctx.shadowColor = shadowColor; ctx.shadowBlur = 10; } ctx.stroke(); ctx.shadowBlur = 0; }
+        }
+
+        // --- 各阶段绘制逻辑 ---
+        function drawContextTokens() {
+            let alpha = (phase === 1) ? Math.min(1, frameCount/30) : 1;
+            ctx.globalAlpha = alpha;
+            
+            fullSentence.slice(0, contextLen).forEach((word, i) => {
+                let tx = inputX + i * 70;
+                let isEmbedded = phase >= 2;
+                
+                if (!isEmbedded) {
+                    // 阶段1：方块文字
+                    drawRoundedRect(tx, tokenY - 15, 60, 30, 4, '#1f2833', '#66fcf1', null);
+                    ctx.fillStyle = '#fff'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                    ctx.fillText(word, tx + 30, tokenY);
+                    // 位置标
+                    ctx.fillStyle = '#45a29e'; ctx.font = '10px monospace'; ctx.fillText(`Pos ${i}`, tx + 30, tokenY + 28);
+                } else {
+                    // 阶段2+：发光向量球
+                    ctx.beginPath(); ctx.arc(tx + 30, tokenY, 14, 0, Math.PI*2);
+                    ctx.fillStyle = '#0b0c10'; ctx.fill(); ctx.strokeStyle = '#66fcf1'; ctx.lineWidth = 2;
+                    ctx.shadowColor = '#66fcf1'; ctx.shadowBlur = 10; ctx.stroke(); ctx.shadowBlur = 0;
+                    ctx.fillStyle = '#fff'; ctx.font = 'bold 10px sans-serif'; ctx.fillText(word, tx + 30, tokenY);
+                }
+            });
+            ctx.globalAlpha = 1;
+            if(phase === 1 || phase === 2) {
+                ctx.fillStyle = '#66fcf1'; ctx.font = '14px sans-serif'; ctx.textAlign='left'; ctx.fillText('输入上下文 (Context)', inputX, tokenY - 50);
+            }
+        }
+
+        function drawTransformerLayers() {
+            if (phase < 2) return;
+            let numLayers = 3;
+            let layerH = 280, layerY = tokenY - layerH/2;
+            
+            // 层背景
+            for(let l=0; l<numLayers; l++) {
+                let ly = layerY + l * (layerH + 15);
+                let isActive = (phase === 3) && (frameCount % 45 < 15 + l*5); // 逐层点亮效果
+                
+                ctx.fillStyle = isActive ? 'rgba(69, 162, 158, 0.1)' : 'rgba(31, 40, 51, 0.6)';
+                drawRoundedRect(transformerX, ly, transformerW, layerH, 10, ctx.fillStyle, isActive ? '#f2a900' : '#45a29e', isActive ? '#f2a900' : null);
+                
+                ctx.fillStyle = '#45a29e'; ctx.font = '12px sans-serif'; ctx.textAlign='left';
+                ctx.fillText(`Transformer Block ${l+1}`, transformerX + 15, ly + 20);
+                
+                // 内部注意力网络连线 (简化表现)
+                if (phase === 3) {
+                    ctx.strokeStyle = isActive ? 'rgba(242, 169, 0, 0.4)' : 'rgba(69, 162, 158, 0.15)';
+                    ctx.lineWidth = 1;
+                    let nodesInLayer = 5;
+                    for(let i=0; i<nodesInLayer; i++) {
+                        for(let j=0; j<nodesInLayer; j++) {
+                            let nx1 = transformerX + 40 + i * (transformerW-80)/4;
+                            let ny1 = ly + 60;
+                            let nx2 = transformerX + 40 + j * (transformerW-80)/4;
+                            let ny2 = ly + 60 + layerH - 100;
+                            
+                            if (isActive && (i===2 || j===2)) { // 中间节点活跃
+                                ctx.beginPath(); ctx.moveTo(nx1, ny1); ctx.lineTo(nx2, ny2);
+                                ctx.strokeStyle = '#f2a900'; ctx.setLineDash([3, 5]); ctx.lineDashOffset = -frameCount*2; ctx.stroke(); ctx.setLineDash([]);
+                            }
+                        }
+                    }
+                }
+            }
+            if(phase >= 2) {
+                ctx.fillStyle = '#45a29e'; ctx.font = '14px sans-serif'; ctx.textAlign='center'; ctx.fillText('深度神经网络计算 (并行处理所有 Token)', transformerX + transformerW/2, layerY - 20);
+            }
+        }
+
+        function drawOutputHead() {
+            if (phase < 4) return;
+            let pFocus = inputX + (contextLen - 1) * 70 + 30; // 最后一个 Token
+            let headX = outputX, headY = tokenY;
+            
+            // 从最后一层飞向 Output Head
+            ctx.beginPath(); ctx.moveTo(transformerX + transformerW, tokenY); ctx.lineTo(headX - 30, headY);
+            ctx.setLineDash([5, 5]); ctx.lineDashOffset = -frameCount * 3;
+            ctx.strokeStyle = '#f2a900'; ctx.lineWidth = 2; ctx.shadowColor='#f2a900'; ctx.shadowBlur=10; ctx.stroke(); ctx.setLineDash([]); ctx.shadowBlur=0;
+            
+            ctx.fillStyle = '#ff2a4b'; ctx.font = '14px sans-serif'; ctx.textAlign='left'; ctx.fillText('LM Head 预测:', headX, headY - 70);
+            
+            let candidates = [
+                { word: predictedWord, prob: 0.85, color: '#ff2a4b' },
+                { word: "we", prob: 0.10, color: '#45a29e' },
+                { word: "they", prob: 0.05, color: '#45a29e' }
+            ];
+            
+            let animRatio = Math.min(1, frameCount / 40);
+            
+            candidates.forEach((c, i) => {
+                let cy = headY - 35 + i * 40;
+                ctx.fillStyle = c.color; ctx.font = 'bold 14px sans-serif'; ctx.textAlign='left'; ctx.textBaseline='middle';
+                ctx.fillText(c.word, headX, cy);
+                
+                ctx.fillStyle = '#1f2833'; ctx.fillRect(headX + 45, cy - 8, 120, 16);
+                let barW = 120 * c.prob * animRatio;
+                ctx.fillStyle = c.color; ctx.fillRect(headX + 45, cy - 8, barW, 16);
+                
+                ctx.fillStyle = '#fff'; ctx.font = '11px monospace'; ctx.fillText(`${(c.prob * 100).toFixed(0)}%`, headX + 175, cy);
+            });
+            
+            // 最终选出的词飞回输入区
+            if (frameCount > 60) {
+                let backX = inputX + contextLen * 70;
+                let prog = Math.min(1, (frameCount - 60) / 30);
+                let bx = headX + (backX - headX) * prog;
+                ctx.beginPath(); ctx.arc(bx, headY, 14, 0, Math.PI*2);
+                ctx.fillStyle = '#0b0c10'; ctx.fill(); ctx.strokeStyle = '#ff2a4b'; ctx.lineWidth=2; ctx.stroke();
+                ctx.fillStyle = '#fff'; ctx.font = 'bold 10px sans-serif'; ctx.fillText(predictedWord, bx, headY);
+            }
+        }
+
+        // --- 主循环 ---
+        function loop() {
+            frameCount++;
+            if (frameCount % 15 === 0) updateEduPanel();
+
+            // 状态机推进与上下文更新 (自回归)
+            if (phase === 0 && frameCount > 30) { phase = 1; }
+            else if (phase === 1 && frameCount > 90) { phase = 2; frameCount = 0; } 
+            else if (phase === 2 && frameCount > 90) { phase = 3; frameCount = 0; } 
+            else if (phase === 3 && frameCount > 135) { phase = 4; frameCount = 0; } 
+            else if (phase === 4 && frameCount > 120) { 
+                // 生成完毕，拼回句尾，准备下一轮
+                contextLen++;
+                if (contextLen >= fullSentence.length) contextLen = 2; // 循环演示
+                predictedWord = fullSentence[contextLen];
+                phase = 0; frameCount = 0; 
+            } 
+
+            ctx.clearRect(0, 0, w, h);
+            drawContextTokens();
+            drawTransformerLayers();
+            drawOutputHead();
+            
+            requestAnimationFrame(loop);
+        }
+
+        loop();
+    </script>
+</body>
+</html>

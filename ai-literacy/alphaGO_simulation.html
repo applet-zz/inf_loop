@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AlphaGo 核心算法可视化：四阶段拆解</title>
+    <style>
+        body {
+            margin: 0;
+            background-color: #0b0c10;
+            color: #c5c6c7;
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+        header { text-align: center; max-width: 1000px; margin-bottom: 20px; }
+        h1 { color: #66fcf1; text-shadow: 0 0 10px rgba(102,252,241,0.4); margin: 0 0 5px 0; font-size: 1.8em; }
+        p.subtitle { color: #888; font-size: 0.9em; margin: 0; }
+        
+        /* --- 阶段列表卡片 --- */
+        .steps-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            width: 1000px;
+            margin-bottom: 20px;
+        }
+        .step-card {
+            background: #1f2833;
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 15px;
+            transition: all 0.4s ease;
+            opacity: 0.5;
+            position: relative;
+            overflow: hidden;
+        }
+        .step-card .num {
+            font-size: 1.5em; font-weight: bold; color: #45a29e; margin-bottom: 5px;
+        }
+        .step-card .title { font-size: 0.95em; font-weight: bold; color: #fff; margin-bottom: 8px; }
+        .step-card .desc { font-size: 0.8em; color: #aaa; line-height: 1.4; }
+        
+        /* 激活状态 */
+        .step-card.active {
+            opacity: 1;
+            border-color: #66fcf1;
+            box-shadow: 0 0 20px rgba(102, 252, 241, 0.2);
+            transform: translateY(-5px);
+        }
+        .step-card.active.s1 { border-color: #66fcf1; box-shadow: 0 0 20px rgba(102,252,241,0.3); }
+        .step-card.active.s2 { border-color: #45a29e; box-shadow: 0 0 20px rgba(69,162,158,0.3); }
+        .step-card.active.s3 { border-color: #f2a900; box-shadow: 0 0 20px rgba(242,169,0,0.3); }
+        .step-card.active.s4 { border-color: #ff2a4b; box-shadow: 0 0 20px rgba(255,42,75,0.3); }
+        
+        .step-card.active.s1 .num { color: #66fcf1; }
+        .step-card.active.s2 .num { color: #45a29e; }
+        .step-card.active.s3 .num { color: #f2a900; }
+        .step-card.active.s4 .num { color: #ff2a4b; }
+
+        /* --- 画布与底部面板 --- */
+        .canvas-container {
+            border: 1px solid rgba(69, 162, 158, 0.4);
+            border-radius: 8px;
+            background: #050608;
+            box-shadow: 0 0 30px rgba(102, 252, 241, 0.05);
+            overflow: hidden;
+        }
+        canvas { display: block; }
+        
+        .edu-panel {
+            margin-top: 20px;
+            width: 960px;
+            background: #111820;
+            border-left: 4px solid #f2a900;
+            border-radius: 6px;
+            padding: 20px 25px;
+            min-height: 60px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        }
+        .edu-text { font-size: 15px; line-height: 1.6; }
+        .highlight-cyan { color: #66fcf1; font-weight: bold; }
+        .highlight-gold { color: #f2a900; font-weight: bold; }
+        .highlight-red { color: #ff2a4b; font-weight: bold; }
+        .highlight-green { color: #45a29e; font-weight: bold; }
+
+        @media(max-width: 1050px) {
+            .steps-container, .canvas-container, .edu-panel { width: 95%; }
+            .steps-container { grid-template-columns: 1fr 1fr; }
+            canvas { width: 100%; height: auto; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>AlphaGo 思考过程模拟</h1>
+        <p class="subtitle">直观演示：深度神经网络 (Neural Network) 如何引导蒙特卡洛树搜索 (MCTS) 做出决策</p>
+    </header>
+
+    <!-- 1. 明确的四个阶段列表 -->
+    <div class="steps-container">
+        <div class="step-card s1" id="card1">
+            <div class="num">阶段 1</div>
+            <div class="title">🧠 神经网络评估</div>
+            <div class="desc">将当前棋盘输入深度神经网络 (Policy/Value Net)，瞬间计算最有潜力的落子候选点及胜率。</div>
+        </div>
+        <div class="step-card s2" id="card2">
+            <div class="num">阶段 2</div>
+            <div class="title">🌲 搜索树扩展</div>
+            <div class="desc">不再盲目尝试！围绕神经网络推荐的候选点，向前推演几步棋，在“大脑”中构建可能性之树。</div>
+        </div>
+        <div class="step-card s3" id="card3">
+            <div class="num">阶段 3</div>
+            <div class="title">🔄 模拟与回传</div>
+            <div class="desc">对树中分支进行自我对弈 (模拟)。胜率高的分支被反复访问 (N值增加)，不断优化策略。</div>
+        </div>
+        <div class="step-card s4" id="card4">
+            <div class="num">阶段 4</div>
+            <div class="title">⚡ 最终决策</div>
+            <div class="desc">搜索时间结束，AI 选择被访问次数最多、最稳妥的候选点，在真实棋盘上落子。</div>
+        </div>
+    </div>
+
+    <div class="canvas-container">
+        <canvas id="eduCanvas" width="1000" height="420"></canvas>
+    </div>
+
+    <div class="edu-panel">
+        <div id="eduText" class="edu-text">初始化中...</div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('eduCanvas');
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width, h = canvas.height;
+        const eduText = document.getElementById('eduText');
+        const cards = [document.getElementById('card1'), document.getElementById('card2'), document.getElementById('card3'), document.getElementById('card4')];
+
+        // --- 核心数据结构 ---
+        const BOARD = { ox: 30, oy: 40, cell: 38, size: 9 };
+        let boardState = Array(9).fill(0).map(()=>Array(9).fill(0)); 
+        boardState[4][4] = 2; boardState[2][3] = 2; boardState[6][5] = 1;
+
+        let candidates = []; 
+        let frameCount = 0;
+        let phase = 0; // 0:等待, 1:NN评估, 2:MCTS扩展, 3:模拟回传, 4:决策落子
+        
+        function getBoardXY(i, j) { return { x: BOARD.ox + i * BOARD.cell, y: BOARD.oy + j * BOARD.cell }; }
+        function getEmptyPoints() {
+            let pts = [];
+            for(let i=0; i<BOARD.size; i++) for(let j=0; j<BOARD.size; j++) if(boardState[i][j]===0) pts.push({i, j});
+            return pts;
+        }
+
+        const NN = {
+            inLayer: [{x: 420, y: 140}, {x: 420, y: 200}, {x: 420, y: 260}],
+            hidLayer: [{x: 480, y: 120}, {x: 480, y: 200}, {x: 480, y: 280}],
+            outLayer: [{x: 540, y: 160}, {x: 540, y: 240}]
+        };
+
+        function initRound() {
+            candidates = [];
+            let empties = getEmptyPoints();
+            let pts = [];
+            for(let k=0; k<3; k++) {
+                if(empties.length>0) {
+                    let idx = Math.floor(Math.random() * empties.length);
+                    pts.push(empties.splice(idx, 1)[0]);
+                }
+            }
+            let qualities = [0.85, 0.45, 0.20]; 
+            let colors = ['#66fcf1', '#f2a900', '#ff2a4b'];
+            pts.forEach((p, idx) => {
+                let bxy = getBoardXY(p.i, p.j);
+                candidates.push({
+                    id: String.fromCharCode(65+idx), 
+                    i: p.i, j: p.j, bx: bxy.x, by: bxy.y,
+                    tx: 750, ty: 90 + idx * 110, 
+                    n: 0, q: qualities[idx], color: colors[idx],
+                    r: 8, alpha: 0, leaves: []
+                });
+            });
+            candidates.forEach(c => {
+                let numLeaves = Math.floor(Math.random()*2) + 2;
+                for(let k=0; k<numLeaves; k++){
+                    c.leaves.push({ x: 880 + Math.random()*40, y: c.ty + (Math.random()-0.5)*70, alpha: 0 });
+                }
+            });
+        }
+
+        function updateEduPanel() {
+            // 更新卡片高亮
+            cards.forEach(c => c.classList.remove('active'));
+            if (phase >= 1 && phase <= 4) cards[phase-1].classList.add('active');
+
+            // 更新底部文字
+            if (phase === 1) {
+                eduText.innerHTML = `<span class="highlight-cyan">【当前执行：阶段 1 - 神经网络评估】</span><br>AI 将当前棋盘输入深度神经网络。网络瞬间计算出几个<strong>最有潜力的落子点</strong>（候选 A/B/C），并评估当前局面的胜率。这取代了人类手工编写的规则，是 AlphaGo 的“直觉”。`;
+            } else if (phase === 2) {
+                eduText.innerHTML = `<span class="highlight-green">【当前执行：阶段 2 - 蒙特卡洛树搜索扩展】</span><br>AI 不再盲目尝试所有点！而是围绕神经网络推荐的候选点，向前推演几步棋，在“大脑”中构建一棵<strong>可能性之树 (MCTS)</strong>。`;
+            } else if (phase === 3) {
+                eduText.innerHTML = `<span class="highlight-gold">【当前执行：阶段 3 - 模拟与回传】</span><br>AI 对树中的分支进行大量快速自我对弈（模拟）。<strong>胜率高的分支会被反复访问</strong>（节点 A 的 N 值疯狂增加，圆圈变大），从而将“直觉”转化为“严密逻辑”。`;
+            } else if (phase === 4) {
+                eduText.innerHTML = `<span class="highlight-red">【当前执行：阶段 4 - 最终决策】</span><br>搜索时间结束后，AI 选择被<strong>访问次数最多、最稳妥</strong>的候选点（节点 A），射出金光并在真实棋盘上落子。`;
+            } else {
+                eduText.innerHTML = `准备下一手推演...`;
+            }
+        }
+
+        function drawBoard() {
+            ctx.fillStyle = '#111820';
+            ctx.fillRect(BOARD.ox - 15, BOARD.oy - 15, BOARD.size*BOARD.cell + 30, BOARD.size*BOARD.cell + 30);
+            ctx.strokeStyle = 'rgba(102, 252, 241, 0.25)'; ctx.lineWidth = 1;
+            for(let i=0; i<BOARD.size; i++){
+                ctx.beginPath(); ctx.moveTo(BOARD.ox + i*BOARD.cell, BOARD.oy); ctx.lineTo(BOARD.ox + i*BOARD.cell, BOARD.oy + (BOARD.size-1)*BOARD.cell); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(BOARD.ox, BOARD.oy + i*BOARD.cell); ctx.lineTo(BOARD.ox + (BOARD.size-1)*BOARD.cell, BOARD.oy + i*BOARD.cell); ctx.stroke();
+            }
+            const stars = [2, 4, 6];
+            ctx.fillStyle = 'rgba(102, 252, 241, 0.5)';
+            stars.forEach(i => stars.forEach(j => { ctx.beginPath(); ctx.arc(BOARD.ox+i*BOARD.cell, BOARD.oy+j*BOARD.cell, 3, 0, Math.PI*2); ctx.fill(); }));
+            
+            for(let i=0; i<BOARD.size; i++){
+                for(let j=0; j<BOARD.size; j++){
+                    if(boardState[i][j] !== 0) {
+                        let pos = getBoardXY(i, j);
+                        ctx.beginPath(); ctx.arc(pos.x, pos.y, BOARD.cell*0.45, 0, Math.PI*2);
+                        if (boardState[i][j] === 1) { ctx.fillStyle = '#111'; ctx.shadowColor = '#66fcf1'; ctx.shadowBlur = 8; } 
+                        else { ctx.fillStyle = '#eee'; ctx.shadowColor = '#fff'; ctx.shadowBlur = 8; }
+                        ctx.fill(); ctx.shadowBlur = 0; ctx.strokeStyle = '#000'; ctx.lineWidth=1; ctx.stroke();
+                    }
+                }
+            }
+            ctx.fillStyle = '#66fcf1'; ctx.font = '14px sans-serif'; ctx.textAlign='left';
+            ctx.fillText('真实棋盘 (BOARD)', BOARD.ox, BOARD.oy - 25);
+        }
+
+        function drawNN(active) {
+            ctx.fillStyle = '#45a29e'; ctx.font = '14px sans-serif'; ctx.textAlign='center';
+            ctx.fillText('神经网络 (NN)', 480, 340);
+            let alpha = active ? 1 : 0.3;
+            let layers = [NN.inLayer, NN.hidLayer, NN.outLayer];
+            ctx.lineWidth = 1;
+            for(let l=0; l<layers.length-1; l++){
+                layers[l].forEach(n1 => layers[l+1].forEach(n2 => {
+                    ctx.beginPath(); ctx.moveTo(n1.x, n1.y); ctx.lineTo(n2.x, n2.y);
+                    ctx.strokeStyle = `rgba(69, 162, 158, ${alpha * 0.4})`; ctx.stroke();
+                }));
+            }
+            if (active) {
+                ctx.setLineDash([4, 6]); ctx.lineDashOffset = -frameCount * 1.5;
+                ctx.strokeStyle = '#66fcf1'; ctx.lineWidth = 1.5;
+                for(let l=0; l<layers.length-1; l++){
+                    layers[l].forEach(n1 => layers[l+1].forEach(n2 => { ctx.beginPath(); ctx.moveTo(n1.x, n1.y); ctx.lineTo(n2.x, n2.y); ctx.stroke(); }));
+                }
+                ctx.setLineDash([]);
+            }
+            layers.forEach(layer => {
+                layer.forEach(n => {
+                    ctx.beginPath(); ctx.arc(n.x, n.y, 8, 0, Math.PI*2);
+                    ctx.fillStyle = `rgba(11, 12, 16, ${alpha})`; ctx.fill();
+                    ctx.strokeStyle = active ? '#66fcf1' : '#45a29e'; ctx.shadowColor = '#66fcf1'; ctx.shadowBlur = active ? 10 : 0;
+                    ctx.lineWidth = 2; ctx.stroke(); ctx.shadowBlur = 0;
+                });
+            });
+        }
+
+        function drawMCTS() {
+            ctx.fillStyle = '#45a29e'; ctx.font = '14px sans-serif'; ctx.textAlign='left';
+            ctx.fillText('蒙特卡洛搜索树 (MCTS)', 620, 30);
+            let rootX = 620, rootY = 200;
+            ctx.beginPath(); ctx.arc(rootX, rootY, 12, 0, Math.PI*2);
+            ctx.fillStyle = '#1f2833'; ctx.fill(); ctx.strokeStyle = '#66fcf1'; ctx.lineWidth=2; ctx.stroke();
+            ctx.fillStyle = '#66fcf1'; ctx.font='10px monospace'; ctx.textAlign='center'; ctx.fillText('ROOT', rootX, rootY-18);
+
+            if (phase < 2) return; 
+
+            candidates.forEach(c => {
+                ctx.beginPath(); ctx.moveTo(rootX, rootY); ctx.lineTo(c.tx, c.ty);
+                ctx.strokeStyle = `rgba(102, 252, 241, ${0.4 * c.alpha})`; ctx.lineWidth = 1 + c.n*0.02; ctx.stroke();
+                
+                c.leaves.forEach(l => {
+                    ctx.beginPath(); ctx.moveTo(c.tx, c.ty); ctx.lineTo(l.x, l.y);
+                    ctx.strokeStyle = `rgba(102, 252, 241, ${0.2 * c.alpha * l.alpha})`; ctx.lineWidth=1; ctx.stroke();
+                    if (phase === 3 && c.n > 0) {
+                        ctx.beginPath(); ctx.moveTo(l.x, l.y); ctx.lineTo(c.tx, c.ty);
+                        ctx.setLineDash([3, 5]); ctx.lineDashOffset = -frameCount * 2;
+                        ctx.strokeStyle = c.color; ctx.lineWidth=1.5; ctx.stroke(); ctx.setLineDash([]);
+                    }
+                    if(l.alpha > 0) { ctx.beginPath(); ctx.arc(l.x, l.y, 4, 0, Math.PI*2); ctx.fillStyle = `rgba(69, 162, 158, ${l.alpha})`; ctx.fill(); }
+                });
+
+                if (c.alpha > 0) {
+                    ctx.beginPath(); ctx.arc(c.tx, c.ty, c.r, 0, Math.PI*2);
+                    ctx.fillStyle = '#0b0c10'; ctx.fill(); ctx.strokeStyle = c.color; ctx.lineWidth = 2.5;
+                    if(phase===4 && c.n === Math.max(...candidates.map(x=>x.n))) { ctx.shadowColor=c.color; ctx.shadowBlur=15; }
+                    ctx.stroke(); ctx.shadowBlur=0;
+                    ctx.fillStyle = c.color; ctx.font='bold 14px monospace'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(c.id, c.tx, c.ty);
+                    ctx.fillStyle = '#fff'; ctx.font='11px monospace'; ctx.textBaseline='top'; ctx.fillText(`N:${c.n}`, c.tx, c.ty + c.r + 5);
+                    ctx.fillStyle = c.color; ctx.fillText(`Q:${c.q.toFixed(2)}`, c.tx, c.ty + c.r + 18);
+                }
+            });
+        }
+
+        function drawConnections() {
+            if (phase === 1) {
+                ctx.setLineDash([4, 4]); ctx.lineDashOffset = -frameCount * 2;
+                ctx.strokeStyle = 'rgba(102, 252, 241, 0.6)'; ctx.lineWidth=1.5;
+                let bc = getBoardXY(4,4);
+                ctx.beginPath(); ctx.moveTo(bc.x, bc.y); ctx.lineTo(NN.inLayer[1].x, NN.inLayer[1].y); ctx.stroke();
+                candidates.forEach(c => {
+                    ctx.beginPath(); ctx.moveTo(NN.outLayer[1].x, NN.outLayer[1].y); ctx.lineTo(c.bx, c.by); ctx.stroke();
+                    ctx.beginPath(); ctx.arc(c.bx, c.by, BOARD.cell*0.45 + 4 + Math.sin(frameCount*0.2)*2, 0, Math.PI*2);
+                    ctx.strokeStyle = c.color; ctx.stroke();
+                });
+                ctx.setLineDash([]);
+            }
+            if (phase === 4) {
+                let best = candidates.reduce((prev, current) => (prev.n > current.n) ? prev : current);
+                ctx.beginPath(); ctx.moveTo(best.tx, best.ty); ctx.lineTo(best.bx, best.by);
+                ctx.setLineDash([6, 6]); ctx.lineDashOffset = -frameCount * 3;
+                ctx.strokeStyle = '#f2a900'; ctx.lineWidth = 3; ctx.shadowColor='#f2a900'; ctx.shadowBlur=10;
+                ctx.stroke(); ctx.setLineDash([]); ctx.shadowBlur=0;
+                let animR = (frameCount % 120) / 120 * (BOARD.cell*0.45);
+                if(animR > 0) {
+                    ctx.beginPath(); ctx.arc(best.bx, best.by, animR, 0, Math.PI*2);
+                    ctx.fillStyle = '#111'; ctx.shadowColor='#66fcf1'; ctx.shadowBlur=10; ctx.fill(); ctx.shadowBlur=0; ctx.strokeStyle='#000'; ctx.stroke();
+                }
+            }
+        }
+
+        function loop() {
+            frameCount++;
+            if (frameCount % 15 === 0) updateEduPanel();
+
+            if (phase === 0 && frameCount > 30) { phase = 1; initRound(); }
+            else if (phase === 1 && frameCount > 120) { phase = 2; } 
+            else if (phase === 2 && frameCount > 180) { 
+                phase = 3; 
+                candidates.forEach(c => c.alpha = 1); 
+                candidates.forEach(c => c.leaves.forEach(l => l.alpha = 1));
+            } 
+            else if (phase === 3 && frameCount > 400) { phase = 4; } 
+            else if (phase === 4 && frameCount > 550) { 
+                let best = candidates.reduce((prev, current) => (prev.n > current.n) ? prev : current);
+                boardState[best.i][best.j] = 1; 
+                let empties = getEmptyPoints();
+                if(empties.length > 0) { let rp = empties[Math.floor(Math.random()*empties.length)]; boardState[rp.i][rp.j] = 2; }
+                phase = 0; frameCount = 0; 
+            } 
+
+            if (phase === 3 && frameCount % 8 === 0) {
+                candidates[0].n += Math.floor(Math.random()*20) + 10; 
+                candidates[1].n += Math.floor(Math.random()*5) + 2;   
+                candidates[2].n += Math.floor(Math.random()*2);       
+                candidates.forEach(c => c.r = 8 + Math.sqrt(c.n) * 1.2); 
+            }
+
+            ctx.clearRect(0, 0, w, h);
+            drawBoard();
+            drawNN(phase === 1);
+            drawMCTS();
+            drawConnections();
+            requestAnimationFrame(loop);
+        }
+
+        loop();
+    </script>
+</body>
+</html>

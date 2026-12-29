@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI+数学 · 科普教育</title>
+<style>
+:root{
+  --bg:#07080c; --ink:#f2f5fa; --dim:#9aa5b8; --dim2:#6b7688;
+  --brand:#a78bfa; --line:rgba(255,255,255,.09);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;scroll-behavior:smooth}
+body{
+  font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:var(--bg);color:var(--ink);min-height:100vh;position:relative;overflow-x:hidden;
+}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(940px 560px at 6% -10%,rgba(124,58,237,.24),transparent 62%),
+    radial-gradient(780px 470px at 96% 2%,rgba(14,165,233,.13),transparent 60%),
+    radial-gradient(900px 600px at 46% 112%,rgba(16,185,129,.09),transparent 64%);
+}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:
+    linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);
+  background-size:66px 66px;
+  -webkit-mask-image:radial-gradient(130% 78% at 50% 0%,#000 26%,transparent 78%);
+  mask-image:radial-gradient(130% 78% at 50% 0%,#000 26%,transparent 78%);
+}
+.wrap{position:relative;z-index:1;width:min(1080px,calc(100% - 56px));margin:0 auto}
+
+/* ---------- 顶栏 ---------- */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:26px 0 0}
+.back{display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:var(--dim);
+  font-size:12.5px;letter-spacing:.06em;transition:color .25s,gap .25s}
+.back svg{width:14px;height:14px;stroke:currentColor;stroke-width:2;fill:none;
+  stroke-linecap:round;stroke-linejoin:round}
+.back:hover{color:#fff;gap:13px}
+.crumb{font-size:11px;letter-spacing:.18em;color:var(--dim2)}
+.crumb b{color:#bcc6d6;font-weight:700}
+
+/* ---------- 头部 ---------- */
+.hero{padding:44px 0 30px;display:flex;align-items:flex-end;justify-content:space-between;gap:48px}
+.eyebrow{display:inline-flex;align-items:center;gap:11px;font-size:11.5px;font-weight:700;
+  letter-spacing:.28em;color:var(--brand);text-transform:uppercase}
+.eyebrow::before{content:'';width:28px;height:1px;
+  background:linear-gradient(90deg,transparent,var(--brand))}
+h1{margin-top:16px;font-size:clamp(32px,4.2vw,54px);line-height:1.1;font-weight:900;letter-spacing:-.035em}
+h1 em{font-style:normal;background:linear-gradient(112deg,#c4b5fd,#818cf8 46%,#38bdf8);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{margin-top:16px;font-size:15.2px;line-height:1.88;color:var(--dim);max-width:38em}
+.lead b{color:#d8e0ec;font-weight:800;white-space:nowrap}
+br.mo{display:none}
+
+.facts{display:flex;gap:34px;flex-shrink:0;padding-bottom:5px}
+.fact{text-align:right}
+.fact b{display:block;font-size:29px;font-weight:900;letter-spacing:-.04em;line-height:1;
+  font-variant-numeric:tabular-nums;color:#eef2f9}
+.fact span{display:block;margin-top:7px;font-size:10.5px;letter-spacing:.15em;color:var(--dim2)}
+
+/* ---------- 分隔 ---------- */
+.rule{display:flex;align-items:center;gap:16px;margin:6px 0 20px;
+  font-size:12px;letter-spacing:.2em;color:#8d97a7}
+.rule::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--brand);
+  box-shadow:0 0 10px rgba(167,139,250,.7)}
+.rule::after{content:'';flex:1;height:1px;
+  background:linear-gradient(90deg,rgba(255,255,255,.2),rgba(255,255,255,.03))}
+
+/* ---------- 列表 ---------- */
+.list{display:flex;flex-direction:column;gap:14px;padding-bottom:20px}
+.row{
+  position:relative;display:grid;grid-template-columns:76px 1fr 46px;align-items:center;gap:20px;
+  padding:22px 26px 22px 20px;border-radius:18px;text-decoration:none;color:inherit;
+  background:rgba(255,255,255,.042);border:1px solid var(--line);
+  transition:transform .38s cubic-bezier(.2,.7,.3,1),border-color .38s,background .38s,box-shadow .38s;
+  animation:rowIn .6s cubic-bezier(.2,.7,.3,1) backwards;
+}
+@keyframes rowIn{from{transform:translateY(16px)}to{transform:translateY(0)}}
+.row:nth-child(1){animation-delay:.03s}
+.row:nth-child(2){animation-delay:.09s}
+.row:nth-child(3){animation-delay:.15s}
+.row:nth-child(4){animation-delay:.21s}
+.row:nth-child(5){animation-delay:.27s}
+.row:nth-child(6){animation-delay:.33s}
+.row:nth-child(7){animation-delay:.39s}
+
+/* 左侧色条 */
+.row::before{content:'';position:absolute;left:0;top:22px;bottom:22px;width:3px;border-radius:0 3px 3px 0;
+  background:var(--ac);opacity:.55;transition:opacity .38s,top .38s,bottom .38s}
+.row:hover{border-color:rgba(255,255,255,.2);background:rgba(255,255,255,.065);
+  transform:translateX(5px);box-shadow:0 22px 54px -24px rgba(0,0,0,.85)}
+.row:hover::before{opacity:1;top:14px;bottom:14px}
+
+.no{font-size:34px;font-weight:900;letter-spacing:-.05em;line-height:1;
+  color:rgba(255,255,255,.13);font-variant-numeric:tabular-nums;transition:.38s}
+.row:hover .no{color:var(--ac);opacity:.9}
+
+.main{min-width:0}
+.rh{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+.rh h3{font-size:19.5px;font-weight:900;letter-spacing:-.015em;line-height:1.4}
+.st{font-size:10px;font-weight:800;letter-spacing:.14em;padding:4px 8px;border-radius:5px;
+  border:1px solid transparent;white-space:nowrap}
+.st.on{color:var(--ac);border-color:rgba(255,255,255,.17);background:rgba(255,255,255,.06)}
+.st.off{color:#8b95a7;border-color:rgba(255,255,255,.14);background:rgba(255,255,255,.04)}
+.q{position:relative;margin-top:9px;font-size:14.2px;line-height:1.78;color:var(--dim);padding-left:12px}
+.q::before{content:'';position:absolute;left:0;top:.4em;bottom:.4em;width:2px;border-radius:2px;
+  background:var(--ac);opacity:.5}
+.q b{color:#e2e8f2;font-weight:800}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.pill{font-size:10.5px;line-height:1;padding:5px 9px;border-radius:999px;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);color:#aeb8c7}
+
+.go{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;justify-self:end;
+  border:1px solid rgba(255,255,255,.16);background:rgba(10,12,18,.3);transition:.36s cubic-bezier(.2,.7,.3,1)}
+.go svg{width:15px;height:15px;stroke:#dfe6f2;stroke-width:2;fill:none;
+  stroke-linecap:round;stroke-linejoin:round}
+.row:hover .go{background:var(--ac);border-color:var(--ac);transform:translateX(3px)}
+.row:hover .go svg{stroke:#0b0d12}
+
+/* 未开放 */
+.row.soon{cursor:default;background:rgba(255,255,255,.026)}
+.row.soon .no{color:rgba(255,255,255,.09)}
+.row.soon h3{color:#aeb8c7}
+.row.soon:hover{transform:none;border-color:var(--line);background:rgba(255,255,255,.036);
+  box-shadow:none}
+.row.soon:hover::before{opacity:.45;top:22px;bottom:22px}
+.row.soon:hover .no{color:rgba(255,255,255,.14)}
+.row.soon .go{border-style:dashed;opacity:.5}
+.row.soon:hover .go{background:rgba(10,12,18,.3);border-color:rgba(255,255,255,.16);transform:none}
+.row.soon:hover .go svg{stroke:#dfe6f2}
+
+/* ---------- 底部 ---------- */
+.tail{display:flex;align-items:center;justify-content:space-between;gap:22px;flex-wrap:wrap;
+  margin:8px 0 64px;padding-top:22px;border-top:1px solid rgba(255,255,255,.07)}
+.tail p{font-size:12.2px;line-height:1.7;color:var(--dim2);letter-spacing:.03em;max-width:44em}
+.tail a{display:inline-flex;align-items:center;gap:8px;text-decoration:none;
+  font-size:12.5px;font-weight:700;color:#c9d3e2;padding:9px 15px;border-radius:999px;
+  border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);
+  transition:.28s;white-space:nowrap}
+.tail a svg{width:13px;height:13px;stroke:currentColor;stroke-width:2;fill:none;
+  stroke-linecap:round;stroke-linejoin:round;transition:transform .28s}
+.tail a:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.24);color:#fff}
+.tail a:hover svg{transform:translateX(3px)}
+
+/* ---------- toast ---------- */
+.toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%) translateY(14px);
+  z-index:50;padding:11px 18px;border-radius:11px;font-size:12.5px;letter-spacing:.03em;
+  background:rgba(20,23,31,.94);border:1px solid rgba(255,255,255,.14);color:#e6ecf5;
+  box-shadow:0 18px 44px -12px rgba(0,0,0,.8);opacity:0;pointer-events:none;
+  transition:opacity .28s,transform .28s}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ---------- 响应式 ---------- */
+@media (max-width:860px){
+  .wrap{width:calc(100% - 32px)}
+  .hero{flex-direction:column;align-items:flex-start;gap:24px;padding:32px 0 22px}
+  .facts{gap:26px;padding-bottom:0}
+  .fact{text-align:left}
+  .fact b{font-size:24px}
+  h1{font-size:clamp(27px,7vw,38px)}
+  .lead{font-size:14px}
+  .row{grid-template-columns:1fr 34px;gap:12px;padding:18px 16px 18px 16px}
+  .no{display:none}
+  .rh h3{font-size:17.5px}
+  .q{font-size:13.2px}
+  .go{width:34px;height:34px}
+  .tail{flex-direction:column;align-items:flex-start;gap:14px;margin-bottom:44px}
+  .crumb{display:none}
+  br.pc{display:none}
+  br.mo{display:inline}
+}
+@media (prefers-reduced-motion:reduce){
+  .row{animation:none}
+  .row,.row::before,.go{transition:none}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar wrap">
+  <a class="back" href="ai-math-hub.html">
+    <svg viewBox="0 0 24 24"><path d="M19 12H6M11 18l-6-6 6-6"/></svg>
+    返回导航
+  </a>
+  <span class="crumb">AI × 数学教育　/　<b>科普教育</b></span>
+</div>
+
+<header class="hero wrap">
+  <div>
+    <div class="eyebrow">AI × MATH · POPULAR SCIENCE</div>
+    <h1>「AI+数学」<em>科普教育</em></h1>
+    <p class="lead">七个入口，落点都在数学：<b>21 页放映稿</b>讲 AI 是什么，<br class="mo"><b>四次跃升</b>讲它从哪来，<br class="pc">
+      <b>一题四解</b>讲它怎么想，<b>AI 怎么思考</b>拆开矩阵与神经元，<b>硬件与软件</b>讲清算力与成本，<br class="mo"><b>三环魔方</b>摊平空间，<b>黑白棋</b>练博弈思维。</p>
+  </div>
+  <div class="facts">
+    <div class="fact"><b>07</b><span>科普入口</span></div>
+    <div class="fact"><b>07</b><span>全已上线</span></div>
+    <div class="fact"><b>04</b><span>可交互</span></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="rule">七个入口 · 历史 / 思维 / 思考 / 课堂 / 底座 / 空间 / 博弈</div>
+
+  <div class="list">
+
+    <!-- 01 -->
+    <a class="row" href="education/ai-math-edu-deck.html" style="--ac:#f59e0b">
+      <span class="no">01</span>
+      <div class="main">
+        <div class="rh"><h3>「AI+数学」启蒙课</h3><span class="st on">可进入</span></div>
+        <p class="q">为什么这一代 AI 会写会画，却还会在算术上翻车？<b>21 页放映稿从「它在猜下一个词」讲到课堂落地，含实验班全年课表。</b></p>
+        <div class="pills">
+          <span class="pill">21 页放映稿</span>
+          <span class="pill">生成式 AI 原理</span>
+          <span class="pill">四个真实风险</span>
+        </div>
+      </div>
+      <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+    </a>
+
+    <!-- 02 -->
+    <a class="row" href="general/ai_history.html" style="--ac:#a78bfa">
+      <span class="no">02</span>
+      <div class="main">
+        <div class="rh"><h3>AI 历史：四次跃升</h3><span class="st on">可进入</span></div>
+        <p class="q">AI 不是一口气长成今天这样的——<b>符号主义、深度学习、大模型、智能体，每次跃升都在解上一轮的死结。</b></p>
+        <div class="pills">
+          <span class="pill">三十年时间线</span>
+          <span class="pill">深蓝 → Agent</span>
+          <span class="pill">标志性事件</span>
+        </div>
+      </div>
+      <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+    </a>
+
+    <!-- 03 -->
+    <a class="row" href="education/thinking-bridge.html" style="--ac:#34d399">
+      <span class="no">03</span>
+      <div class="main">
+        <div class="rh"><h3>四个维度看问题</h3><span class="st on">可进入</span></div>
+        <p class="q">同一道题，算术、代数、几何、编程凭什么给出同一个答案？<b>四把尺子量同一个对象，答案一致，因为结构相同。</b></p>
+        <div class="pills">
+          <span class="pill">算术 / 代数 / 几何 / 编程</span>
+          <span class="pill">一题四解对照</span>
+          <span class="pill">可交互</span>
+        </div>
+      </div>
+      <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+    </a>
+
+    <!-- 04 -->
+    <a class="row" href="general/ai-hardware-software.html" style="--ac:#38bdf8">
+      <span class="no">04</span>
+      <div class="main">
+        <div class="rh"><h3>AI 的硬件和软件</h3><span class="st on">可进入</span></div>
+        <p class="q">大模型跑在一块芯片上，和跑在一万台服务器上，差别在哪？<b>五层结构拆开看：GPU 为什么擅长矩阵乘、出字为什么先看带宽、训练和推理差在哪，还有两个能动手拨的计算器。</b></p>
+        <div class="pills">
+          <span class="pill">五层结构 · 4 张图解</span>
+          <span class="pill">显存 / 带宽计算器</span>
+          <span class="pill">训练 vs 推理 · 成本账</span>
+        </div>
+      </div>
+      <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+    </a>
+
+    <!-- 05 -->
+    <a class="row" href="education/AI是怎么工作的.html" style="--ac:#fbbf24">
+      <span class="no">05</span>
+      <div class="main">
+        <div class="rh"><h3>AI 是怎么思考的</h3><span class="st on">可进入</span></div>
+        <p class="q">AI 真的"懂"你在说什么吗？<b>一堂动手课：从矩阵乘法到神经元投票，再到 GPU 并行，亲手看懂它认出"这是数字几"的全过程——AI 不是懂事，是算得快。</b></p>
+        <div class="pills">
+          <span class="pill">矩阵 → 神经元</span>
+          <span class="pill">训练：猜→挨骂→微调</span>
+          <span class="pill">可交互</span>
+        </div>
+      </div>
+      <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+    </a>
+
+    <!-- 06 -->
+    <a class="row" href="game/cube-rings.html" style="--ac:#f472b6">
+      <span class="no">06</span>
+      <div class="main">
+        <div class="rh"><h3>AI+三维探究</h3><span class="st on">可进入</span></div>
+        <p class="q">立体魔方转一下，平面图上为什么有一串点在动？<b>9 个圆算出 54 个真实交点，六个面各占一簇——降维之后，规律反而看得见。</b></p>
+        <div class="pills">
+          <span class="pill">立体 ⇄ 三环平面</span>
+          <span class="pill">54 个真实交点</span>
+          <span class="pill">可交互 · 可复原</span>
+        </div>
+      </div>
+      <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+    </a>
+
+    <!-- 07 -->
+    <a class="row" href="game/黑白棋.html" style="--ac:#38bdf8">
+      <span class="no">07</span>
+      <div class="main">
+        <div class="rh"><h3>黑白棋 · 弈</h3><span class="st on">可进入</span></div>
+        <p class="q">一步翻子，局面全变——下棋练的到底是<b>什么思维</b>？<b>8×8 棋盘上的围地与取舍，支持人机对战与同屏双人，把局面判断和长远规划变成可以动手试的博弈训练。</b></p>
+        <div class="pills">
+          <span class="pill">人机对战</span>
+          <span class="pill">同屏双人</span>
+          <span class="pill">策略训练</span>
+        </div>
+      </div>
+      <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+    </a>
+
+  </div>
+
+  <div class="tail">
+    <p>科普的顺序是「先讲清它是什么，再讲它跑在什么之上」：启蒙课负责概念，AI 历史负责脉络，四个维度负责把思维方式迁移到数学的各个分支，AI 怎么思考用矩阵和神经元把"思考"拆成可动手的算式，硬件与软件把算力、显存和成本这层底座补完整，三维探究负责把空间关系摊平成图，最后用黑白棋把策略思维变成可以上手的一局。</p>
+    <a href="ai-math-hub.html">
+      回到 AI × 数学教育导航
+      <svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+    </a>
+  </div>
+</main>
+
+</body>
+</html>

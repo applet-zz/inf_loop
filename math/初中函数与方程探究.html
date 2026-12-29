@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>初中数学 · 函数与方程探究乐园</title>
+<style>
+  :root{
+    --teal:#1f8a8a; --teal-dark:#136363; --teal-light:#e3f4f4;
+    --blue:#2b6cb0; --blue-light:#e8f0fa;
+    --orange:#e8843c; --orange-light:#fdeee0;
+    --purple:#7a5cc4; --purple-light:#efe9fa;
+    --pink:#d6497c; --pink-light:#fbe9f0;
+    --ink:#24313f; --ink-soft:#5a6b7c;
+    --bg:#f6f9fa; --card:#ffffff; --line:#dfe8ec;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:"Microsoft YaHei","PingFang SC","Segoe UI",sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.7;
+  }
+  /* ---------- 顶部横幅 ---------- */
+  .hero{
+    background:linear-gradient(135deg,#136363 0%,#1f8a8a 45%,#2b6cb0 100%);
+    color:#fff; padding:56px 20px 84px; text-align:center; position:relative; overflow:hidden;
+  }
+  .hero::before,.hero::after{
+    content:""; position:absolute; border-radius:50%; opacity:.15; background:#fff;
+    animation:float 9s ease-in-out infinite;
+  }
+  .hero::before{width:220px;height:220px;top:-60px;left:-40px;}
+  .hero::after{width:300px;height:300px;bottom:-140px;right:-60px;animation-delay:4s;}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(26px)}}
+  .hero h1{font-size:2.4rem; letter-spacing:2px; position:relative;}
+  .hero p{margin-top:12px; opacity:.92; font-size:1.05rem; position:relative;}
+  .hero .badges{margin-top:22px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap; position:relative;}
+  .hero .badges span{
+    background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.35);
+    padding:6px 16px; border-radius:999px; font-size:.9rem;
+  }
+  /* ---------- 导航 ---------- */
+  nav.sticky{
+    position:sticky; top:0; z-index:50; background:rgba(255,255,255,.94);
+    backdrop-filter:blur(6px); border-bottom:1px solid var(--line);
+    display:flex; gap:4px; justify-content:center; flex-wrap:wrap; padding:8px 10px;
+  }
+  nav.sticky a{
+    color:var(--ink-soft); text-decoration:none; font-size:.9rem; padding:6px 14px; border-radius:999px;
+    transition:.25s;
+  }
+  nav.sticky a:hover{background:var(--teal-light); color:var(--teal-dark);}
+  /* ---------- 版式 ---------- */
+  main{max-width:1060px; margin:0 auto; padding:20px 18px 80px;}
+  section{
+    background:var(--card); border:1px solid var(--line); border-radius:18px;
+    padding:34px 30px; margin-top:34px; box-shadow:0 4px 18px rgba(30,60,70,.06);
+  }
+  section h2{
+    font-size:1.5rem; display:flex; align-items:center; gap:12px; margin-bottom:6px;
+  }
+  .num{
+    width:40px;height:40px;border-radius:12px; color:#fff; display:inline-flex;
+    align-items:center;justify-content:center; font-size:1.1rem; flex:none;
+    box-shadow:0 3px 8px rgba(0,0,0,.15);
+  }
+  .lead{color:var(--ink-soft); margin-bottom:18px;}
+  .cols{display:grid; grid-template-columns:1fr 1fr; gap:22px; align-items:start;}
+  @media (max-width:860px){.cols{grid-template-columns:1fr;}}
+  .card-mini{
+    background:var(--teal-light); border-radius:14px; padding:16px 18px; font-size:.95rem;
+  }
+  .card-mini.blue{background:var(--blue-light);} .card-mini.orange{background:var(--orange-light);}
+  .card-mini.purple{background:var(--purple-light);} .card-mini.pink{background:var(--pink-light);}
+  .card-mini h4{margin-bottom:6px; color:var(--teal-dark);}
+  .card-mini.blue h4{color:var(--blue);} .card-mini.orange h4{color:#c26222;}
+  .card-mini.purple h4{color:var(--purple);} .card-mini.pink h4{color:var(--pink);}
+  .formula{
+    font-family:"Cambria Math",Georgia,serif; font-size:1.15rem; text-align:center;
+    background:#f2f7f8; border:1px dashed var(--teal); border-radius:10px; padding:10px; margin:10px 0;
+  }
+  /* ---------- 交互控件 ---------- */
+  .panel{
+    border:1px solid var(--line); border-radius:14px; padding:16px; background:#fbfdfe;
+  }
+  .ctrl{display:flex; align-items:center; gap:10px; margin:8px 0; font-size:.95rem;}
+  .ctrl label{width:150px; flex:none; color:var(--ink-soft);}
+  .ctrl input[type=range]{flex:1; accent-color:var(--teal);}
+  .ctrl .val{
+    width:64px; text-align:center; font-family:Consolas,monospace; background:var(--teal-light);
+    border-radius:8px; color:var(--teal-dark); font-weight:bold;
+  }
+  canvas{display:block; width:100%; border-radius:12px; background:#fff; touch-action:none;}
+  .tag{
+    display:inline-block; padding:2px 10px; border-radius:999px; font-size:.8rem; margin:2px 3px;
+    background:var(--teal-light); color:var(--teal-dark);
+  }
+  /* 解方程步骤 */
+  .steps{list-style:none; counter-reset:s; margin-top:10px;}
+  .steps li{
+    counter-increment:s; background:#f4f9f9; border-left:4px solid var(--teal);
+    margin:8px 0; padding:10px 14px 10px 44px; border-radius:8px; position:relative;
+    opacity:0; transform:translateX(-14px); transition:.5s; font-family:Consolas,monospace; font-size:1rem;
+  }
+  .steps li.show{opacity:1; transform:none;}
+  .steps li::before{
+    content:counter(s); position:absolute; left:12px; top:50%; transform:translateY(-50%);
+    width:24px;height:24px; border-radius:50%; background:var(--teal); color:#fff;
+    display:flex;align-items:center;justify-content:center; font-size:.8rem; font-family:sans-serif;
+  }
+  button.btn{
+    background:var(--teal); color:#fff; border:none; border-radius:10px; padding:9px 22px;
+    font-size:.95rem; cursor:pointer; transition:.2s; margin:4px 6px 4px 0;
+  }
+  button.btn:hover{background:var(--teal-dark); transform:translateY(-1px);}
+  button.btn.orange{background:var(--orange);} button.btn.orange:hover{background:#c26222;}
+  button.btn.sel{background:var(--teal-dark); box-shadow:0 0 0 3px rgba(31,138,138,.28);}
+  .quiz-opt{
+    display:block; width:100%; text-align:left; background:#f4f9f9; border:1px solid var(--line);
+    border-radius:10px; padding:10px 14px; margin:6px 0; cursor:pointer; transition:.2s; font-size:.95rem;
+  }
+  .quiz-opt:hover{border-color:var(--teal); background:var(--teal-light);}
+  .quiz-opt.right{background:#e2f6e6; border-color:#3aa65c; color:#256b3c;}
+  .quiz-opt.wrong{background:#fdeaea; border-color:#d05555; color:#8f2f2f;}
+  /* 知识图谱 */
+  .map-wrap{background:linear-gradient(160deg,#f7fbfb,#eef5f9); border-radius:14px; padding:10px;}
+  footer{text-align:center; color:var(--ink-soft); font-size:.85rem; padding:30px 0 10px;}
+  .reveal{opacity:0; transform:translateY(26px); transition:.7s;}
+  .reveal.vis{opacity:1; transform:none;}
+  .keypoint{font-weight:bold; color:var(--teal-dark);}
+  ul.tight{padding-left:20px;} ul.tight li{margin:4px 0;}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <h1>🧭 初中数学 · 函数与方程探究乐园</h1>
+  <p>从坐标系到对数函数 —— 一页看懂数学知识如何环环相扣</p>
+  <div class="badges">
+    <span>📍 平面直角坐标系</span><span>⚖️ 一元一次方程</span><span>🔗 方程组</span>
+    <span>🌈 一元二次方程</span><span>📈 一次函数</span><span>🎯 二次函数</span>
+    <span>📐 反比例函数</span><span>⛰️ 一元三次函数</span><span>⚡ 幂函数</span><span>🚀 指数函数</span><span>🔁 对数函数</span>
+  </div>
+</header>
+
+<nav class="sticky">
+  <a href="#map">知识地图</a><a href="#coord">坐标系</a><a href="#linear-eq">一元一次方程</a>
+  <a href="#sys-eq">方程组</a><a href="#quad-eq">一元二次方程</a><a href="#func">函数初步</a>
+  <a href="#lin-func">一次函数</a><a href="#quad-func">二次函数</a>
+  <a href="#inv-func">反比例函数</a><a href="#cubic-func">三次函数</a>
+  <a href="#power-func">幂函数</a><a href="#exp-func">指数函数</a><a href="#log-func">对数函数</a>
+</nav>
+
+<main>
+
+<!-- ============ 0. 知识地图 ============ -->
+<section id="map" class="reveal">
+  <h2><span class="num" style="background:var(--teal)">0</span>知识地图：它们是怎么连起来的？</h2>
+  <p class="lead">就像你给的那张思维导图：数学概念不是孤岛，而是一张会"生长"的网。拖动下方节点感受一下它们的联系！</p>
+  <div class="map-wrap">
+    <svg id="kg" viewBox="0 0 1220 430" style="width:100%;display:block">
+      <defs>
+        <marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+          <path d="M0,0 L8,4 L0,8 z" fill="#9db8c4"/>
+        </marker>
+      </defs>
+      <g id="kg-edges" stroke="#a9c3ce" stroke-width="1.6" marker-end="url(#arr)"></g>
+      <g id="kg-nodes"></g>
+    </svg>
+  </div>
+  <div class="card-mini" style="margin-top:14px">
+    <h4>🧩 怎么读这张图？</h4>
+    <ul class="tight">
+      <li><span class="keypoint">方程 → 函数</span>：把等号右边看成 y，方程就"活"成了函数；</li>
+      <li><span class="keypoint">函数 → 图像</span>：每个函数在坐标系里都有自己独特的"身姿"——直线或抛物线；</li>
+      <li><span class="keypoint">图像 → 方程的解</span>：函数图像与 x 轴的交点，正是方程的根！</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ 1. 坐标系 ============ -->
+<section id="coord" class="reveal">
+  <h2><span class="num" style="background:var(--blue)">1</span>平面直角坐标系：数轴的"合体升级"</h2>
+  <p class="lead">一条数轴只能表示一个数，两条垂直的数轴交叉，就能定位平面上的任何点——这就是笛卡尔发明的坐标系。（传说他躺着观察天花板上爬动的苍蝇，想出了用两条线的距离描述苍蝇位置的办法！）</p>
+  <div class="cols">
+    <div>
+      <div class="card-mini blue">
+        <h4>📌 核心要点</h4>
+        <ul class="tight">
+          <li>点的坐标写作 <b>(x, y)</b>：x 是横向距离（横坐标），y 是纵向距离（纵坐标）；</li>
+          <li>两条轴把平面分成 <b>四个象限</b>，符号特征：Ⅰ(+,+) Ⅱ(−,+) Ⅲ(−,−) Ⅳ(+,−)；</li>
+          <li>坐标轴上的点不属于任何象限：x 轴上 y=0，y 轴上 x=0；</li>
+          <li>原点 O 的坐标是 (0, 0)，是整个"地图"的参照中心。</li>
+        </ul>
+      </div>
+      <div class="formula">P(x, y) ：横坐标在前，纵坐标在后</div>
+      <p style="font-size:.92rem;color:var(--ink-soft)">👉 在右边的地图上<b>移动鼠标或点击</b>，看看点落在哪个象限！</p>
+    </div>
+    <div class="panel">
+      <canvas id="cv-coord" width="480" height="400"></canvas>
+      <p id="coord-read" style="text-align:center;margin-top:8px;font-weight:bold;color:var(--blue)">把指针移到网格上试试 ↑</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2. 一元一次方程 ============ -->
+<section id="linear-eq" class="reveal">
+  <h2><span class="num" style="background:var(--teal)">2</span>一元一次方程：天平上的未知数</h2>
+  <p class="lead">方程就是"含未知数的等式"。解方程的原则像玩天平：<b>两边同时做同样的操作，天平始终平衡</b>。</p>
+  <div class="cols">
+    <div>
+      <div class="card-mini">
+        <h4>⚖️ 五步通解（的一般思路）</h4>
+        <ul class="tight">
+          <li><b>去分母</b>：两边同乘分母的最小公倍数；</li>
+          <li><b>去括号</b>：分配律，注意符号；</li>
+          <li><b>移项</b>：含 x 的项挪到左边，常数挪到右边（挪动要变号！）；</li>
+          <li><b>合并同类项</b>：把方程整理成 ax = b；</li>
+          <li><b>系数化为 1</b>：两边同除以 a，得 x = b/a。</li>
+        </ul>
+      </div>
+      <div class="panel" style="margin-top:12px">
+        <p style="font-weight:bold">▶ 动画演示：解方程 3x + 5 = 20</p>
+        <ol class="steps" id="solve-steps">
+          <li>3x + 5 = 20 （原方程）</li>
+          <li>3x + 5 − 5 = 20 − 5 （两边同时减 5，天平仍平衡）</li>
+          <li>3x = 15 （合并同类项）</li>
+          <li>3x ÷ 3 = 15 ÷ 3 （两边同除以 3）</li>
+          <li>x = 5 ✓ （检验：3×5+5=20 ✔）</li>
+        </ol>
+        <button class="btn" id="btn-step">▶ 播放解方程动画</button>
+        <button class="btn orange" id="btn-reset">↺ 重置</button>
+      </div>
+    </div>
+    <div class="panel">
+      <p style="text-align:center;font-weight:bold;margin-bottom:4px">天平演示（挪动砝码，保持平衡）</p>
+      <svg id="balance" viewBox="0 0 440 230" style="width:100%">
+        <g id="bal-beam">
+          <rect x="30" y="70" width="380" height="8" rx="4" fill="#8a6a4a"/>
+          <polygon points="220,18 208,42 232,42" fill="#5a6b7c"/>
+          <rect x="214" y="42" width="12" height="26" fill="#5a6b7c"/>
+          <circle cx="80" cy="86" r="7" fill="#8a6a4a"/><circle cx="360" cy="86" r="7" fill="#8a6a4a"/>
+        </g>
+        <text x="220" y="14" text-anchor="middle" font-size="13" fill="#5a6b7c">支点：等号 = 平衡</text>
+        <g id="bal-left"></g>
+        <g id="bal-right"></g>
+        <path id="bal-panL" d="" fill="none" stroke="#8a6a4a" stroke-width="3"/>
+        <path id="bal-panR" d="" fill="none" stroke="#8a6a4a" stroke-width="3"/>
+        <text id="bal-msg" x="220" y="222" text-anchor="middle" font-size="15" fill="#136363" font-weight="bold"></text>
+      </svg>
+      <div class="ctrl"><label>未知数系数 a：</label><input type="range" id="bal-a" min="1" max="9" value="3"><span class="val" id="bal-av">3</span></div>
+      <div class="ctrl"><label>常数项 b：</label><input type="range" id="bal-b" min="-9" max="20" value="5"><span class="val" id="bal-bv">5</span></div>
+      <div class="ctrl"><label>右边结果 c：</label><input type="range" id="bal-c" min="-9" max="50" value="20"><span class="val" id="bal-cv">20</span></div>
+      <p style="text-align:center;font-family:Consolas,monospace;font-size:1.1rem" id="bal-eq">3x + 5 = 20 → x = 5</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3. 方程组 ============ -->
+<section id="sys-eq" class="reveal">
+  <h2><span class="num" style="background:var(--purple)">3</span>二元一次方程组：两条线索抓一个"点"</h2>
+  <p class="lead">一个方程是一条线索，只能确定一条直线；<b>两个方程联立</b>，两条直线的交点就是同时满足两者的唯一解——这就是"消元"思想在图像上的样子。</p>
+  <div class="cols">
+    <div>
+      <div class="card-mini purple">
+        <h4>🔍 两大解法</h4>
+        <ul class="tight">
+          <li><b>代入消元法</b>：把一个方程变形成 x = ……，代入另一个方程，变成一元一次方程；</li>
+          <li><b>加减消元法</b>：两方程适当加减，先"消灭"一个未知数；</li>
+          <li>几何意义：两直线<b>相交</b>→唯一解；<b>平行</b>→无解；<b>重合</b>→无穷多解。</li>
+        </ul>
+      </div>
+      <div class="formula">例：x + y = 5 与 x − y = 1 → 交点 (3, 2)，即 x=3，y=2</div>
+      <p style="font-size:.92rem;color:var(--ink-soft)">👉 拖动右侧滑块改变两条直线，观察交点怎么移动。当两线平行时，方程组就"无解"了！</p>
+    </div>
+    <div class="panel">
+      <canvas id="cv-sys" width="480" height="400"></canvas>
+      <div class="ctrl"><label>直线① y = k₁x + b₁：</label><input type="range" id="sys-k1" min="-3" max="3" step="0.5" value="1"><span class="val" id="sys-k1v">1.0</span></div>
+      <div class="ctrl"><label>b₁：</label><input type="range" id="sys-b1" min="-5" max="5" step="0.5" value="2"><span class="val" id="sys-b1v">2.0</span></div>
+      <div class="ctrl"><label>直线② y = k₂x + b₂：</label><input type="range" id="sys-k2" min="-3" max="3" step="0.5" value="-1"><span class="val" id="sys-k2v">-1.0</span></div>
+      <div class="ctrl"><label>b₂：</label><input type="range" id="sys-b2" min="-5" max="5" step="0.5" value="6"><span class="val" id="sys-b2v">6.0</span></div>
+      <p id="sys-read" style="text-align:center;font-weight:bold;color:var(--purple)"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4. 一元二次方程 ============ -->
+<section id="quad-eq" class="reveal">
+  <h2><span class="num" style="background:var(--orange)">4</span>一元二次方程：判别式决定"几个根"</h2>
+  <p class="lead">形如 ax² + bx + c = 0（a≠0）的方程。它可能有 2 个、1 个或 0 个实数根——秘密全藏在<b>判别式 Δ = b² − 4ac</b> 里。</p>
+  <div class="cols">
+    <div>
+      <div class="card-mini orange">
+        <h4>🧪 三种解法 & 判别式</h4>
+        <ul class="tight">
+          <li><b>Δ &gt; 0</b>：两个不相等的实数根（抛物线穿过 x 轴两次）；</li>
+          <li><b>Δ = 0</b>：两个相等的实数根（抛物线恰好碰到 x 轴）；</li>
+          <li><b>Δ &lt; 0</b>：没有实数根（抛物线悬在空中够不着 x 轴）；</li>
+          <li>求根公式：x = (−b ± √Δ) / 2a；</li>
+          <li>根与系数（韦达定理）：x₁+x₂ = −b/a，x₁·x₂ = c/a。</li>
+        </ul>
+      </div>
+      <div class="formula">x = ( −b ± √(b²−4ac) ) / 2a</div>
+      <p style="font-size:.92rem;color:var(--ink-soft)">👉 拖动 a、b、c，看抛物线与 x 轴的交点个数如何变化，Δ 的值会实时告诉你答案！</p>
+    </div>
+    <div class="panel">
+      <canvas id="cv-quad" width="480" height="400"></canvas>
+      <div class="ctrl"><label>a：</label><input type="range" id="qa" min="-2" max="3" step="0.25" value="1"><span class="val" id="qav">1.00</span></div>
+      <div class="ctrl"><label>b：</label><input type="range" id="qb" min="-6" max="6" step="0.25" value="-2"><span class="val" id="qbv">-2.00</span></div>
+      <div class="ctrl"><label>c：</label><input type="range" id="qc" min="-6" max="6" step="0.25" value="-3"><span class="val" id="qcv">-3.00</span></div>
+      <p id="quad-read" style="text-align:center;font-weight:bold;color:#c26222"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5. 函数初步 ============ -->
+<section id="func" class="reveal">
+  <h2><span class="num" style="background:var(--pink)">5</span>函数初步：一台"数值加工机"</h2>
+  <p class="lead">函数是两个变量之间的<b>唯一对应关系</b>：每输入一个 x，有且只有一个 y 输出。像一台加工机：x 进去，按规则 f 加工，y 出来。</p>
+  <div class="cols">
+    <div>
+      <div class="card-mini pink">
+        <h4>🏭 函数三要素</h4>
+        <ul class="tight">
+          <li><b>自变量 x</b>：主动变化的量（输入）；</li>
+          <li><b>因变量 y</b>：随 x 而变（输出），y 是 x 的函数，记作 y = f(x)；</li>
+          <li><b>对应法则</b>：加工规则，如 y = 2x + 1；</li>
+          <li>表示方法：①解析式 ②列表 ③图像——三种方式讲同一个故事。</li>
+        </ul>
+      </div>
+      <div class="panel" style="margin-top:12px">
+        <p style="font-weight:bold">🎮 互动小实验：y = 2x + 1 加工机</p>
+        <div class="ctrl"><label>输入 x：</label><input type="range" id="fx-in" min="-4" max="4" step="1" value="2"><span class="val" id="fx-inv">2</span></div>
+        <div style="display:flex;align-items:center;justify-content:center;gap:14px;margin:12px 0;font-size:1.2rem">
+          <div style="background:var(--blue-light);border-radius:12px;padding:10px 20px;font-family:Consolas,monospace" id="fx-xbox">x = 2</div>
+          <div style="font-size:1.6rem;color:var(--pink)">➜</div>
+          <div style="background:var(--pink-light);border-radius:12px;padding:10px 20px">y = 2x+1</div>
+          <div style="font-size:1.6rem;color:var(--pink)">➜</div>
+          <div style="background:var(--teal-light);border-radius:12px;padding:10px 20px;font-family:Consolas,monospace" id="fx-ybox">y = 5</div>
+        </div>
+        <p style="font-size:.9rem;color:var(--ink-soft);text-align:center">拖动滑块，每输入一个 x，输出 y 是不是<b>唯一</b>的？这就是函数的本质。</p>
+      </div>
+    </div>
+    <div class="panel">
+      <p style="text-align:center;font-weight:bold">坐标点连成线：函数的"图像"就是所有点 (x, y) 的集合</p>
+      <canvas id="cv-func" width="480" height="400"></canvas>
+      <p style="text-align:center;font-size:.9rem;color:var(--ink-soft)">随着 x 滑动，橙色的点沿着直线奔跑——无数个点连起来，就是函数的图像。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 6. 一次函数 ============ -->
+<section id="lin-func" class="reveal">
+  <h2><span class="num" style="background:var(--blue)">6</span>一次函数：k 管倾斜，b 管升降</h2>
+  <p class="lead">y = kx + b（k≠0）。图像是一条直线：k 决定直线有多"陡"、往哪边倾斜；b 决定直线与 y 轴交在哪儿。k=0 时退化为常数函数 y=b（水平线，不再是"一次函数"）。</p>
+  <div class="cols">
+    <div>
+      <div class="card-mini blue">
+        <h4>📏 性质速记</h4>
+        <ul class="tight">
+          <li><b>k &gt; 0</b>：左高右低？不！是<b>从左到右上升</b>（y 随 x 增大而增大）；</li>
+          <li><b>k &lt; 0</b>：从左到右下降（y 随 x 增大而减小）；</li>
+          <li><b>|k| 越大</b>，直线越陡；</li>
+          <li><b>b</b>：与 y 轴交点 (0, b)；令 y=0 得与 x 轴交点 (−b/k, 0)；</li>
+          <li>应用套路：待定系数法——把两个已知点代入 y=kx+b，解方程组求 k、b。</li>
+        </ul>
+      </div>
+      <div class="formula">y = kx + b　(k ≠ 0)</div>
+      <p style="font-size:.92rem;color:var(--ink-soft)">👉 分别拖动 k 和 b，亲眼看直线"旋转"与"平移"！</p>
+    </div>
+    <div class="panel">
+      <canvas id="cv-lin" width="480" height="400"></canvas>
+      <div class="ctrl"><label>k（斜率）：</label><input type="range" id="lk" min="-3" max="3" step="0.1" value="1"><span class="val" id="lkv">1.0</span></div>
+      <div class="ctrl"><label>b（截距）：</label><input type="range" id="lb" min="-5" max="5" step="0.5" value="2"><span class="val" id="lbv">2.0</span></div>
+      <p id="lin-read" style="text-align:center;font-weight:bold;color:var(--blue)"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 7. 二次函数 ============ -->
+<section id="quad-func" class="reveal">
+  <h2><span class="num" style="background:var(--teal)">7</span>二次函数：优美的抛物线</h2>
+  <p class="lead">y = ax² + bx + c（a≠0），图像是抛物线。a 定开口方向与胖瘦，b 拽着对称轴左右跑，c 是与 y 轴的交点。篮球投篮的轨迹、喷泉的水柱、桥梁的拱线——都是抛物线的身影。</p>
+  <div class="cols">
+    <div>
+      <div class="card-mini">
+        <h4>🏀 性质速记</h4>
+        <ul class="tight">
+          <li><b>a &gt; 0</b> 开口向上（有最低点）；<b>a &lt; 0</b> 开口向下（有最高点）；</li>
+          <li>对称轴：x = −b / 2a；顶点：( −b/2a , (4ac−b²)/4a )；</li>
+          <li>与 x 轴交点 = 一元二次方程 ax²+bx+c=0 的根（Δ 决定个数）；</li>
+          <li>c &gt; 0 交 y 轴正半轴，c &lt; 0 交负半轴；</li>
+          <li>最值：a&gt;0 时顶点处取最小值，a&lt;0 时取最大值。</li>
+        </ul>
+      </div>
+      <div class="formula">顶点式：y = a(x − h)² + k，顶点 (h, k)</div>
+      <p style="font-size:.92rem;color:var(--ink-soft)">👉 拖动 a、b、c，观察开口、对称轴（紫色虚线）、顶点（红点）如何联动变化。</p>
+    </div>
+    <div class="panel">
+      <canvas id="cv-qf" width="480" height="400"></canvas>
+      <div class="ctrl"><label>a：</label><input type="range" id="fa" min="-2" max="2" step="0.1" value="0.5"><span class="val" id="fav">0.5</span></div>
+      <div class="ctrl"><label>b：</label><input type="range" id="fb" min="-6" max="6" step="0.1" value="-1"><span class="val" id="fbv">-1.0</span></div>
+      <div class="ctrl"><label>c：</label><input type="range" id="fc" min="-6" max="6" step="0.1" value="-2"><span class="val" id="fcv">-2.0</span></div>
+      <p id="qf-read" style="text-align:center;font-weight:bold;color:var(--teal-dark)"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 8. 反比例函数 ============ -->
+<section id="inv-func" class="reveal">
+  <h2><span class="num" style="background:var(--orange)">8</span>反比例函数：乘积不变的双曲线</h2>
+  <p class="lead">行程问题里有个老朋友：路程 s 一定时，速度 v = s/t —— 时间越大速度越小，但两者相乘仍回到同一个 s。形如 y = k/x（k≠0）的函数叫反比例函数，图像是两支永远靠近坐标轴、却永不相交的<b>双曲线</b>。</p>
+  <div class="cols">
+    <div>
+      <div class="card-mini orange">
+        <h4>📐 性质速记</h4>
+        <ul class="tight">
+          <li><b>k &gt; 0</b>：图像在第一、三象限；<b>k &lt; 0</b>：在第二、四象限；</li>
+          <li>定义域 x ≠ 0，图像关于<b>原点中心对称</b>，也关于 y = ±x 轴对称；</li>
+          <li>|x| 越大，|y| 越接近 0 —— x 轴、y 轴是它的<b>渐近线</b>；</li>
+          <li>几何意义：曲线上任一点向两轴作垂线，围成矩形面积恒为 <b>|k|</b>；</li>
+          <li>k&gt;0 时，在<b>每个象限内</b> y 随 x 增大而减小（注意不能说整个定义域单调）。</li>
+        </ul>
+      </div>
+      <div class="formula">y = k/x　(k ≠ 0)　⇔　xy = k</div>
+      <p style="font-size:.92rem;color:var(--ink-soft)">👉 拖动 k，看双曲线换象限；橙色矩形面积始终是 |k|，这就是"乘积不变"。</p>
+    </div>
+    <div class="panel">
+      <canvas id="cv-inv" width="480" height="400"></canvas>
+      <div class="ctrl"><label>比例系数 k：</label><input type="range" id="inv-k" min="-6" max="6" step="0.5" value="2"><span class="val" id="inv-kv">2.0</span></div>
+      <p id="inv-read" style="text-align:center;font-weight:bold;color:#c26222"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 9. 一元三次函数 ============ -->
+<section id="cubic-func" class="reveal">
+  <h2><span class="num" style="background:var(--purple)">9</span>一元三次函数：会"拐弯"的三次曲线</h2>
+  <p class="lead">从面积 x² 走到体积 x³，图像也从抛物线变成有起伏的曲线。y = ax³ + bx² + cx + d（a≠0）最多拐两次弯，与 x 轴最多交于三点——这正是方程 ax³+bx²+cx+d=0 最多有三个实根的图像解释。</p>
+  <div class="cols">
+    <div>
+      <div class="card-mini purple">
+        <h4>⛰️ 性质速记</h4>
+        <ul class="tight">
+          <li><b>a &gt; 0</b>：左端向下、右端向上；<b>a &lt; 0</b> 正好相反；</li>
+          <li>最多有<b>两个极值点</b>（一高一低），曲线在两点之间"拐弯"；</li>
+          <li>与 x 轴交点个数 = 方程实根个数：可以是 1 个、2 个（含重根）或 3 个；</li>
+          <li>d 是与 y 轴交点的纵坐标：令 x=0 就得 y=d；</li>
+          <li>不需导数也能判断拐弯：沿曲线从左往右看，有没有"由升转降、再由降转升"。</li>
+        </ul>
+      </div>
+      <div class="formula">y = ax³ + bx² + cx + d　(a ≠ 0)</div>
+      <p style="font-size:.92rem;color:var(--ink-soft)">👉 拖动四个系数，<b>红点</b>是极值点、<b>绿点</b>是与 x 轴的实根，看它们如何出现或消失。</p>
+    </div>
+    <div class="panel">
+      <canvas id="cv-cubic" width="480" height="400"></canvas>
+      <div class="ctrl"><label>a（三次项）：</label><input type="range" id="cu-a" min="-1.5" max="1.5" step="0.1" value="0.5"><span class="val" id="cu-av">0.5</span></div>
+      <div class="ctrl"><label>b（二次项）：</label><input type="range" id="cu-b" min="-3" max="3" step="0.5" value="-1"><span class="val" id="cu-bv">-1.0</span></div>
+      <div class="ctrl"><label>c（一次项）：</label><input type="range" id="cu-c" min="-4" max="4" step="0.5" value="-1"><span class="val" id="cu-cv">-1.0</span></div>
+      <div class="ctrl"><label>d（常数项）：</label><input type="range" id="cu-d" min="-3" max="3" step="0.5" value="0"><span class="val" id="cu-dv">0.0</span></div>
+      <p id="cu-read" style="text-align:center;font-weight:bold;color:var(--purple)"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 10. 幂函数 ============ -->
+<section id="power-func" class="reveal">
+  <h2><span class="num" style="background:var(--blue)">10</span>幂函数：一族曲线看懂指数 α</h2>
+  <p class="lead">正方形面积 x²、立方体体积 x³、反比例 x⁻¹、平方根 √x —— 把自变量固定在底数、指数固定为常数，就得到幂函数 y = x<sup>α</sup>。前面学过的一次、二次、反比例函数，原来都是它的特例。</p>
+  <div class="cols">
+    <div>
+      <div class="card-mini blue">
+        <h4>⚡ 性质速记</h4>
+        <ul class="tight">
+          <li>所有幂函数都过定点 <b>(1, 1)</b>：1 的任何次幂都等于 1；</li>
+          <li><b>α &gt; 0</b>：过原点，在 x&gt;0 上递增；α 越大，x&gt;1 时增长越快；</li>
+          <li><b>α &lt; 0</b>：不过原点，x=0 无定义，在 x&gt;0 上递减，以两轴为渐近线；</li>
+          <li>奇偶性：α = −2、2 是偶函数（关于 y 轴对称）；α = −1、1、3 是奇函数（关于原点对称）；</li>
+          <li>α = 1/2 即 y = √x，只在 x ≥ 0 有定义，增长越来越慢。</li>
+        </ul>
+      </div>
+      <div class="formula">y = x<sup>α</sup>　（α 为常数）</div>
+      <p style="font-size:.92rem;color:var(--ink-soft)">👉 点击不同指数：六种浅色曲线作背景对比，当前曲线加粗高亮，都穿过红色定点 (1,1)。</p>
+    </div>
+    <div class="panel">
+      <canvas id="cv-power" width="480" height="400"></canvas>
+      <div class="ctrl" style="flex-wrap:wrap;gap:6px"><label>指数 α：</label>
+        <button class="btn pow-btn" data-alpha="-2">−2</button>
+        <button class="btn pow-btn" data-alpha="-1">−1</button>
+        <button class="btn pow-btn" data-alpha="0.5">1/2</button>
+        <button class="btn pow-btn" data-alpha="1">1</button>
+        <button class="btn pow-btn sel" data-alpha="2">2</button>
+        <button class="btn pow-btn" data-alpha="3">3</button>
+      </div>
+      <p id="pow-read" style="text-align:center;font-weight:bold;color:var(--blue)"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 11. 指数函数 ============ -->
+<section id="exp-func" class="reveal">
+  <h2><span class="num" style="background:var(--orange)">11</span>指数函数：爆炸式增长从哪来</h2>
+  <p class="lead">细胞一分为二、存款利滚利、消息一传十——它们都遵循同一条规则：<b>增长速度与"现在有多少"成正比</b>。把"现在的量"写成指数，就得到 y = a<sup>x</sup>（a&gt;0 且 a≠1）。它和幂函数正好相反：幂函数是<b>底数在变、指数固定</b>，指数函数是<b>指数在变、底数固定</b>。</p>
+  <div class="cols">
+    <div>
+      <div class="card-mini orange">
+        <h4>🚀 性质速记</h4>
+        <ul class="tight">
+          <li>定义域是<b>全体实数</b>，值域 <b>y &gt; 0</b>——图像永远在 x 轴上方；</li>
+          <li>恒过定点 <b>(0, 1)</b>：任何非零底数的 0 次幂都是 1；还过 (1, a)；</li>
+          <li><b>a &gt; 1</b> 时递增（增长越来越快）；<b>0 &lt; a &lt; 1</b> 时递减（指数衰变）；</li>
+          <li>x 轴是渐近线：a&gt;1 时 x 往负方向走，y 无限接近 0 却永不等于 0；</li>
+          <li>与对数函数 y = log<sub>a</sub>x 互为反函数，图像关于 y = x 对称（下一节揭晓）。</li>
+        </ul>
+      </div>
+      <div class="formula">y = a<sup>x</sup>　（a &gt; 0，a ≠ 1）</div>
+      <p style="font-size:.92rem;color:var(--ink-soft)">👉 拖动底数 a，看曲线如何从"衰变"翻转为"爆炸增长"；红点是它必过的 (0,1)。</p>
+    </div>
+    <div class="panel">
+      <canvas id="cv-exp" width="480" height="400"></canvas>
+      <div class="ctrl"><label>底数 a：</label><input type="range" id="exp-a" min="0.2" max="4" step="0.1" value="2"><span class="val" id="exp-av">2.0</span></div>
+      <p id="exp-read" style="text-align:center;font-weight:bold;color:#c26222"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 12. 对数函数 ============ -->
+<section id="log-func" class="reveal">
+  <h2><span class="num" style="background:var(--pink)">12</span>对数函数：换个方向问"几次方"</h2>
+  <p class="lead">指数函数问"2³ 等于多少"，对数函数反过来问"2 的几次方等于 8"——这个"几次方"就是 log₂8 = 3。y = log<sub>a</sub>x（a&gt;0 且 a≠1）与 y = a<sup>x</sup> 互为反函数，图像关于直线 y = x 对称。</p>
+  <div class="cols">
+    <div>
+      <div class="card-mini pink">
+        <h4>🔁 性质速记</h4>
+        <ul class="tight">
+          <li>定义域 <b>x &gt; 0</b>，值域是全体实数，图像只在 y 轴右侧；</li>
+          <li>恒过定点 <b>(1, 0)</b>（log<sub>a</sub>1 = 0），还过 (a, 1)（log<sub>a</sub>a = 1）；</li>
+          <li><b>a &gt; 1</b> 时递增；<b>0 &lt; a &lt; 1</b> 时递减；</li>
+          <li>y 轴是渐近线：x 越接近 0，a&gt;1 时 y 越往 −∞ 掉；</li>
+          <li>把 y = a<sup>x</sup> 的图像关于 y = x 翻折，就得到 y = log<sub>a</sub>x。</li>
+        </ul>
+      </div>
+      <div class="formula">y = log<sub>a</sub> x　⇔　a<sup>y</sup> = x　（a &gt; 0，a ≠ 1）</div>
+      <p style="font-size:.92rem;color:var(--ink-soft)">👉 拖动底数 a：粉色实线是对数函数，灰色虚线是它的"镜像"指数函数，点线是 y = x 对称轴。</p>
+    </div>
+    <div class="panel">
+      <canvas id="cv-log" width="480" height="400"></canvas>
+      <div class="ctrl"><label>底数 a：</label><input type="range" id="log-a" min="0.2" max="4" step="0.1" value="2"><span class="val" id="log-av">2.0</span></div>
+      <p id="log-read" style="text-align:center;font-weight:bold;color:var(--pink)"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 13. 综合挑战 ============ -->
+<section id="quiz" class="reveal">
+  <h2><span class="num" style="background:var(--pink)">13</span>综合挑战：六道小题检验收获</h2>
+  <div class="cols" style="grid-template-columns:repeat(3,1fr);gap:16px">
+    <div class="panel">
+      <p><b>Q1.</b> 点 P(−3, 2) 在第几象限？</p>
+      <button class="quiz-opt" data-ok="0">第一象限</button>
+      <button class="quiz-opt" data-ok="1">第二象限</button>
+      <button class="quiz-opt" data-ok="0">第三象限</button>
+      <button class="quiz-opt" data-ok="0">第四象限</button>
+      <p class="fb" style="font-size:.88rem;min-height:1.4em"></p>
+    </div>
+    <div class="panel">
+      <p><b>Q2.</b> 方程 x² − 4x + 4 = 0 的判别式 Δ = ？</p>
+      <button class="quiz-opt" data-ok="0">8</button>
+      <button class="quiz-opt" data-ok="1">0</button>
+      <button class="quiz-opt" data-ok="0">−4</button>
+      <button class="quiz-opt" data-ok="0">16</button>
+      <p class="fb" style="font-size:.88rem;min-height:1.4em"></p>
+    </div>
+    <div class="panel">
+      <p><b>Q3.</b> 抛物线 y = −2x² + 3 的开口方向与顶点？</p>
+      <button class="quiz-opt" data-ok="0">向上，顶点 (0,3)</button>
+      <button class="quiz-opt" data-ok="0">向下，顶点 (0,−3)</button>
+      <button class="quiz-opt" data-ok="1">向下，顶点 (0,3)</button>
+      <button class="quiz-opt" data-ok="0">向上，顶点 (0,−3)</button>
+      <p class="fb" style="font-size:.88rem;min-height:1.4em"></p>
+    </div>
+    <div class="panel">
+      <p><b>Q4.</b> 反比例函数 y = 6/x 的图像在哪两个象限？</p>
+      <button class="quiz-opt" data-ok="1">第一、三象限</button>
+      <button class="quiz-opt" data-ok="0">第二、四象限</button>
+      <button class="quiz-opt" data-ok="0">第一、二象限</button>
+      <button class="quiz-opt" data-ok="0">第三、四象限</button>
+      <p class="fb" style="font-size:.88rem;min-height:1.4em"></p>
+    </div>
+    <div class="panel">
+      <p><b>Q5.</b> 幂函数 y = x³ 是奇函数还是偶函数？</p>
+      <button class="quiz-opt" data-ok="0">偶函数（关于 y 轴对称）</button>
+      <button class="quiz-opt" data-ok="1">奇函数（关于原点对称）</button>
+      <button class="quiz-opt" data-ok="0">既奇又偶</button>
+      <button class="quiz-opt" data-ok="0">非奇非偶</button>
+      <p class="fb" style="font-size:.88rem;min-height:1.4em"></p>
+    </div>
+    <div class="panel">
+      <p><b>Q6.</b> 对数函数 y = log₂x 的图像必过哪个点？</p>
+      <button class="quiz-opt" data-ok="0">(0, 1)</button>
+      <button class="quiz-opt" data-ok="1">(1, 0)</button>
+      <button class="quiz-opt" data-ok="0">(1, 1)</button>
+      <button class="quiz-opt" data-ok="0">(2, 2)</button>
+      <p class="fb" style="font-size:.88rem;min-height:1.4em"></p>
+    </div>
+  </div>
+</section>
+
+<footer>初中数学 · 函数与方程探究页面 ｜ 所有图形均为实时绘制，欢迎动手拖动每个滑块 🔧</footer>
+</main>
+
+<script>
+/* ================= 工具 ================= */
+const $ = id => document.getElementById(id);
+const DPR = window.devicePixelRatio || 1;
+function setupCanvas(cv){
+  const w = cv.width, h = cv.height;
+  cv.width = w * DPR; cv.height = h * DPR;
+  cv.style.height = h + "px";
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  return {ctx, w, h};
+}
+function drawGrid(ctx, w, h, ox, oy, unit){
+  ctx.clearRect(0,0,w,h);
+  ctx.strokeStyle = "#e8eef1"; ctx.lineWidth = 1;
+  for(let x = ox % unit; x < w; x += unit){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,h); ctx.stroke(); }
+  for(let y = oy % unit; y < h; y += unit){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke(); }
+  // 坐标轴
+  ctx.strokeStyle = "#7d8f9c"; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.moveTo(0,oy); ctx.lineTo(w,oy); ctx.moveTo(ox,0); ctx.lineTo(ox,h); ctx.stroke();
+  // 箭头
+  ctx.fillStyle = "#7d8f9c";
+  ctx.beginPath(); ctx.moveTo(w-2,oy-5); ctx.lineTo(w+2,oy); ctx.lineTo(w-2,oy+5); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(ox-5,2); ctx.lineTo(ox,2-6); ctx.lineTo(ox+5,2); ctx.fill();
+  // 刻度数字
+  ctx.fillStyle = "#9aa9b4"; ctx.font = "11px Consolas"; ctx.textAlign = "center";
+  for(let i = 1; i*unit < w - 20; i++){
+    if(ox + i*unit < w) ctx.fillText(i, ox+i*unit, oy+14);
+    if(ox - i*unit > 10) ctx.fillText(-i, ox-i*unit, oy+14);
+  }
+  for(let i = 1; i*unit < h - 20; i++){
+    if(oy - i*unit > 10) ctx.fillText(i, ox-10, oy-i*unit+4);
+    if(oy + i*unit < h) ctx.fillText(-i, ox-10, oy+i*unit+4);
+  }
+  ctx.fillStyle = "#7d8f9c"; ctx.fillText("O", ox-10, oy+14);
+  ctx.fillText("x", w-12, oy-8); ctx.fillText("y", ox+12, 12);
+}
+function fmt(n){ return Math.round(n*100)/100; }
+
+/* ================= 0. 知识图谱 ================= */
+(function(){
+  const nodes = [
+    {id:"坐标", x:120, y:60,  c:"#2b6cb0", t:"坐标系"},
+    {id:"函数", x:470, y:60,  c:"#d6497c", t:"函数初步"},
+    {id:"一次方程", x:120, y:200, c:"#1f8a8a", t:"一元一次方程"},
+    {id:"方程组", x:300, y:200, c:"#7a5cc4", t:"二元一次方程组"},
+    {id:"二次方程", x:120, y:340, c:"#e8843c", t:"一元二次方程"},
+    {id:"一次函数", x:470, y:200, c:"#2b6cb0", t:"一次函数"},
+    {id:"二次函数", x:470, y:340, c:"#1f8a8a", t:"二次函数"},
+    {id:"图像", x:700, y:200, c:"#5a6b7c", t:"函数图像"},
+    {id:"反比例", x:880, y:70, c:"#e8843c", t:"反比例函数"},
+    {id:"三次", x:880, y:340, c:"#7a5cc4", t:"三次函数"},
+    {id:"幂函数", x:1100, y:70, c:"#1f8a8a", t:"幂函数"},
+    {id:"指数", x:1100, y:200, c:"#e8843c", t:"指数函数"},
+    {id:"对数", x:1100, y:340, c:"#d6497c", t:"对数函数"},
+  ];
+  const edges = [
+    ["坐标","函数","点→(x,y)"],["函数","一次函数"],["函数","二次函数"],
+    ["一次方程","方程组","消元"],["一次方程","一次函数","右边换成y"],["二次方程","二次函数","右边换成y"],
+    ["一次函数","图像"],["二次函数","图像"],["方程组","图像","交点=解"],["坐标","图像"],
+    ["函数","反比例","y=k/x"],["函数","三次","升到三次"],
+    ["二次函数","幂函数","x²是特例"],["三次","幂函数","x³是特例"],["反比例","幂函数","x⁻¹是特例"],
+    ["幂函数","指数","底数↔指数"],
+    ["指数","对数","互为逆运算"],
+    ["反比例","图像"],["三次","图像"],["指数","图像"],["对数","图像"],
+  ];
+  const svgN = $("kg-nodes"), svgE = $("kg-edges");
+  const pos = {};
+  nodes.forEach(n=>pos[n.id]={x:n.x,y:n.y});
+  edges.forEach(([a,b,lab])=>{
+    const A=pos[a], B=pos[b];
+    const line = document.createElementNS("http://www.w3.org/2000/svg","line");
+    line.setAttribute("x1",A.x); line.setAttribute("y1",A.y);
+    line.setAttribute("x2",B.x); line.setAttribute("y2",B.y);
+    svgE.appendChild(line);
+    if(lab){
+      const t = document.createElementNS("http://www.w3.org/2000/svg","text");
+      t.setAttribute("x",(A.x+B.x)/2); t.setAttribute("y",(A.y+B.y)/2 - 6);
+      t.setAttribute("text-anchor","middle"); t.setAttribute("font-size","11");
+      t.setAttribute("fill","#7d95a3"); t.textContent = lab;
+      svgE.appendChild(t);
+    }
+  });
+  nodes.forEach(n=>{
+    const g = document.createElementNS("http://www.w3.org/2000/svg","g");
+    g.innerHTML = `<circle cx="${n.x}" cy="${n.y}" r="30" fill="${n.c}" opacity="0.9" style="cursor:grab">
+        <animate attributeName="r" values="30;32;30" dur="3s" repeatCount="indefinite"/></circle>
+      <text x="${n.x}" y="${n.y+4}" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold" style="pointer-events:none">${n.t}</text>`;
+    svgN.appendChild(g);
+    const c = g.querySelector("circle");
+    c.addEventListener("mouseenter",()=>{c.setAttribute("opacity","1");c.setAttribute("r","34");});
+    c.addEventListener("mouseleave",()=>{c.setAttribute("opacity","0.9");c.setAttribute("r","30");});
+  });
+})();
+
+/* ================= 1. 坐标系交互 ================= */
+(function(){
+  const cv = $("cv-coord"), {ctx, w, h} = setupCanvas(cv);
+  const ox = w/2, oy = h/2, unit = 36;
+  let pt = null;
+  function render(){
+    drawGrid(ctx, w, h, ox, oy, unit);
+    if(pt){
+      const px = ox + pt.x*unit, py = oy - pt.y*unit;
+      ctx.beginPath(); ctx.arc(px,py,7,0,7); ctx.fillStyle="#2b6cb0"; ctx.fill();
+      ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.stroke();
+      ctx.setLineDash([4,4]); ctx.strokeStyle="#2b6cb0"; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(px,oy); ctx.moveTo(px,py); ctx.lineTo(ox,py); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle="#2b6cb0"; ctx.font="bold 13px Consolas";
+      ctx.fillText(`(${pt.x}, ${pt.y})`, px+12, py-10);
+    }
+  }
+  cv.addEventListener("mousemove", e=>{
+    const r = cv.getBoundingClientRect();
+    const mx = (e.clientX-r.left) * (w/r.width), my = (e.clientY-r.top) * (h/r.height);
+    pt = {x: Math.round((mx-ox)/unit), y: Math.round((oy-my)/unit)};
+    let q;
+    if(pt.x===0 && pt.y===0) q="原点";
+    else if(pt.x===0) q="y 轴上"; else if(pt.y===0) q="x 轴上";
+    else if(pt.x>0) q = pt.y>0 ? "第一象限 Ⅰ" : "第四象限 Ⅳ";
+    else q = pt.y>0 ? "第二象限 Ⅱ" : "第三象限 Ⅲ";
+    $("coord-read").textContent = `点 (${pt.x}, ${pt.y}) → ${q}`;
+    render();
+  });
+  cv.addEventListener("mouseleave", ()=>{ pt=null; $("coord-read").textContent="把指针移到网格上试试 ↑"; render(); });
+  render();
+})();
+
+/* ================= 2. 天平与解方程 ================= */
+(function(){
+  const msgSteps = ["两边同时减去 b","合并同类项：ax = c − b","两边同时除以 a","得到解！别忘了检验～"];
+  let step = 0, timers = [];
+  function tilt(){
+    const beam = $("bal-beam");
+    const ang = [-10, 4, 0, 0][Math.min(step,3)] || 0;
+    beam.style.transition = "transform .6s";
+    beam.style.transformOrigin = "220px 74px";
+    beam.style.transform = `rotate(${ang}deg)`;
+  }
+  function render(){
+    const a = +$("bal-a").value, b = +$("bal-b").value, c = +$("bal-c").value;
+    $("bal-av").textContent=a; $("bal-bv").textContent=b; $("bal-cv").textContent=c;
+    $("bal-eq").textContent = `${a}x ${b>=0?"+":"−"} ${Math.abs(b)} = ${c}　→　x = ${fmt((c-b)/a)}`;
+    // 左盘：a 个蓝块 x，b 个绿块；右盘：c 个黄块
+    const L = $("bal-left"), R = $("bal-right");
+    L.innerHTML=""; R.innerHTML="";
+    const addBlocks = (g, n, color, label, x0, dir)=>{
+      for(let i=0;i<Math.min(Math.abs(n),10);i++){
+        const x = x0 + dir*(i%5)*34, y = 130 - Math.floor(i/5)*30;
+        g.insertAdjacentHTML("beforeend",
+          `<rect x="${x}" y="${y}" width="28" height="24" rx="5" fill="${color}" opacity="0.9"/>
+           <text x="${x+14}" y="${y+17}" text-anchor="middle" font-size="12" fill="#fff" font-weight="bold">${label}</text>`);
+      }
+    };
+    addBlocks(L, a, "#2b6cb0", "x", 60, 1);
+    if(b>0) addBlocks(L, b, "#3aa65c", String(b).slice(0,1), 230, 1);
+    addBlocks(R, c, "#e8843c", String(c).length>1?"·":String(c), 300, 1);
+    $("bal-panL").setAttribute("d", "M55 104 L185 104 M55 104 L65 128 M185 104 L175 128 M50 128 L190 128");
+    $("bal-panR").setAttribute("d", "M255 104 L385 104 M255 104 L265 128 M385 104 L375 128 M250 128 L390 128");
+    $("bal-msg").textContent = step===0 ? "天平：ax + b = c" : msgSteps[Math.min(step-1,3)];
+    tilt();
+  }
+  ["bal-a","bal-b","bal-c"].forEach(id=>$(id).addEventListener("input", render));
+  $("btn-step").addEventListener("click", ()=>{
+    timers.forEach(clearTimeout); timers=[];
+    step = 0; render();
+    [1,2,3,4].forEach((s,i)=>{
+      timers.push(setTimeout(()=>{ step = s; render(); }, 900*(i+1)));
+    });
+    [1,2,3,4,5].forEach((n,i)=>{
+      timers.push(setTimeout(()=>{
+        document.querySelectorAll("#solve-steps li").forEach(li=>li.classList.remove("show"));
+        for(let k=0;k<n;k++) document.querySelectorAll("#solve-steps li")[k].classList.add("show");
+      }, 900*i));
+    });
+  });
+  $("btn-reset").addEventListener("click", ()=>{
+    timers.forEach(clearTimeout); timers=[]; step=0;
+    document.querySelectorAll("#solve-steps li").forEach(li=>li.classList.remove("show"));
+    render();
+  });
+  render();
+})();
+
+/* ================= 3. 方程组交点 ================= */
+(function(){
+  const cv = $("cv-sys"), {ctx, w, h} = setupCanvas(cv);
+  const ox=w/2, oy=h/2, unit=32;
+  function line(k,b){
+    ctx.strokeStyle = "#7a5cc4"; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(0, oy - (k*(0-ox)/unit + b)*unit);
+    ctx.lineTo(w, oy - (k*(w-ox)/unit + b)*unit);
+    ctx.stroke();
+  }
+  function render(){
+    const k1=+$("sys-k1").value, b1=+$("sys-b1").value, k2=+$("sys-k2").value, b2=+$("sys-b2").value;
+    $("sys-k1v").textContent=k1.toFixed(1); $("sys-b1v").textContent=b1.toFixed(1);
+    $("sys-k2v").textContent=k2.toFixed(1); $("sys-b2v").textContent=b2.toFixed(1);
+    drawGrid(ctx,w,h,ox,oy,unit);
+    ctx.save(); ctx.strokeStyle="#2b6cb0"; ctx.lineWidth=2.5;
+    ctx.beginPath();
+    ctx.moveTo(0, oy - (k1*(0-ox)/unit + b1)*unit);
+    ctx.lineTo(w, oy - (k1*(w-ox)/unit + b1)*unit);
+    ctx.stroke(); ctx.restore();
+    line(k2,b2);
+    if(Math.abs(k1-k2) > 1e-9){
+      const x = (b2-b1)/(k1-k2), y = k1*x+b1;
+      const px = ox + x*unit, py = oy - y*unit;
+      if(py>-30 && py<h+30){
+        ctx.beginPath(); ctx.arc(px,py,8,0,7); ctx.fillStyle="#d6497c"; ctx.fill();
+        ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.stroke();
+        ctx.beginPath(); ctx.arc(px,py,14,0,7); ctx.strokeStyle="#d6497c"; ctx.lineWidth=1.5; ctx.stroke();
+        ctx.fillStyle="#d6497c"; ctx.font="bold 13px Consolas";
+        ctx.fillText(`(${fmt(x)}, ${fmt(y)})`, px+16, py-12);
+      }
+      $("sys-read").textContent = `唯一解：交点 ( ${fmt(x)} , ${fmt(y)} ) —— 交点即方程组的解 ✓`;
+    } else if(Math.abs(b1-b2)<1e-9){
+      $("sys-read").textContent = "两直线重合 → 方程组有无穷多解";
+    } else {
+      $("sys-read").textContent = "两直线平行 → 方程组无解";
+    }
+  }
+  ["sys-k1","sys-b1","sys-k2","sys-b2"].forEach(id=>$(id).addEventListener("input", render));
+  render();
+})();
+
+/* ================= 4. 一元二次方程 ================= */
+(function(){
+  const cv = $("cv-quad"), {ctx, w, h} = setupCanvas(cv);
+  const ox=w/2, oy=h*0.72, unit=34;
+  function render(){
+    const a=+$("qa").value, b=+$("qb").value, c=+$("qc").value;
+    $("qav").textContent=a.toFixed(2); $("qbv").textContent=b.toFixed(2); $("qcv").textContent=c.toFixed(2);
+    drawGrid(ctx,w,h,ox,oy,unit);
+    if(Math.abs(a)<0.01){ $("quad-read").textContent="⚠ a=0 时不是二次方程！请调大 |a|"; return; }
+    ctx.strokeStyle="#c26222"; ctx.lineWidth=2.5; ctx.beginPath();
+    for(let px=0; px<=w; px++){
+      const x=(px-ox)/unit, y=a*x*x+b*x+c, py=oy-y*unit;
+      px===0 ? ctx.moveTo(px,py) : ctx.lineTo(px,py);
+    }
+    ctx.stroke();
+    const D = b*b-4*a*c;
+    const roots = D>=0 ? [(-b-Math.sqrt(D))/(2*a), (-b+Math.sqrt(D))/(2*a)] : [];
+    roots.forEach(r=>{
+      const px = ox + r*unit;
+      if(px>-10 && px<w+10){
+        ctx.beginPath(); ctx.arc(px,oy,7,0,7); ctx.fillStyle="#d0552f"; ctx.fill();
+        ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.stroke();
+        ctx.fillStyle="#d0552f"; ctx.font="bold 12px Consolas";
+        ctx.fillText(fmt(r), px, oy+20);
+      }
+    });
+    let info;
+    if(D>0) info = `Δ=${fmt(D)} > 0 → 两个不相等的实数根`;
+    else if(Math.abs(D)<1e-9) info = "Δ=0 → 两个相等的实数根（相切）";
+    else info = `Δ=${fmt(D)} < 0 → 无实数根`;
+    $("quad-read").textContent = `${a}x² ${b>=0?"+":"−"} ${Math.abs(b)}x ${c>=0?"+":"−"} ${Math.abs(c)} = 0 ｜ ${info}`;
+  }
+  ["qa","qb","qc"].forEach(id=>$(id).addEventListener("input", render));
+  render();
+})();
+
+/* ================= 5. 函数初步加工机 ================= */
+(function(){
+  const cv = $("cv-func"), {ctx, w, h} = setupCanvas(cv);
+  const ox=w/2, oy=h/2, unit=36;
+  function render(){
+    drawGrid(ctx,w,h,ox,oy,unit);
+    // 直线 y=2x+1
+    ctx.strokeStyle="#d6497c"; ctx.lineWidth=2; ctx.setLineDash([6,5]); ctx.beginPath();
+    ctx.moveTo(0, oy-(2*(0-ox)/unit+1)*unit); ctx.lineTo(w, oy-(2*(w-ox)/unit+1)*unit);
+    ctx.stroke(); ctx.setLineDash([]);
+    const x = +$("fx-in").value, y = 2*x+1;
+    $("fx-inv").textContent = x; $("fx-xbox").textContent = "x = "+x; $("fx-ybox").textContent = "y = "+y;
+    const px=ox+x*unit, py=oy-y*unit;
+    ctx.beginPath(); ctx.arc(px,py,9,0,7); ctx.fillStyle="#e8843c"; ctx.fill();
+    ctx.strokeStyle="#fff"; ctx.lineWidth=2.5; ctx.stroke();
+    ctx.setLineDash([4,4]); ctx.strokeStyle="#e8843c"; ctx.lineWidth=1.2;
+    ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(px,oy); ctx.moveTo(px,py); ctx.lineTo(ox,py); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle="#e8843c"; ctx.font="bold 13px Consolas";
+    ctx.fillText(`(${x}, ${y})`, px+13, py-11);
+  }
+  $("fx-in").addEventListener("input", render);
+  render();
+})();
+
+/* ================= 6. 一次函数 ================= */
+(function(){
+  const cv = $("cv-lin"), {ctx, w, h} = setupCanvas(cv);
+  const ox=w/2, oy=h/2, unit=34;
+  function render(){
+    const k=+$("lk").value, b=+$("lb").value;
+    $("lkv").textContent=k.toFixed(1); $("lbv").textContent=b.toFixed(1);
+    drawGrid(ctx,w,h,ox,oy,unit);
+    ctx.strokeStyle="#2b6cb0"; ctx.lineWidth=2.8; ctx.beginPath();
+    ctx.moveTo(0, oy-(k*(0-ox)/unit+b)*unit); ctx.lineTo(w, oy-(k*(w-ox)/unit+b)*unit);
+    ctx.stroke();
+    // y 轴交点
+    const py = oy - b*unit;
+    ctx.beginPath(); ctx.arc(ox,py,7,0,7); ctx.fillStyle="#d6497c"; ctx.fill();
+    ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.stroke();
+    ctx.fillStyle="#d6497c"; ctx.font="bold 12px Consolas";
+    ctx.fillText(`(0, ${fmt(b)})`, ox+12, py-8);
+    // x 轴交点
+    if(Math.abs(k)>1e-9){
+      const x0=-b/k, px=ox+x0*unit;
+      if(px>0 && px<w){
+        ctx.beginPath(); ctx.arc(px,oy,7,0,7); ctx.fillStyle="#3aa65c"; ctx.fill();
+        ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.stroke();
+        ctx.fillStyle="#3aa65c";
+        ctx.fillText(`(${fmt(x0)}, 0)`, px+12, oy+18);
+      }
+    }
+    const trend = k>0 ? "y 随 x 增大而增大 ↗" : k<0 ? "y 随 x 增大而减小 ↘" : "k=0：水平线（常数函数）";
+    $("lin-read").textContent = `y = ${fmt(k)}x ${b>=0?"+":"−"} ${Math.abs(b)} ｜ ${trend}`;
+  }
+  ["lk","lb"].forEach(id=>$(id).addEventListener("input", render));
+  render();
+})();
+
+/* ================= 7. 二次函数 ================= */
+(function(){
+  const cv = $("cv-qf"), {ctx, w, h} = setupCanvas(cv);
+  const ox=w/2, oy=h*0.68, unit=34;
+  function render(){
+    const a=+$("fa").value, b=+$("fb").value, c=+$("fc").value;
+    $("fav").textContent=a.toFixed(1); $("fbv").textContent=b.toFixed(1); $("fcv").textContent=c.toFixed(1);
+    drawGrid(ctx,w,h,ox,oy,unit);
+    if(Math.abs(a)<0.05){ $("qf-read").textContent="⚠ a≈0 时退化为直线，不是二次函数！"; return; }
+    const vx=-b/(2*a), vy=a*vx*vx+b*vx+c;
+    // 对称轴
+    const pxv = ox+vx*unit;
+    ctx.setLineDash([6,5]); ctx.strokeStyle="#7a5cc4"; ctx.lineWidth=1.6;
+    ctx.beginPath(); ctx.moveTo(pxv,0); ctx.lineTo(pxv,h); ctx.stroke(); ctx.setLineDash([]);
+    // 抛物线
+    ctx.strokeStyle="#1f8a8a"; ctx.lineWidth=2.8; ctx.beginPath();
+    for(let px=0; px<=w; px++){
+      const x=(px-ox)/unit, y=a*x*x+b*x+c, py=oy-y*unit;
+      px===0 ? ctx.moveTo(px,py) : ctx.lineTo(px,py);
+    }
+    ctx.stroke();
+    // 顶点（带呼吸动画）
+    const vy2 = oy-vy*unit;
+    if(vy2>-40 && vy2<h+40){
+      const pulse = 8 + 2*Math.sin(Date.now()/300);
+      ctx.beginPath(); ctx.arc(pxv,vy2,pulse+3,0,7);
+      ctx.fillStyle="rgba(214,73,124,.25)"; ctx.fill();
+      ctx.beginPath(); ctx.arc(pxv,vy2,7,0,7); ctx.fillStyle="#d6497c"; ctx.fill();
+      ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.stroke();
+      ctx.fillStyle="#d6497c"; ctx.font="bold 12px Consolas";
+      ctx.fillText(`顶点(${fmt(vx)}, ${fmt(vy)})`, pxv+12, vy2-10);
+    }
+    // y 轴交点
+    const py0 = oy-c*unit;
+    if(py0>0 && py0<h){
+      ctx.beginPath(); ctx.arc(ox,py0,6,0,7); ctx.fillStyle="#3aa65c"; ctx.fill();
+      ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.stroke();
+      ctx.fillStyle="#3aa65c"; ctx.fillText(`(0, ${fmt(c)})`, ox+12, py0+16);
+    }
+    const dir = a>0 ? "开口向上 ⌣（有最小值）" : "开口向下 ⌢（有最大值）";
+    $("qf-read").textContent = `y = ${fmt(a)}x² ${b>=0?"+":"−"} ${Math.abs(b)}x ${c>=0?"+":"−"} ${Math.abs(c)} ｜ ${dir} ｜ 对称轴 x=${fmt(vx)}`;
+  }
+  ["fa","fb","fc"].forEach(id=>$(id).addEventListener("input", render));
+  setInterval(render, 120); // 顶点呼吸动画
+  render();
+})();
+
+/* ================= 8. 反比例函数 ================= */
+(function(){
+  const cv = $("cv-inv"), {ctx,w,h} = setupCanvas(cv);
+  const ox=w/2, oy=h/2, unit=34;
+  function render(){
+    const k=+$("inv-k").value;
+    $("inv-kv").textContent = k.toFixed(1);
+    drawGrid(ctx,w,h,ox,oy,unit);
+    if(Math.abs(k)<1e-9){ $("inv-read").textContent="⚠ k=0 时 y=0 不是反比例函数，请调大 |k|"; return; }
+    ctx.strokeStyle="#e8843c"; ctx.lineWidth=2.8;
+    // 分左右两支绘制，渐近线附近断开
+    [[0,ox-1],[ox+1,w]].forEach(seg=>{
+      ctx.beginPath(); let started=false;
+      for(let px=seg[0]; px<=seg[1]; px+=1){
+        const x=(px-ox)/unit;
+        if(Math.abs(x)<0.06){ started=false; continue; }
+        const y=k/x, py=oy-y*unit;
+        if(py<-60||py>h+60){ started=false; continue; }
+        if(!started){ ctx.moveTo(px,py); started=true; } else ctx.lineTo(px,py);
+      }
+      ctx.stroke();
+    });
+    // 示例点与面积矩形
+    const x=2, y=k/x, px=ox+x*unit, py=oy-y*unit;
+    if(px>0 && px<w && py>-20 && py<h+20){
+      ctx.fillStyle="rgba(232,132,60,.14)"; ctx.fillRect(ox, py, px-ox, oy-py);
+      ctx.setLineDash([4,3]); ctx.strokeStyle="#e8843c"; ctx.lineWidth=1.4;
+      ctx.strokeRect(ox, py, px-ox, oy-py); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.arc(px,py,7,0,7); ctx.fillStyle="#d6497c"; ctx.fill();
+      ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.stroke();
+      ctx.fillStyle="#d6497c"; ctx.font="bold 12px Consolas";
+      ctx.fillText(`(${fmt(x)}, ${fmt(y)})`, px+10, py-8);
+      ctx.fillStyle="#c26222"; ctx.fillText(`|k|=${fmt(Math.abs(k))}`, (ox+px)/2-18, (oy+py)/2+4);
+    }
+    const quad = k>0 ? "第一、三象限" : "第二、四象限";
+    const trend = k>0 ? "每个象限内递减" : "每个象限内递增";
+    $("inv-read").textContent = `y = ${k.toFixed(1)}/x ｜ 图像在${quad} ｜ ${trend} ｜ 矩形面积恒为 |k|`;
+  }
+  $("inv-k").addEventListener("input", render);
+  render();
+})();
+
+/* ================= 9. 一元三次函数 ================= */
+(function(){
+  const cv = $("cv-cubic"), {ctx,w,h} = setupCanvas(cv);
+  const ox=w/2, oy=h/2, unit=34;
+  const f = (a,b,c,d,x) => ((a*x+b)*x+c)*x+d;
+  function realRoots(a,b,c,d){
+    const out=[];
+    let px=-12, pv=f(a,b,c,d,px);
+    for(let x=-11.97; x<=12; x+=0.03){
+      const v=f(a,b,c,d,x);
+      if(pv===0 || pv*v<0){
+        let lo=px, hi=x;
+        for(let i=0;i<50;i++){
+          const m=(lo+hi)/2;
+          if(f(a,b,c,d,m)*f(a,b,c,d,lo)<=0) hi=m; else lo=m;
+        }
+        const r=(lo+hi)/2;
+        if(!out.some(t=>Math.abs(t-r)<0.02)) out.push(r);
+      }
+      px=x; pv=v;
+    }
+    return out.sort((p,q)=>p-q);
+  }
+  function render(){
+    const a=+$("cu-a").value, b=+$("cu-b").value, c=+$("cu-c").value, d=+$("cu-d").value;
+    $("cu-av").textContent=a.toFixed(1); $("cu-bv").textContent=b.toFixed(1);
+    $("cu-cv").textContent=c.toFixed(1); $("cu-dv").textContent=d.toFixed(1);
+    drawGrid(ctx,w,h,ox,oy,unit);
+    if(Math.abs(a)<0.01){ $("cu-read").textContent="⚠ a≈0 时退化为二次/一次函数，请调大 |a|"; return; }
+    ctx.strokeStyle="#7a5cc4"; ctx.lineWidth=2.8; ctx.beginPath();
+    let started=false;
+    for(let px=0;px<=w;px++){
+      const x=(px-ox)/unit, py=oy-f(a,b,c,d,x)*unit;
+      if(py<-80||py>h+80){ started=false; continue; }
+      if(!started){ ctx.moveTo(px,py); started=true; } else ctx.lineTo(px,py);
+    }
+    ctx.stroke();
+    // 极值点：3ax² + 2bx + c = 0 → x = (−b ± √(b²−3ac)) / 3a
+    const D=b*b-3*a*c;
+    let exCount=0;
+    if(D>0){
+      const sq=Math.sqrt(D), xs=[(-b-sq)/(3*a),(-b+sq)/(3*a)];
+      xs.forEach(x=>{
+        const y=f(a,b,c,d,x), px=ox+x*unit, py=oy-y*unit;
+        if(px>-10&&px<w+10&&py>-10&&py<h+10){
+          ctx.beginPath(); ctx.arc(px,py,7,0,7); ctx.fillStyle="#d6497c"; ctx.fill();
+          ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.stroke();
+          ctx.fillStyle="#d6497c"; ctx.font="bold 11px Consolas";
+          ctx.fillText(`(${fmt(x)}, ${fmt(y)})`, px+9, py-8);
+          exCount++;
+        }
+      });
+    }
+    // 实根
+    const rs=realRoots(a,b,c,d);
+    rs.forEach(r=>{
+      const px=ox+r*unit;
+      if(px>-10&&px<w+10){
+        ctx.beginPath(); ctx.arc(px,oy,7,0,7); ctx.fillStyle="#3aa65c"; ctx.fill();
+        ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.stroke();
+        ctx.fillStyle="#3aa65c"; ctx.font="bold 11px Consolas";
+        ctx.fillText(fmt(r), px-8, oy+20);
+      }
+    });
+    $("cu-read").textContent = `y = ${a.toFixed(1)}x³ ${b>=0?"+":"−"} ${Math.abs(b).toFixed(1)}x² ${c>=0?"+":"−"} ${Math.abs(c).toFixed(1)}x ${d>=0?"+":"−"} ${Math.abs(d).toFixed(1)} ｜ 极值点 ${exCount} 个 ｜ 实根 ${rs.length} 个`;
+  }
+  ["cu-a","cu-b","cu-c","cu-d"].forEach(id=>$(id).addEventListener("input",render));
+  render();
+})();
+
+/* ================= 10. 幂函数 ================= */
+(function(){
+  const cv = $("cv-power"), {ctx,w,h} = setupCanvas(cv);
+  const ox=w/2, oy=h/2, unit=34;
+  const ALPHAS=[-2,-1,0.5,1,2,3];
+  let alpha=2;
+  function drawCurve(a, color, width, dash){
+    const integer = (a===-2||a===-1||a===1||a===2||a===3);
+    ctx.strokeStyle=color; ctx.lineWidth=width; ctx.setLineDash(dash||[]);
+    ctx.beginPath(); let started=false;
+    for(let px=0;px<=w;px++){
+      const x=(px-ox)/unit;
+      if(!integer && x<0){ started=false; continue; }   // √x 只在 x≥0
+      if(Math.abs(x)<0.05 && a<0){ started=false; continue; } // x=0 处渐近
+      const y=Math.pow(x,a), py=oy-y*unit;
+      if(py<-70||py>h+70){ started=false; continue; }
+      if(!started){ ctx.moveTo(px,py); started=true; } else ctx.lineTo(px,py);
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+  function describe(a){
+    return ({
+      "-2":"定义域 x≠0 ｜ 偶函数 ｜ x>0 递减",
+      "-1":"定义域 x≠0 ｜ 奇函数 ｜ 各支递减",
+      "0.5":"定义域 x≥0 ｜ 非奇非偶 ｜ 递增（越来越慢）",
+      "1":"定义域 ℝ ｜ 奇函数 ｜ 递增（正比例直线）",
+      "2":"定义域 ℝ ｜ 偶函数 ｜ x>0 递增（抛物线）",
+      "3":"定义域 ℝ ｜ 奇函数 ｜ 递增（越来越快）"
+    })[String(a)] || "";
+  }
+  function render(){
+    drawGrid(ctx,w,h,ox,oy,unit);
+    ALPHAS.forEach(a=>{ if(a!==alpha) drawCurve(a, "rgba(120,150,170,.34)", 1.5, [4,4]); });
+    drawCurve(alpha, "#2b6cb0", 3.0, null);
+    const px=ox+unit, py=oy-unit;
+    ctx.beginPath(); ctx.arc(px,py,7,0,7); ctx.fillStyle="#d6497c"; ctx.fill();
+    ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.stroke();
+    ctx.fillStyle="#d6497c"; ctx.font="bold 12px Consolas"; ctx.fillText("(1, 1)", px+10, py-8);
+    $("pow-read").textContent = `y = x^${alpha} ｜ ${describe(alpha)} ｜ 恒过 (1,1)`;
+  }
+  document.querySelectorAll(".pow-btn").forEach(b=>{
+    b.addEventListener("click",()=>{
+      document.querySelectorAll(".pow-btn").forEach(x=>x.classList.remove("sel"));
+      b.classList.add("sel"); alpha=+b.dataset.alpha; render();
+    });
+  });
+  render();
+})();
+
+/* ================= 11. 指数函数 ================= */
+(function(){
+  const cv = $("cv-exp"), {ctx,w,h} = setupCanvas(cv);
+  const ox=w/2, oy=h/2, unit=34;
+  function render(){
+    const a=+$("exp-a").value;
+    $("exp-av").textContent = a.toFixed(2);
+    drawGrid(ctx,w,h,ox,oy,unit);
+    if(Math.abs(a-1)<0.05){ $("exp-read").textContent="⚠ 底数 a 必须大于 0 且不等于 1，请调整滑块"; return; }
+    // x 轴渐近线提示
+    ctx.setLineDash([5,5]); ctx.strokeStyle="#e8b98f"; ctx.lineWidth=1.4;
+    ctx.beginPath(); ctx.moveTo(0,oy); ctx.lineTo(w,oy); ctx.stroke(); ctx.setLineDash([]);
+    // 曲线 y = a^x
+    ctx.strokeStyle="#e8843c"; ctx.lineWidth=3; ctx.beginPath();
+    let started=false;
+    for(let px=0;px<=w;px++){
+      const x=(px-ox)/unit, py=oy-Math.pow(a,x)*unit;
+      if(py<-70||py>h+70){ started=false; continue; }
+      if(!started){ ctx.moveTo(px,py); started=true; } else ctx.lineTo(px,py);
+    }
+    ctx.stroke();
+    // 定点 (0,1)
+    ctx.beginPath(); ctx.arc(ox,oy-unit,7,0,7); ctx.fillStyle="#d6497c"; ctx.fill();
+    ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.stroke();
+    ctx.fillStyle="#d6497c"; ctx.font="bold 12px Consolas"; ctx.fillText("(0, 1)", ox+10, oy-unit-8);
+    // 定点 (1,a)
+    const p1x=ox+unit, p1y=oy-a*unit;
+    if(p1y>-10 && p1y<h+10){
+      ctx.beginPath(); ctx.arc(p1x,p1y,6,0,7); ctx.fillStyle="#3aa65c"; ctx.fill();
+      ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.stroke();
+      ctx.fillStyle="#3aa65c"; ctx.font="bold 11px Consolas"; ctx.fillText(`(1, ${fmt(a)})`, p1x+8, p1y-8);
+    }
+    $("exp-read").textContent = `y = ${a.toFixed(1)}^x ｜ 定义域 ℝ，值域 y>0 ｜ 过 (0,1)、(1,${a.toFixed(1)}) ｜ ${a>1?"递增 ↗ 爆炸增长":"递减 ↘ 指数衰变"} ｜ x 轴是渐近线`;
+  }
+  $("exp-a").addEventListener("input", render);
+  render();
+})();
+
+/* ================= 12. 对数函数 ================= */
+(function(){
+  const cv = $("cv-log"), {ctx,w,h} = setupCanvas(cv);
+  const ox=w/2, oy=h/2, unit=34;
+  function render(){
+    const a=+$("log-a").value;
+    $("log-av").textContent = a.toFixed(2);
+    drawGrid(ctx,w,h,ox,oy,unit);
+    if(Math.abs(a-1)<0.05){ $("log-read").textContent="⚠ 底数 a 必须大于 0 且不等于 1，请调整滑块"; return; }
+    // y = x 对称轴
+    ctx.setLineDash([5,5]); ctx.strokeStyle="#b8c6cf"; ctx.lineWidth=1.4;
+    ctx.beginPath(); ctx.moveTo(ox+oy-h, h); ctx.lineTo(ox+oy, 0); ctx.stroke(); ctx.setLineDash([]);
+    // 指数函数 y = a^x（灰虚线，镜像）
+    ctx.strokeStyle="#a8bccb"; ctx.lineWidth=1.8; ctx.setLineDash([6,4]); ctx.beginPath();
+    let started=false;
+    for(let px=0;px<=w;px++){
+      const x=(px-ox)/unit, py=oy-Math.pow(a,x)*unit;
+      if(py<-70||py>h+70){ started=false; continue; }
+      if(!started){ ctx.moveTo(px,py); started=true; } else ctx.lineTo(px,py);
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+    // 对数函数 y = log_a x
+    const lnA=Math.log(a);
+    ctx.strokeStyle="#d6497c"; ctx.lineWidth=3; ctx.beginPath(); started=false;
+    for(let px=0;px<=w;px++){
+      const x=(px-ox)/unit;
+      if(x<=0.02){ started=false; continue; }
+      const py=oy-(Math.log(x)/lnA)*unit;
+      if(py<-70||py>h+70){ started=false; continue; }
+      if(!started){ ctx.moveTo(px,py); started=true; } else ctx.lineTo(px,py);
+    }
+    ctx.stroke();
+    // 定点 (1,0)
+    const p1x=ox+unit;
+    ctx.beginPath(); ctx.arc(p1x,oy,7,0,7); ctx.fillStyle="#e8843c"; ctx.fill();
+    ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.stroke();
+    ctx.fillStyle="#e8843c"; ctx.font="bold 12px Consolas"; ctx.fillText("(1, 0)", p1x+10, oy+18);
+    $("log-read").textContent = `y = log_${a.toFixed(1)} x ｜ 定义域 x>0 ｜ 过 (1,0)、(${a.toFixed(1)},1) ｜ ${a>1?"递增 ↗":"递减 ↘"} ｜ 与 y=${a.toFixed(1)}^x 关于 y=x 对称`;
+  }
+  $("log-a").addEventListener("input", render);
+  render();
+})();
+
+/* ================= 答题反馈 ================= */
+document.querySelectorAll(".quiz-opt").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    const group = btn.parentElement;
+    group.querySelectorAll(".quiz-opt").forEach(o=>o.classList.remove("right","wrong"));
+    const fb = group.querySelector(".fb");
+    if(btn.dataset.ok==="1"){ btn.classList.add("right"); fb.textContent="✅ 答对啦！"; fb.style.color="#256b3c"; }
+    else{ btn.classList.add("wrong"); fb.textContent="❌ 再想想～提示在上方对应章节里"; fb.style.color="#8f2f2f";
+      group.querySelectorAll('[data-ok="1"]')[0].style.boxShadow="0 0 0 2px #3aa65c";
+      setTimeout(()=>group.querySelectorAll('[data-ok="1"]')[0].style.boxShadow="",1800);
+    }
+  });
+});
+
+/* ================= 滚动显现动画 ================= */
+const io = new IntersectionObserver(es=>es.forEach(e=>{
+  if(e.isIntersecting){ e.target.classList.add("vis"); io.unobserve(e.target); }
+}), {threshold:.08});
+document.querySelectorAll(".reveal").forEach(el=>io.observe(el));
+</script>
+</body>
+</html>

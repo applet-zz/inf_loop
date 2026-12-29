@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>一题四看 · 同一个问题，四种看法</title>
+<style>
+:root{
+  --ink:#2a2f4a;--ink2:#5c6488;--ink3:#8a92b5;--line:#e5e8f6;
+  --card:rgba(255,255,255,.93);--shadow:0 12px 34px rgba(72,84,158,.12);
+  --purple:#7c6cf6;--blue:#4a7cf7;--deep:#185fa5;--orange:#d98218;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);
+  background:linear-gradient(135deg,#f2f0ff,#eef3ff 46%,#e7efff);overflow:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(60em 40em at 10% -10%,rgba(139,108,248,.13),transparent 60%),
+             radial-gradient(56em 38em at 95% 5%,rgba(74,124,247,.13),transparent 62%)}
+body.frame169{display:grid;place-items:center;background:linear-gradient(135deg,#dfe3f5,#e9edf9)}
+body.frame169 .app{height:min(100vh,56.25vw);width:min(100vw,177.78vh);max-width:none}
+.app{position:relative;z-index:1;height:100vh;width:100%;max-width:1600px;margin:0 auto;
+  padding:10px 16px 12px;display:flex;flex-direction:column;gap:7px}
+
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:14px;flex:none;min-height:42px}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.logo{width:40px;height:40px;flex:none;border-radius:14px;display:grid;place-items:center;color:#fff;
+  font-size:21px;font-weight:800;background:linear-gradient(135deg,#8b6cf8,#4a7cf7);
+  box-shadow:0 8px 18px rgba(108,90,236,.3)}
+h1{font-size:19px;margin:0 0 1px;font-weight:800;letter-spacing:.3px;white-space:nowrap}
+h1 span{font-size:13px;font-weight:600;color:var(--ink2)}
+.brand p{margin:0;font-size:11.5px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stats{display:flex;gap:7px;flex:none}
+.stat{min-width:76px;text-align:center;padding:5px 10px;border-radius:13px;background:rgba(255,255,255,.82);
+  border:1px solid rgba(255,255,255,.9);box-shadow:0 4px 12px rgba(72,84,158,.07)}
+.stat b{display:block;font-size:16px;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--purple)}
+.stat span{display:block;font-size:10px;color:var(--ink3);margin-top:1px}
+.stat.hl b{color:var(--orange)}
+
+.syncbar{display:flex;align-items:center;gap:10px;padding:5px 13px;flex:none;border-radius:12px;
+  background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.9);font-size:11.5px;color:var(--ink2);min-height:25px}
+.syncbar .pulse{width:7px;height:7px;border-radius:50%;background:var(--purple);flex:none;
+  box-shadow:0 0 0 4px rgba(124,108,246,.14)}
+.syncbar b{color:var(--ink)}
+.syncbar .right{margin-left:auto;color:var(--ink3);white-space:nowrap}
+
+.stage{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0}
+.panel{background:var(--card);border:1px solid rgba(255,255,255,.95);border-radius:18px;
+  box-shadow:var(--shadow);padding:9px 12px 11px;display:flex;flex-direction:column;min-height:0}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;flex:none;margin-bottom:6px}
+.panel-head .title{font-size:13px;font-weight:800;display:flex;align-items:center;gap:8px}
+.panel-head .title small{font-weight:500;font-size:11px;color:var(--ink3)}
+.chips{display:flex;gap:5px;flex-wrap:wrap}
+.chip{border:1.5px solid var(--line);background:#fbfcff;border-radius:10px;padding:4px 10px;
+  font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit;color:var(--ink2);transition:.18s}
+.chip:hover{transform:translateY(-1px);border-color:var(--purple);color:var(--purple)}
+.chip.on{background:linear-gradient(135deg,#8b6cf8,#4a7cf7);color:#fff;border-color:transparent;
+  box-shadow:0 5px 13px rgba(108,90,236,.28)}
+
+.canvas-wrap{position:relative;flex:1;min-height:0;border-radius:14px;overflow:hidden;
+  background:radial-gradient(circle at 50% 38%,#c9ced8 0%,#b6bcc8 58%,#a4abb9 100%);
+  border:1px solid #a9b0bd;cursor:grab;touch-action:none}
+.canvas-wrap.grabbing{cursor:grabbing}
+#stickSvg{display:block;width:100%;height:100%}
+#stickSvg .stick{stroke-linecap:round;transition:opacity .22s,stroke-width .22s}
+#stickSvg .stick.blue{stroke:#185fa5;stroke-width:4.2}
+#stickSvg .stick.orange{stroke:#d98218;stroke-width:5.4}
+#stickSvg .num{font-size:13px;font-weight:700;fill:#3d4560;text-anchor:middle;dominant-baseline:middle}
+#stickSvg .num.hl{fill:#7c6cf6}
+#stickSvg .more{font-size:19px;font-weight:800;fill:#3d4560;text-anchor:middle}
+#stickSvg .cap{font-size:12px;fill:#3d4560;text-anchor:middle}
+#stickSvg .edge-cap{font-size:11px;fill:#185fa5;text-anchor:middle;font-weight:700}
+#stickSvg .step-cap{font-size:11px;fill:#d98218;text-anchor:middle;font-weight:800}
+.canvas-badge{position:absolute;left:11px;top:10px;background:rgba(255,255,255,.9);border:1px solid #fff;
+  border-radius:10px;padding:4px 10px;font-size:11px;font-weight:700;color:var(--ink2);pointer-events:none}
+.canvas-badge b{color:var(--purple);font-variant-numeric:tabular-nums}
+.nctrl{position:absolute;left:50%;bottom:11px;transform:translateX(-50%);display:flex;align-items:center;gap:9px;
+  background:rgba(255,255,255,.94);border:1px solid #fff;border-radius:14px;padding:6px 12px;
+  box-shadow:0 6px 18px rgba(40,48,80,.16)}
+.nctrl button{width:26px;height:26px;border-radius:9px;border:1px solid var(--line);background:#f7f8ff;
+  font-size:16px;font-weight:800;color:var(--purple);cursor:pointer;line-height:1;font-family:inherit}
+.nctrl button:hover{background:#eae7ff}
+.nctrl input[type=range]{width:clamp(120px,20vw,260px);accent-color:var(--purple);cursor:pointer}
+.nctrl span{font-size:12px;color:var(--ink2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.nctrl b{font-size:14px;color:var(--purple)}
+.corner-tip{position:absolute;right:11px;bottom:12px;font-size:10.5px;color:#3d4560;pointer-events:none}
+
+.views{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;flex:none;
+  height:clamp(178px,25vh,252px)}
+.view-card{background:var(--card);border:1.5px solid rgba(255,255,255,.95);border-radius:16px;
+  box-shadow:var(--shadow);padding:9px 11px;display:flex;flex-direction:column;min-width:0;cursor:pointer;
+  transition:transform .2s,border-color .2s,opacity .2s,box-shadow .2s}
+.view-card:hover{transform:translateY(-3px);box-shadow:0 12px 26px rgba(72,84,158,.2)}
+.view-card.active{border-color:var(--purple);box-shadow:0 0 0 2px rgba(124,108,246,.22),var(--shadow)}
+.view-card.dim{opacity:.48}
+.vc-head{display:flex;align-items:center;gap:7px;flex:none;margin-bottom:6px}
+.vc-no{width:20px;height:20px;flex:none;border-radius:7px;display:grid;place-items:center;font-size:11px;
+  font-weight:800;color:#fff;background:linear-gradient(135deg,#8b6cf8,#4a7cf7)}
+.vc-head b{font-size:12.5px;white-space:nowrap}
+.vc-tag{font-size:10px;color:var(--ink3);margin-left:auto;white-space:nowrap}
+.vc-body{flex:1;min-height:0;overflow:auto;font-size:11.5px;line-height:1.55;color:var(--ink2)}
+.vc-body::-webkit-scrollbar{width:5px}
+.vc-body::-webkit-scrollbar-thumb{background:#d5d9ee;border-radius:4px}
+.vc-foot{flex:none;margin-top:5px;padding-top:5px;border-top:1px solid var(--line);font-size:10px;color:var(--ink3)}
+.chips-row{display:flex;flex-wrap:wrap;gap:4px}
+.mini{display:inline-block;padding:2px 6px;border-radius:7px;background:#f2f4fc;border:1px solid #e7eaf7;
+  font-size:11px;font-variant-numeric:tabular-nums;color:var(--ink2);white-space:nowrap}
+.mini.on{background:linear-gradient(135deg,#8b6cf8,#4a7cf7);color:#fff;border-color:transparent;font-weight:800}
+.mini[data-n]{cursor:pointer;transition:transform .16s,border-color .16s}
+.mini[data-n]:hover{transform:translateY(-2px);border-color:var(--purple);color:var(--purple)}
+.mini[data-n].on:hover{color:#fff}
+.mini.arrow{background:none;border:none;color:var(--ink3);padding:2px 1px}
+.code{font-family:ui-monospace,Consolas,monospace;font-size:11px;line-height:1.7;color:#33406b;
+  background:#f5f6fd;border:1px solid #e9ebf8;border-radius:9px;padding:6px 8px;white-space:pre-wrap}
+.code em{font-style:normal;color:var(--purple);font-weight:700}
+.formula{font-family:ui-monospace,Consolas,monospace;font-size:15px;font-weight:800;color:var(--purple);
+  text-align:center;padding:5px 0;letter-spacing:.2px}
+.sub-formula{text-align:center;font-size:11.5px;color:var(--ink2)}
+.calc{margin-top:6px;padding:5px 8px;border-radius:9px;background:#fff6e9;border:1px solid #f6dfb8;
+  text-align:center;font-size:12px;color:#8a5410;font-weight:700;font-variant-numeric:tabular-nums}
+.legend{display:flex;align-items:center;gap:7px;margin-bottom:6px;font-size:11.5px}
+.legend i{width:15px;height:4px;border-radius:3px;display:inline-block;flex:none}
+.note{font-size:11px;color:var(--ink2);line-height:1.6}
+.note b{color:var(--purple)}
+.warn{font-size:10.5px;color:#a06a12;background:#fff6e9;border-radius:8px;padding:4px 7px;margin-top:6px}
+
+.toolbar{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;flex:none;min-height:32px}
+.fab{border:1px solid rgba(226,230,246,.9);background:#fff;color:var(--ink);font-family:inherit;
+  font-size:11.5px;font-weight:700;padding:6px 12px;border-radius:13px;cursor:pointer;
+  display:inline-flex;align-items:center;gap:5px;box-shadow:0 4px 12px rgba(72,84,158,.1);
+  transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s,background .22s,color .22s}
+.fab .ic{font-size:13px;line-height:1}
+.fab:hover{transform:translateY(-3px) scale(1.06);box-shadow:0 10px 22px rgba(84,80,220,.24);
+  background:linear-gradient(135deg,#8b6cf8,#4a7cf7);color:#fff}
+.fab.on{background:linear-gradient(135deg,#8b6cf8,#4a7cf7);color:#fff;box-shadow:0 8px 18px rgba(108,90,236,.3)}
+
+.overlay{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px}
+.overlay[hidden]{display:none}
+.ov-mask{position:absolute;inset:0;background:rgba(30,34,60,.44)}
+.ov-box{position:relative;width:min(860px,100%);max-height:min(84vh,760px);background:#fff;border-radius:20px;
+  box-shadow:0 24px 60px rgba(30,34,70,.3);display:flex;flex-direction:column;overflow:hidden}
+.ov-head{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line);flex:none}
+.ov-head h3{margin:0;font-size:16px}
+.ov-head .close{margin-left:auto;border:none;background:#f2f4fc;border-radius:9px;width:28px;height:28px;
+  font-size:18px;cursor:pointer;color:var(--ink2);line-height:1;font-family:inherit}
+.ov-tabs{display:flex;gap:6px;padding:10px 18px 0;flex:none}
+.ov-tab{border:1px solid var(--line);background:#fbfcff;border-radius:10px;padding:5px 12px;font-size:12px;
+  font-weight:700;color:var(--ink2);cursor:pointer;font-family:inherit}
+.ov-tab.on{background:linear-gradient(135deg,#8b6cf8,#4a7cf7);color:#fff;border-color:transparent}
+.ov-body{padding:12px 18px 20px;overflow:auto;font-size:12.5px;line-height:1.65;color:var(--ink2)}
+.ov-body h4{margin:14px 0 7px;font-size:13.5px;color:var(--ink)}
+.ov-body table{width:100%;border-collapse:collapse;font-size:11.5px}
+.ov-body th,.ov-body td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.ov-body th{background:#f5f6fd;color:var(--ink);font-weight:700}
+.ov-body td b{color:var(--purple)}
+.ov-body .key{background:#f3f0ff;border-left:3px solid var(--purple);padding:8px 11px;border-radius:0 9px 9px 0;margin:9px 0}
+.ov-body ul{margin:6px 0;padding-left:20px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);z-index:80;opacity:0;
+  background:linear-gradient(135deg,#6f5ce0,#4a7cf7);color:#fff;padding:10px 18px;border-radius:13px;
+  font-size:13px;font-weight:700;box-shadow:0 12px 28px rgba(72,84,180,.34);pointer-events:none;
+  transition:opacity .25s,transform .25s;max-width:86vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (orientation:portrait),(max-width:720px){
+  body.frame169{display:block}
+  body.frame169 .app{height:auto;width:100%}
+  body{overflow:auto}
+  .app{height:auto;min-height:100vh;padding:12px 10px 18px}
+  .topbar{flex-wrap:wrap;gap:8px}
+  .stats{width:100%;justify-content:space-between}
+  .stat{flex:1;min-width:0;padding:4px 5px}
+  .stat b{font-size:14px}
+  .syncbar .right{display:none}
+  .stage{display:flex;flex-direction:column}
+  .canvas-wrap{height:300px;flex:none}
+  .views{grid-template-columns:repeat(2,minmax(0,1fr));height:auto}
+  .view-card{min-height:190px}
+  .nctrl input[type=range]{width:110px}
+  .corner-tip{display:none}
+  .toolbar{gap:6px}
+  .fab{font-size:11px;padding:6px 9px}
+}
+@media (orientation:portrait) and (max-width:420px){
+  .views{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body class="frame169">
+<div class="app">
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo">4</div>
+      <div>
+        <h1>一题四看 <span>· 同一个问题，四种看法</span></h1>
+        <p>小升初数学 · 从具体到结构：同一排小棒的四种读法</p>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="stN">3</b><span>格数 n</span></div>
+      <div class="stat hl"><b id="stS">10</b><span>小棒总数</span></div>
+      <div class="stat"><b id="stShape">正方形</b><span>当前图形</span></div>
+      <div class="stat"><b id="stView">全景</b><span>聚焦视角</span></div>
+    </div>
+  </div>
+
+  <div class="syncbar">
+    <span class="pulse"></span>
+    <span>四栏共用同一份状态：<b>改格数 n</b> / <b>换图形</b> / <b>点任一视角</b>，四处同步高亮；点卡片可聚焦该视角</span>
+    <span class="right" id="syncRight">S(n) = (m−1)n + 1</span>
+  </div>
+
+  <div class="stage">
+    <section class="panel">
+      <div class="panel-head">
+        <div class="title">连排小棒图 <small id="shapeHint">相邻图形共用 1 条边</small></div>
+        <div class="chips" id="shapeChips">
+          <button class="chip on" data-shape="square">正方形 m=4</button>
+          <button class="chip" data-shape="triangle">三角形 m=3</button>
+          <button class="chip" data-shape="hexagon">六边形 m=6</button>
+        </div>
+      </div>
+      <div class="canvas-wrap" id="canvasWrap">
+        <svg id="stickSvg" viewBox="0 0 900 300" preserveAspectRatio="xMidYMid meet"></svg>
+        <div class="canvas-badge" id="canvasBadge">n = <b>3</b> · 共 <b>10</b> 根</div>
+        <div class="nctrl">
+          <button id="nMinus" title="减少一格">−</button>
+          <input type="range" id="nRange" min="1" max="16" value="3">
+          <button id="nPlus" title="增加一格">+</button>
+          <span>n = <b id="nVal">3</b></span>
+        </div>
+        <div class="corner-tip">滚轮缩放 · 拖拽平移</div>
+      </div>
+    </section>
+
+    <div class="views" id="views">
+      <div class="view-card" data-view="0">
+        <div class="vc-head"><span class="vc-no">1</span><b>算术视角</b><span class="vc-tag">变成具体的数</span></div>
+        <div class="vc-body" id="vc0"></div>
+        <div class="vc-foot">摆一摆、数一数 · 输出一张数表</div>
+      </div>
+      <div class="view-card" data-view="1">
+        <div class="vc-head"><span class="vc-no">2</span><b>计算机视角</b><span class="vc-tag">变成可执行的步骤</span></div>
+        <div class="vc-body" id="vc1"></div>
+        <div class="vc-foot">状态接力 · 规则正确就能保证算对</div>
+      </div>
+      <div class="view-card" data-view="2">
+        <div class="vc-head"><span class="vc-no">3</span><b>代数视角</b><span class="vc-tag">变成任意 n 的关系</span></div>
+        <div class="vc-body" id="vc2"></div>
+        <div class="vc-foot">把无限种情况压成一句话</div>
+      </div>
+      <div class="view-card" data-view="3">
+        <div class="vc-head"><span class="vc-no">4</span><b>几何视角</b><span class="vc-tag">变成看得见的结构</span></div>
+        <div class="vc-body" id="vc3"></div>
+        <div class="vc-foot">不是猜规律，是结构决定的</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <button class="fab" id="btnPlay"><span class="ic">▶</span>播放接力</button>
+    <button class="fab" id="btn100"><span class="ic">100</span>开场问题</button>
+    <button class="fab" id="btnRandom"><span class="ic">⟳</span>随机出题</button>
+    <button class="fab" id="btnReset"><span class="ic">↺</span>复位</button>
+    <button class="fab on" id="btnFrame"><span class="ic">⛶</span><span id="frameTxt">16:9 画幅</span></button>
+    <button class="fab" id="btnTeacher"><span class="ic">▤</span>教师提示卡</button>
+    <button class="fab" id="btnHelp"><span class="ic">?</span>原理</button>
+  </div>
+</div>
+
+<div class="overlay" id="teacherCard" hidden>
+  <div class="ov-mask" data-close></div>
+  <div class="ov-box">
+    <div class="ov-head">
+      <h3>教师提示卡 · 2 课时 × 40 分钟</h3>
+      <button class="close" id="tcClose">×</button>
+    </div>
+    <div class="ov-tabs">
+      <button class="ov-tab on" data-tab="flow">课时流程</button>
+      <button class="ov-tab" data-tab="trap">卡点与对策</button>
+      <button class="ov-tab" data-tab="eval">评价与原理</button>
+    </div>
+    <div class="ov-body" id="tcBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+const SVG = $('stickSvg');
+const VB_W = 900, VB_H = 300, DRAW_MAX = 12;
+
+const SHAPES = {
+  square:   {name:'正方形', m:4, unit:46},
+  triangle: {name:'三角形', m:3, unit:46},
+  hexagon:  {name:'六边形', m:6, unit:27}
+};
+const VIEW_NAMES = ['算术视角','计算机视角','代数视角','几何视角'];
+const store = {
+  get(k){try{return localStorage.getItem(k);}catch(e){return null;}},
+  set(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+};
+
+const state = {n:3, shape:'square', focus:-1, showK:null, playing:false,
+               scale:1, tx:0, ty:0, frame:store.get('fourViewsFrame')!=='full'};
+
+function mk(tag, attrs, parent){
+  const e = document.createElementNS(NS, tag);
+  if(attrs) for(const k in attrs) e.setAttribute(k, attrs[k]);
+  if(parent) parent.appendChild(e);
+  return e;
+}
+function shape(){return SHAPES[state.shape];}
+function stepOf(sh){return sh.m - 1;}
+function total(n, sh){return sh.m + (n - 1) * stepOf(sh);}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+
+/* 每个图形的顶点，按「最左边那条边」起始，保证相邻图形共用一条边 */
+function polyPoints(key, k){
+  if(key === 'square'){
+    const U = 46;
+    return [[k*U, U],[k*U, 0],[(k+1)*U, 0],[(k+1)*U, U]];
+  }
+  if(key === 'triangle'){
+    const U = 46, H = 42, i = Math.floor(k/2);
+    if(k % 2 === 0) return [[i*U, H],[(i+0.5)*U, 0],[(i+1)*U, H]];
+    return [[(i+0.5)*U, 0],[(i+1)*U, H],[(i+1.5)*U, 0]];
+  }
+  const s = 27, h = s*Math.sqrt(3)/2, dx = 2*h, cy = s+6, cx = h + k*dx;
+  return [[cx-h, cy-s/2],[cx-h, cy+s/2],[cx, cy+s],[cx+h, cy+s/2],[cx+h, cy-s/2],[cx, cy-s]];
+}
+function keyOf(p){return p[0].toFixed(2)+','+p[1].toFixed(2);}
+function buildGeometry(key, count){
+  const edges = [], seen = {};
+  for(let k=0;k<count;k++){
+    const pts = polyPoints(key,k);
+    for(let i=0;i<pts.length;i++){
+      const a = pts[i], b = pts[(i+1)%pts.length];
+      const id = [keyOf(a),keyOf(b)].sort().join('|');
+      if(seen[id]) continue;
+      seen[id] = 1;
+      edges.push({x1:a[0],y1:a[1],x2:b[0],y2:b[1],owner:k,start:(k===0 && i===0)});
+    }
+  }
+  return edges;
+}
+function centers(key, count){
+  const out = [];
+  for(let k=0;k<count;k++){
+    const pts = polyPoints(key,k);
+    let x=0,y=0,ymax=-Infinity,ymin=Infinity;
+    for(const p of pts){x+=p[0];y+=p[1];ymax=Math.max(ymax,p[1]);ymin=Math.min(ymin,p[1]);}
+    out.push({x:x/pts.length,y:y/pts.length,top:ymin,bottom:ymax});
+  }
+  return out;
+}
+
+function renderSvg(){
+  while(SVG.firstChild) SVG.removeChild(SVG.firstChild);
+  const sh = shape(), step = stepOf(sh);
+  const shown = Math.min(state.n, DRAW_MAX);
+  const truncated = state.n > DRAW_MAX;
+  const edges = buildGeometry(state.shape, shown);
+  const cen = centers(state.shape, shown);
+  const visible = state.showK === null ? edges : edges.filter(e => e.owner < state.showK);
+
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  for(const e of edges){
+    x0=Math.min(x0,e.x1,e.x2);y0=Math.min(y0,e.y1,e.y2);
+    x1=Math.max(x1,e.x1,e.x2);y1=Math.max(y1,e.y1,e.y2);
+  }
+  const w = Math.max(1,x1-x0), h = Math.max(1,y1-y0);
+  const availW = VB_W - (truncated ? 190 : 130);
+  const fitScale = Math.min(availW/w, (VB_H-96)/h, 2.4);
+  const fitX = (VB_W - w*fitScale)/2 - x0*fitScale - (truncated ? 34 : 0);
+  const fitY = (VB_H - h*fitScale)/2 - y0*fitScale + 6;
+  const fitTf = 'translate('+fitX.toFixed(2)+','+fitY.toFixed(2)+') scale('+fitScale.toFixed(4)+')';
+
+  const gesture = mk('g',{id:'gesture',transform:'translate('+state.tx.toFixed(2)+','+state.ty.toFixed(2)+') scale('+state.scale.toFixed(3)+')'},SVG);
+  const fit = mk('g',{id:'fit',transform:fitTf},gesture);
+
+  for(const e of visible){
+    mk('line',{class:'stick '+(e.start?'orange':'blue'),
+      x1:e.x1.toFixed(2),y1:e.y1.toFixed(2),x2:e.x2.toFixed(2),y2:e.y2.toFixed(2)},fit);
+  }
+  const fs = (13/fitScale).toFixed(2), fs2 = (11/fitScale).toFixed(2);
+  for(let k=0;k<shown;k++){
+    if(state.showK !== null && k >= state.showK) continue;
+    const c = cen[k];
+    mk('text',{class:'num'+(state.focus===0?' hl':''),x:c.x.toFixed(2),y:(c.bottom + 15/fitScale).toFixed(2),'font-size':fs},fit).textContent = String(k+1);
+    if(k > 0 && (state.focus === 1 || state.focus === 2 || state.focus < 0)){
+      mk('text',{class:'step-cap',x:c.x.toFixed(2),y:(c.top - 11/fitScale).toFixed(2),'font-size':fs2},fit).textContent = '+'+step;
+    }
+  }
+  if(state.showK === null && shown > 0 && state.focus === 3){
+    const c0 = cen[0];
+    mk('text',{class:'edge-cap',x:(x0-16/fitScale).toFixed(2),y:(c0.y).toFixed(2),'font-size':fs2},fit).textContent = '1';
+  }
+  if(truncated){
+    mk('text',{class:'more',x:VB_W-66,y:VB_H/2-6},gesture).textContent = '···';
+    mk('text',{class:'cap',x:VB_W-66,y:VB_H/2+18},gesture).textContent = '共 '+state.n+' 格';
+  }
+  globalThis.__fourViewsDebug = {edges:edges, shown:shown, fitScale:fitScale, total:total(state.n,sh), step:step};
+}
+
+function renderViews(){
+  const sh = shape(), m = sh.m, step = stepOf(sh), S = total(state.n, sh);
+  const cards = document.querySelectorAll('.view-card');
+  cards.forEach(c=>{
+    const v = +c.dataset.view;
+    c.classList.toggle('active', state.focus === v);
+    c.classList.toggle('dim', state.focus >= 0 && state.focus !== v);
+  });
+
+  const end = Math.min(12, Math.max(6, state.n + 2));
+  let t = '';
+  for(let n=1;n<=end;n++) t += '<span class="mini'+(n===state.n?' on':'')+'" data-n="'+n+'">'+n+' → '+total(n,sh)+'</span>';
+  if(state.n > 12) t += '<span class="mini arrow">···</span><span class="mini on" data-n="'+state.n+'">'+state.n+' → '+S+'</span>';
+  $('vc0').innerHTML = '<div class="chips-row">'+t+'</div>'+
+    '<p class="note" style="margin-top:7px">每多一格，多 <b>'+step+' 根</b>。第 '+state.n+' 格是 <b>'+S+' 根</b>；但第 100 格呢？一个一个加就太累了。</p>';
+
+  let seq = '';
+  const upto = Math.min(8, Math.max(4, state.n));
+  for(let n=1;n<=upto;n++) seq += '<span class="mini'+(n===state.n?' on':'')+'" data-n="'+n+'">'+total(n,sh)+'</span>';
+  if(state.n > upto) seq += '<span class="mini arrow">···</span><span class="mini on" data-n="'+state.n+'">'+S+'</span>';
+  $('vc1').innerHTML = '<div class="code">S = '+m+'\n重复 '+(state.n-1)+' 次：  S ← S + '+step+'\n输出 S</div>'+
+    '<div class="chips-row" style="margin-top:7px">'+seq+'</div>'+
+    '<p class="note" style="margin-top:6px">不用想公式，只要<b>规则正确 + 步数有限</b>就保证对；但 n 很大时太慢。</p>';
+
+  $('vc2').innerHTML = '<div class="formula">S(n) = '+m+' + '+step+'(n−1)</div>'+
+    '<div class="sub-formula">= '+step+'n + 1 = (m−1)n + 1</div>'+
+    '<div class="calc">n = '+state.n+'　→　'+step+' × '+state.n+' + 1 = '+S+'</div>'+
+    '<p class="warn">字母 n 表示「任意格数」的关系，不是「要求出来的未知数」。板书对比：3x+1=31 求 x ／ 3n+1 表示关系。</p>';
+
+  $('vc3').innerHTML = '<div class="legend"><i style="background:#d98218"></i>起始 1 根（橙）</div>'+
+    '<div class="legend"><i style="background:#185fa5"></i>每格 '+step+' 根（蓝）</div>'+
+    '<p class="note">一眼读出 <b>'+step+'n + 1</b>。换一种染法：第一格 '+m+' 根 + 后面每格 '+step+' 根 → <b>'+m+' + '+step+'(n−1)</b>，同一幅图，两式必然相等。</p>'+
+    '<p class="note" style="margin-top:6px">为什么每多一格只多 '+step+' 根？因为相邻图形<b>共用了 1 条边</b>。</p>';
+}
+
+function render(){
+  const sh = shape(), S = total(state.n, sh);
+  $('stN').textContent = state.n;
+  $('stS').textContent = S;
+  $('stShape').textContent = sh.name;
+  $('stView').textContent = state.focus < 0 ? '全景' : VIEW_NAMES[state.focus].replace('视角','');
+  $('syncRight').textContent = 'S(n) = ' + stepOf(sh) + 'n + 1';
+  $('shapeHint').textContent = '相邻图形共用 1 条边 · 每格新增 ' + stepOf(sh) + ' 根 · 最多画 12 格';
+  $('canvasBadge').innerHTML = 'n = <b>'+state.n+'</b> · 共 <b>'+S+'</b> 根';
+  $('nVal').textContent = state.n;
+  $('nRange').value = Math.min(state.n,16);
+  document.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on', b.dataset.shape === state.shape));
+  renderSvg();
+  renderViews();
+}
+
+let toastTimer = null;
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  if(toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 2600);
+}
+function setN(n, quiet){
+  state.n = clamp(Math.round(n),1,100);
+  state.showK = null;
+  render();
+  if(!quiet && state.n === 100) toast('开场问题：100 个连排正方形要几根小棒？');
+}
+function setShape(k){
+  state.shape = k; state.showK = null; render();
+  toast('迁移题：'+SHAPES[k].name+' m='+SHAPES[k].m+'，公式变为 '+stepOf(SHAPES[k])+'n + 1');
+}
+function setFocus(v){
+  state.focus = (state.focus === v) ? -1 : v;
+  render();
+  if(state.focus >= 0) toast('已聚焦：'+VIEW_NAMES[state.focus]+' · 再点一次回到全景');
+}
+function play(){
+  if(state.playing) return;
+  const target = Math.min(state.n, DRAW_MAX);
+  if(target < 2){ toast('先把 n 调到 2 以上再看接力'); return; }
+  state.playing = true; state.showK = 1; render();
+  let k = 1;
+  const timer = setInterval(()=>{
+    k++;
+    if(k > target){
+      clearInterval(timer);
+      state.showK = null; state.playing = false; render();
+      toast('接力完成：共 '+total(state.n,shape())+' 根');
+      return;
+    }
+    state.showK = k; render();
+  }, 430);
+}
+function resetView(){
+  state.scale = 1; state.tx = 0; state.ty = 0;
+  state.n = 3; state.shape = 'square'; state.focus = -1; state.showK = null;
+  render(); toast('已复位：n=3，正方形，全景');
+}
+function applyFrame(){
+  document.body.classList.toggle('frame169', state.frame);
+  $('btnFrame').classList.toggle('on', state.frame);
+  $('frameTxt').textContent = state.frame ? '16:9 画幅' : '铺满屏幕';
+}
+
+const TC = {
+flow:'<h4>第 1 课时：具体 → 步骤 → 式子（40 分钟）</h4>'+
+ '<table><tr><th>时间</th><th>环节</th><th>教师动作</th><th>学生产出</th></tr>'+
+ '<tr><td>0–5</td><td><b>开场</b></td><td>点「100 开场」抛出：100 个连排正方形要几根小棒？先各自写第一反应，不评判</td><td>一张预测便签</td></tr>'+
+ '<tr><td>5–15</td><td><b>① 算术视角</b></td><td>拖滑块摆小棒，填 1–5 数表，追问「第 10 个怎么算的」</td><td>数表 +「每次多 3」</td></tr>'+
+ '<tr><td>15–25</td><td><b>② 计算机视角</b></td><td>点「播放接力」看逐格生长；状态表接力；制造「n=1000 要写多少行」的痛点</td><td>状态表 + 接力口令</td></tr>'+
+ '<tr><td>25–38</td><td><b>③ 代数视角</b></td><td>从接力 n−1 次读出 4+3(n−1)=3n+1，板书对比两行字母，答回 301</td><td>能说清 n 是什么</td></tr>'+
+ '<tr><td>38–40</td><td>退出票</td><td>一句话写「n 在这里代表什么」</td><td>诊断用</td></tr></table>'+
+ '<h4>第 2 课时：图形 → 回望 → 迁移（40 分钟）</h4>'+
+ '<table><tr><th>时间</th><th>环节</th><th>教师动作</th><th>学生产出</th></tr>'+
+ '<tr><td>0–15</td><td><b>④ 几何视角</b></td><td>点第 4 栏聚焦，看橙/蓝染色；换一种染法读成 4+3(n−1)；追问共享边</td><td>不计算说出式子</td></tr>'+
+ '<tr><td>15–25</td><td><b>回望</b></td><td>学生自己填四视角对照表，讨论「四个答案为什么一定一样」</td><td>对照表</td></tr>'+
+ '<tr><td>25–35</td><td><b>迁移</b></td><td>点「三角形 / 六边形」换图形，公式变 2n+1 / 5n+1；小组任选两视角再交换</td><td>迁移解答</td></tr>'+
+ '<tr><td>35–40</td><td>收束</td><td>「数学不是换题目，是换看问题的眼睛」+ 退出票</td><td>视角选择理由</td></tr></table>'+
+ '<div class="key"><b>出场顺序的判断</b>：你列的四个是内容维度；课堂顺序按认知负荷重排为 ①具体 → ②步骤 → ③式子 → ④图形。每个视角都在解决前一个的痛点；几何放最后承担「证明」，不是「引入」。</div>',
+trap:'<h4>三个最容易翻车的点</h4>'+
+ '<table><tr><th>卡点</th><th>现象</th><th>对策</th></tr>'+
+ '<tr><td><b>找规律当证明</b></td><td>学生说「前三个对，所以就是 3n+1」</td><td>给数列 2,4,6,8 问下一项，学生答 10，揭晓「我编的规律是循环」。规律可以有很多个，只有说出结构才算数 —— 这正是几何视角的动机</td></tr>'+
+ '<tr><td><b>字母当未知数</b></td><td>一见 n 就想解方程</td><td>并列板书：3x+1=31 → 求 x ／ 3n+1 → 表示任意格数。明确本课是「表示关系」</td></tr>'+
+ '<tr><td><b>上成编程课</b></td><td>卡在语法、环境、报错</td><td>全程只用状态表 + 接力口令 + 5 行伪代码，强调「规则能被别人照着做」，不教语法</td></tr></table>'+
+ '<h4>教师用语建议</h4><ul>'+
+ '<li>递推叫「<b>接力</b>」，不变量叫「<b>永远不变的那个数</b>」（这里 S−3n=1）</li>'+
+ '<li>参数叫「<b>只改哪一格</b>」：换三角形只需把 +3 改成 +2</li>'+
+ '<li>收束必问「<b>这四个答案为什么一定一样</b>」—— 答不出等于没懂，标准答案是「同一个对象的四种编码」</li></ul>',
+eval:'<h4>三层达成评价</h4><ul>'+
+ '<li><b>L1 会做</b>：给定 n 能算对总根数（任一视角都算）</li>'+
+ '<li><b>L2 会译</b>：能在两种视角间转译，如把 3n+1 画成染色图、把数表写成接力</li>'+
+ '<li><b>L3 会选</b>：面对新问题能说出「我先选哪个视角，为什么」</li></ul>'+
+ '<p><b>迁移题</b>（不换数字换结构）：一排正六边形共用边，第 n 个要几根？至少用两种视角回答。答案 <b>5n+1</b>。</p>'+
+ '<p><b>退出票</b>：给一个新问题，你先选哪个视角，为什么？</p>'+
+ '<h4>原理：为什么常数项恒为 1</h4>'+
+ '<div class="key">设单个图形有 m 条边。第一个图形用 m 根；之后每加一个图形，因为<b>与前一个共用 1 条边</b>，只需新增 m−1 根。<br>'+
+ 'S(n) = m + (n−1)(m−1) = <b>(m−1)n + 1</b><br>'+
+ '正方形 m=4 → 3n+1；三角形 m=3 → 2n+1；六边形 m=6 → 5n+1。常数项永远是 1，原因就是「共用的那一条边」。</div>'+
+ '<p class="note">课堂上的四种写法：<b>数表</b>（具体）· <b>状态接力</b>（步骤）· <b>式子</b>（关系）· <b>染色图</b>（结构）。它们不是四种解法，是同一个对象的四次转译。</p>'
+};
+function openTeacher(tab){
+  const ov = $('teacherCard'); ov.hidden = false;
+  document.querySelectorAll('.ov-tab').forEach(b=>b.classList.toggle('on', b.dataset.tab === tab));
+  $('tcBody').innerHTML = TC[tab] || TC.flow;
+}
+function closeTeacher(){ $('teacherCard').hidden = true; }
+
+$('shapeChips').addEventListener('click', e=>{
+  const b = e.target.closest('.chip'); if(b) setShape(b.dataset.shape);
+});
+$('views').addEventListener('click', e=>{
+  const pick = e.target.closest('[data-n]');
+  if(pick){ setN(+pick.dataset.n,true); return; }
+  const c = e.target.closest('.view-card'); if(c) setFocus(+c.dataset.view);
+});
+$('nRange').addEventListener('input', e=>setN(+e.target.value,true));
+$('nMinus').addEventListener('click', ()=>setN(state.n-1,true));
+$('nPlus').addEventListener('click', ()=>setN(state.n+1,true));
+$('btnPlay').addEventListener('click', play);
+$('btn100').addEventListener('click', ()=>{
+  state.shape='square'; setN(100,true);
+  toast('开场问题：100 个连排正方形要几根小棒？答案 301');
+});
+$('btnRandom').addEventListener('click', ()=>{
+  const keys = ['square','triangle','hexagon'];
+  state.shape = keys[Math.floor(Math.random()*keys.length)];
+  state.focus = -1;
+  setN(4+Math.floor(Math.random()*9),true);
+  toast('随机出题：'+state.n+' 个连排'+shape().name+'，共几根？请学生先猜');
+});
+$('btnReset').addEventListener('click', resetView);
+$('btnFrame').addEventListener('click', ()=>{
+  state.frame = !state.frame;
+  store.set('fourViewsFrame', state.frame ? '169' : 'full');
+  applyFrame();
+});
+$('btnTeacher').addEventListener('click', ()=>openTeacher('flow'));
+$('btnHelp').addEventListener('click', ()=>openTeacher('eval'));
+$('tcClose').addEventListener('click', closeTeacher);
+$('teacherCard').addEventListener('click', e=>{ if(e.target.hasAttribute('data-close')) closeTeacher(); });
+$('teacherCard').addEventListener('click', e=>{
+  const b = e.target.closest('.ov-tab'); if(!b) return;
+  document.querySelectorAll('.ov-tab').forEach(x=>x.classList.toggle('on', x===b));
+  $('tcBody').innerHTML = TC[b.dataset.tab] || TC.flow;
+});
+document.addEventListener('keydown', e=>{
+  if(e.key === 'Escape'){ closeTeacher(); return; }
+  if(!$('teacherCard').hidden) return;
+  if(e.key === 'ArrowLeft'){ setN(state.n-1,true); e.preventDefault(); }
+  if(e.key === 'ArrowRight'){ setN(state.n+1,true); e.preventDefault(); }
+  if(e.key === ' '){ play(); e.preventDefault(); }
+});
+
+let drag = null;
+const wrap = $('canvasWrap');
+wrap.addEventListener('pointerdown', e=>{
+  if(e.target.closest('.nctrl')) return;
+  drag = {x:e.clientX, y:e.clientY, tx:state.tx, ty:state.ty};
+  wrap.classList.add('grabbing');
+  wrap.setPointerCapture(e.pointerId);
+});
+wrap.addEventListener('pointermove', e=>{
+  if(!drag) return;
+  const r = wrap.getBoundingClientRect();
+  const k = 900 / Math.max(1,r.width);
+  state.tx = drag.tx + (e.clientX - drag.x) * k;
+  state.ty = drag.ty + (e.clientY - drag.y) * k;
+  renderSvg();
+});
+function endDrag(){ drag = null; wrap.classList.remove('grabbing'); }
+wrap.addEventListener('pointerup', endDrag);
+wrap.addEventListener('pointercancel', endDrag);
+wrap.addEventListener('wheel', e=>{
+  e.preventDefault();
+  state.scale = clamp(state.scale * (e.deltaY > 0 ? 0.91 : 1.10), 0.55, 3.2);
+  renderSvg();
+}, {passive:false});
+
+applyFrame();
+render();
+globalThis.__fourViews = {state:state, SHAPES:SHAPES, total:total, buildGeometry:buildGeometry,
+  polyPoints:polyPoints, stepOf:stepOf, render:render, setN:setN, setShape:setShape};
+})();
+</script>
+</body>
+</html>

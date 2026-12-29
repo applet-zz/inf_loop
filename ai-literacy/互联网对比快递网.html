@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TCP/IP 网络 = 全球快递物流网 (修正版)</title>
+    <style>
+        /* ====== 基础与主题配色 ====== */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #0b0f19; color: #cbd5e1;
+            font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+            line-height: 1.6; overflow-x: hidden;
+        }
+        header { text-align: center; padding: 50px 20px 30px; }
+        h1 { color: #fff; font-size: 2.5rem; margin-bottom: 10px; text-shadow: 0 0 20px rgba(59,130,246,0.4); }
+        .subtitle { color: #94a3b8; font-size: 1.1rem; }
+        .container { max-width: 1000px; margin: 0 auto; padding: 20px; }
+
+        /* ====== 双栏类比卡片 ====== */
+        .analogy-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 40px; }
+        .analogy-col { background: #151b2b; padding: 25px; border-radius: 10px; border-top: 3px solid; }
+        .col-net { border-color: #3b82f6; }
+        .col-logi { border-color: #f59e0b; }
+        .analogy-col h3 { margin-bottom: 20px; font-size: 1.3rem; display: flex; align-items: center; gap: 10px; }
+        .col-net h3 { color: #60a5fa; }
+        .col-logi h3 { color: #fbbf24; }
+        .layer-item { margin-bottom: 15px; padding-bottom: 15px; border-bottom: 1px dashed #2a3441; }
+        .layer-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+        .layer-item b { color: #fff; font-size: 1.05rem; }
+
+        /* ====== 演示区块通用 ====== */
+        .demo-box { background: #151b2b; border-radius: 10px; padding: 30px; margin-bottom: 40px; border: 1px solid #2a3441; }
+        .demo-title { color: #fff; margin-bottom: 20px; font-size: 1.4rem; border-left: 4px solid #10b981; padding-left: 10px; }
+        .btn {
+            background: #3b82f6; color: #fff; border: none; padding: 10px 20px; border-radius: 6px;
+            font-size: 1rem; cursor: pointer; transition: 0.3s; margin-top: 20px; font-weight: bold;
+        }
+        .btn:hover { background: #2563eb; box-shadow: 0 0 15px rgba(59,130,246,0.5); }
+        .btn:disabled { background: #475569; cursor: not-allowed; box-shadow: none; }
+
+        /* ====== 动画 1：包裹旅程场景 ====== */
+        .scene {
+            position: relative; height: 160px; background: #0f1523; border-radius: 8px;
+            display: flex; align-items: center; justify-content: space-between; padding: 0 20px;
+            border: 1px solid #2a3441; overflow: hidden;
+        }
+        .node { width: 50px; height: 50px; background: #1e293b; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; z-index: 2; border: 2px solid #475569; position: relative; }
+        .node::after { content: attr(data-label); position: absolute; bottom: -25px; font-size: 0.75rem; color: #94a3b8; white-space: nowrap; }
+        .router { border-radius: 50%; border-style: dashed; }
+
+        .packet {
+            position: absolute; left: 80px; top: 50%; transform: translateY(-50%);
+            transition: left 2s ease-in-out; z-index: 10; display: flex; align-items: center; justify-content: center;
+        }
+        .p-core { width: 20px; height: 20px; background: #10b981; border-radius: 50%; position: relative; z-index: 4; transition: 0.5s; box-shadow: 0 0 10px #10b981; }
+        .p-header { position: absolute; border: 2px solid transparent; border-radius: 4px; transition: all 0.5s; opacity: 0; }
+        .h-tcp { border-color: #f59e0b; }
+        .h-ip  { border-color: #3b82f6; }
+        .h-mac { border-color: #94a3b8; }
+
+        .packet.step1 .h-tcp { width: 34px; height: 34px; opacity: 1; }
+        .packet.step2 .h-ip  { width: 48px; height: 48px; opacity: 1; }
+        .packet.step3 .h-mac { width: 62px; height: 62px; opacity: 1; }
+        .packet.unpack1 .h-mac { width: 48px; height: 48px; opacity: 0; }
+        .packet.unpack2 .h-ip  { width: 34px; height: 34px; opacity: 0; }
+        .packet.unpack3 .h-tcp { width: 20px; height: 20px; opacity: 0; }
+        .packet.received .p-core { background: #fff; box-shadow: 0 0 20px #fff; transform: scale(1.2); }
+
+        .terminal { background: #000; border-radius: 6px; padding: 15px; margin-top: 20px; height: 140px; overflow-y: auto; font-family: 'Courier New', monospace; font-size: 0.85rem; border: 1px solid #333; }
+        .log-line { margin-bottom: 6px; color: #34d399; }
+        .log-line span { color: #64748b; margin-right: 10px; }
+
+        /* ====== 动画 2：三次握手场景 (已修正方向) ====== */
+        .hs-scene { 
+            display: flex; align-items: center; justify-content: center; height: 150px; 
+            position: relative; background: #0f1523; border-radius: 8px; border: 1px solid #2a3441; 
+        }
+        .hs-node { width: 60px; height: 60px; font-size: 2rem; display: flex; align-items: center; justify-content: center; z-index: 2; background: #1e293b; border: 2px solid #475569; border-radius: 10px; }
+        
+        /* 唯一的中央连接线 */
+        .hs-line { flex: 1; height: 2px; background: #334155; position: relative; margin: 0 15px; }
+        
+        /* 消息气泡，统一在这根线上飞 */
+        .hs-msg {
+            position: absolute; top: -15px; transform: translateX(-50%); background: #000; padding: 2px 8px;
+            border-radius: 10px; font-size: 0.8rem; font-weight: bold; opacity: 0; transition: left 1.5s linear, opacity 0.3s;
+        }
+        .msg-syn { color: #f59e0b; border: 1px solid #f59e0b; }
+        .msg-synack { color: #3b82f6; border: 1px solid #3b82f6; }
+        .msg-ack { color: #10b981; border: 1px solid #10b981; }
+
+        @media (max-width: 768px) {
+            .analogy-grid { grid-template-columns: 1fr; }
+            .packet { left: 70px !important; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>📡 TCP/IP 网络 = 📦 全球快递物流网</h1>
+    <div class="subtitle">你在屏幕上点一下“发送”，其实就像在网上下了一单跨国快递</div>
+</header>
+
+<div class="container">
+    <!-- 双栏类比 -->
+    <div class="analogy-grid">
+        <div class="analogy-col col-net">
+            <h3>🌐 TCP/IP 网络协议栈</h3>
+            <div class="layer-item"><b>应用层 (HTTP/FTP)</b><br>产生原始数据（网页请求、文件流）。</div>
+            <div class="layer-item"><b>传输层 (TCP/UDP)</b><br>端口寻址、流量控制、可靠性保证（丢包重传）。</div>
+            <div class="layer-item"><b>网络层 (IP)</b><br>逻辑寻址（IP地址）、跨网段路由选路。</div>
+            <div class="layer-item"><b>链路层 (MAC)</b><br>物理介质传输、局域网内基于 MAC 地址通信。</div>
+        </div>
+        <div class="analogy-col col-logi">
+            <h3>🚚 全球快递物流网络</h3>
+            <div class="layer-item"><b>寄送物品 (信件/商品)</b><br>你要传递的实际内容与需求。</div>
+            <div class="layer-item"><b>快递服务 (顺丰/平邮)</b><br>分配运单号、保价必达（TCP）或极速丢件不赔（UDP）。</div>
+            <div class="layer-item"><b>收发货地址 (省市区)</b><br>目的地精准定位、跨城市干线规划。</div>
+            <div class="layer-item"><b>运输工具 (卡车/快递员)</b><br>具体公路/航线运输、片区最后一公里派件。</div>
+        </div>
+    </div>
+
+    <!-- 动画 1：数据封装与旅程 -->
+    <div class="demo-box">
+        <div class="demo-title">▶ 动画演示：数据的打包与跨国运输 (封装与解封)</div>
+        <div class="scene" id="journeyScene">
+            <div class="node" data-label="客户端电脑">💻</div>
+            <div class="node router" data-label="路由中转A">🔄</div>
+            <div class="node router" data-label="路由中转B">🔄</div>
+            <div class="node" data-label="目标服务器">🖥️</div>
+            <div class="packet" id="packet">
+                <div class="p-header h-mac"></div>
+                <div class="p-header h-ip"></div>
+                <div class="p-header h-tcp"></div>
+                <div class="p-core"></div>
+            </div>
+        </div>
+        <div class="terminal" id="term1"></div>
+        <button class="btn" id="btnJourney" onclick="startJourney()">🚀 开始寄送数据包</button>
+    </div>
+
+    <!-- 动画 2：三次握手 (修正版) -->
+    <div class="demo-box">
+        <div class="demo-title">▶ 动画演示：TCP 三次握手 (寄件前的电话确认)</div>
+        <div class="hs-scene">
+            <!-- 左：客户端 -->
+            <div class="hs-node" title="客户端">💻</div>
+            <!-- 中间唯一的传输线 -->
+            <div class="hs-line" id="line-center">
+                <div class="hs-msg msg-syn" id="m-syn">SYN</div>
+                <div class="hs-msg msg-synack" id="m-synack">SYN+ACK</div>
+                <div class="hs-msg msg-ack" id="m-ack">ACK</div>
+            </div>
+            <!-- 右：服务器 -->
+            <div class="hs-node" title="服务器">🖥️</div>
+        </div>
+        <div class="terminal" id="term2"></div>
+        <button class="btn" id="btnHandshake" onclick="startHandshake()">🤝 模拟建立连接</button>
+    </div>
+</div>
+
+<script>
+    // ================== 动画 1：数据包旅程逻辑 ==================
+    const packet = document.getElementById('packet');
+    const term1 = document.getElementById('term1');
+    const btnJourney = document.getElementById('btnJourney');
+    let jTimer;
+
+    function log1(msg) {
+        const time = new Date().toLocaleTimeString('zh-CN', {hour12: false});
+        term1.innerHTML += `<div class="log-line"><span>[${time}]</span> ${msg}</div>`;
+        term1.scrollTop = term1.scrollHeight;
+    }
+
+    function startJourney() {
+        clearTimeout(jTimer);
+        packet.className = 'packet';
+        packet.style.left = '80px';
+        term1.innerHTML = '';
+        btnJourney.disabled = true; btnJourney.innerText = '⏳ 传输中...';
+        log1('应用层：生成原始数据（准备寄出的商品）。');
+        
+        jTimer = setTimeout(() => { packet.classList.add('step1'); log1('传输层：套上 <span style="color:#f59e0b">TCP头</span>（选了顺丰保价，分配运单号，确保顺序）。'); }, 800);
+        jTimer = setTimeout(() => { packet.classList.add('step2'); log1('网络层：套上 <span style="color:#3b82f6">IP头</span>（填写收件人 IP 地址与发件人地址）。'); }, 1600);
+        jTimer = setTimeout(() => { packet.classList.add('step3'); log1('链路层：套上 <span style="color:#94a3b8">MAC头</span>（装上卡车，准备好在本地公路网行驶）。'); }, 2400);
+        
+        jTimer = setTimeout(() => { packet.style.left = '32%'; log1('发车！经过本地交换机进入广域网...'); }, 3200);
+        jTimer = setTimeout(() => { packet.style.left = '55%'; log1('到达 路由中转A：拆开 MAC 头看 IP，规划下一跳，重新打包 MAC 头发出。'); }, 5300);
+        jTimer = setTimeout(() => { packet.style.left = '75%'; log1('到达 路由中转B：再次分拣，离目标越来越近。'); }, 7400);
+        jTimer = setTimeout(() => { packet.style.left = '88%'; log1('抵达目标服务器！开始解包...'); }, 9500);
+        
+        jTimer = setTimeout(() => { packet.classList.add('unpack1'); log1('链路层：去掉 MAC 头（快递员派件完成撤离）。'); }, 10500);
+        jTimer = setTimeout(() => { packet.classList.add('unpack2'); log1('网络层：去掉 IP 头（确认收件人地址无误）。'); }, 11200);
+        jTimer = setTimeout(() => { packet.classList.add('unpack3'); log1('传输层：去掉 TCP 头（核对运单号，确认无丢包）。'); }, 11900);
+        jTimer = setTimeout(() => { packet.classList.add('received'); log1('✅ 应用层：数据成功送达！服务器开始处理请求。'); btnJourney.disabled = false; btnJourney.innerText = '🔄 再发一次'; }, 12600);
+    }
+
+    // ================== 动画 2：三次握手逻辑 (修正版) ==================
+    const term2 = document.getElementById('term2');
+    const btnHs = document.getElementById('btnHandshake');
+    let hsTimer;
+
+    function log2(msg) {
+        const time = new Date().toLocaleTimeString('zh-CN', {hour12: false});
+        term2.innerHTML += `<div class="log-line"><span>[${time}]</span> ${msg}</div>`;
+        term2.scrollTop = term2.scrollHeight;
+    }
+
+    function startHandshake() {
+        clearTimeout(hsTimer);
+        const syn = document.getElementById('m-syn');
+        const synack = document.getElementById('m-synack');
+        const ack = document.getElementById('m-ack');
+
+        // 1. 复位所有气泡位置与透明度 (防止重播错乱)
+        syn.style.transition = 'none'; syn.style.left = '0%'; syn.style.opacity = 0;
+        synack.style.transition = 'none'; synack.style.left = '100%'; synack.style.opacity = 0;
+        ack.style.transition = 'none'; ack.style.left = '0%'; ack.style.opacity = 0;
+        void syn.offsetWidth; // 触发浏览器重绘
+
+        term2.innerHTML = '';
+        btnHs.disabled = true; btnHs.innerText = '⏳ 握手中...';
+        log2('客户端准备向服务器建立连接（打电话确认双方是否在线）...');
+
+        // 2. 第1次握手：SYN (客户端【左】 ➡️ 服务器【右】)
+        hsTimer = setTimeout(() => { 
+            syn.style.transition = 'left 1.5s linear, opacity 0.3s';
+            syn.style.opacity = 1; syn.style.left = '100%'; 
+            log2('① 💻 客户端 ➡️ 🖥️ 服务器：发 <span style="color:#f59e0b">SYN</span>（你在家吗？我想寄东西）。'); 
+        }, 500);
+
+        // 3. 第2次握手：SYN+ACK (服务器【右】 ➡️ 客户端【左】)
+        hsTimer = setTimeout(() => { 
+            synack.style.transition = 'left 1.5s linear, opacity 0.3s';
+            synack.style.opacity = 1; synack.style.left = '0%'; 
+            log2('② 🖥️ 服务器 ➡️ 💻 客户端：回 <span style="color:#3b82f6">SYN+ACK</span>（回复：我在家，你还在吗？）。'); 
+        }, 2200);
+
+        // 4. 第3次握手：ACK (客户端【左】 ➡️ 服务器【右】)
+        hsTimer = setTimeout(() => { 
+            ack.style.transition = 'left 1.5s linear, opacity 0.3s';
+            ack.style.opacity = 1; ack.style.left = '100%'; 
+            log2('③ 💻 客户端 ➡️ 🖥️ 服务器：发 <span style="color:#10b981">ACK</span>（回复：我也在，开始寄啦！）。'); 
+        }, 3900);
+        
+        // 5. 结束
+        hsTimer = setTimeout(() => { 
+            log2('✅ 三次握手完成，可靠连接已建立，开始传输数据包裹！'); 
+            btnHs.disabled = false; btnHs.innerText = '🔄 重新握手'; 
+        }, 5600);
+    }
+</script>
+</body>
+</html>

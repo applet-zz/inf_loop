@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 的硬件和软件 · 一句话回答背后的五层机器</title>
+<style>
+:root{
+  --bg:#070912; --ink:#eef3fb; --dim:#9aa8bd; --dim2:#6b788d;
+  --line:rgba(255,255,255,.10); --panel:rgba(255,255,255,.045);
+  --violet:#a78bfa; --blue:#38bdf8; --green:#34d399; --amber:#fbbf24; --rose:#fb7185;
+  --grad:linear-gradient(112deg,#a78bfa,#818cf8 46%,#38bdf8);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-font-smoothing:antialiased}
+body{font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:var(--bg);color:var(--ink);line-height:1.78;overflow-x:hidden;position:relative}
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(900px 560px at 8% -8%,rgba(124,58,237,.26),transparent 62%),
+    radial-gradient(820px 500px at 98% 4%,rgba(14,165,233,.15),transparent 60%),
+    radial-gradient(900px 620px at 48% 108%,rgba(16,185,129,.08),transparent 64%)}
+body::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:linear-gradient(rgba(255,255,255,.02) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(255,255,255,.02) 1px,transparent 1px);
+  background-size:68px 68px;
+  -webkit-mask-image:radial-gradient(130% 76% at 50% 0%,#000 26%,transparent 78%);
+  mask-image:radial-gradient(130% 76% at 50% 0%,#000 26%,transparent 78%)}
+.wrap{position:relative;z-index:1;width:min(1100px,calc(100% - 56px));margin:0 auto}
+a{color:inherit;text-decoration:none}
+svg{display:block}
+
+/* ---------- 顶栏 ---------- */
+.nav{position:sticky;top:0;z-index:30;background:rgba(7,9,18,.82);backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line)}
+.nav-in{width:min(1100px,calc(100% - 56px));margin:0 auto;padding:11px 0;display:flex;align-items:center;gap:18px}
+.back{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--dim);
+  letter-spacing:.05em;white-space:nowrap;transition:color .25s,gap .25s}
+.back svg{width:14px;height:14px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.back:hover{color:#fff;gap:12px}
+.nav-links{display:flex;gap:3px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+.nav-links a{font-size:12.3px;color:var(--dim2);padding:5px 10px;border-radius:8px;transition:.24s;white-space:nowrap}
+.nav-links a:hover{color:#fff;background:rgba(255,255,255,.07)}
+.nav-links a.on{color:#c4b5fd;background:rgba(167,139,250,.13)}
+
+/* ---------- 头部 ---------- */
+.hero{padding:62px 0 36px;display:grid;grid-template-columns:1fr 300px;gap:40px;align-items:center}
+.eyebrow{display:inline-flex;align-items:center;gap:11px;font-size:11.5px;font-weight:700;
+  letter-spacing:.26em;color:var(--violet);text-transform:uppercase}
+.eyebrow::before{content:'';width:28px;height:1px;background:linear-gradient(90deg,transparent,var(--violet))}
+h1{margin:18px 0 0;font-size:clamp(34px,4.6vw,58px);line-height:1.16;font-weight:900;letter-spacing:-.035em}
+h1 em{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{margin-top:18px;font-size:15.6px;line-height:1.9;color:var(--dim);max-width:37em}
+.lead b{color:#dbe4f0;font-weight:800}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.chip{font-size:11.5px;line-height:1;padding:8px 12px;border-radius:999px;color:#b9c5d6;
+  background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.chip b{color:#fff}
+.hero-art{width:100%;height:auto;filter:drop-shadow(0 24px 40px rgba(0,0,0,.55))}
+
+/* ---------- 章节 ---------- */
+section{padding:40px 0;scroll-margin-top:64px}
+.sec-head{display:flex;align-items:flex-start;gap:15px;margin-bottom:24px}
+.sec-num{flex:none;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;
+  font-weight:900;font-size:14px;color:#0b0d14;background:var(--grad);box-shadow:0 8px 22px -8px rgba(129,140,248,.8);margin-top:3px}
+.sec-head h2{font-size:clamp(22px,2.8vw,31px);line-height:1.35;letter-spacing:-.02em;font-weight:900}
+.sec-head p{margin-top:5px;color:var(--dim);font-size:14px;line-height:1.75}
+h3{font-size:17px;font-weight:800;line-height:1.5}
+p.tx{font-size:14.4px;color:var(--dim);line-height:1.9;margin-top:10px}
+p.tx b, .card p b{color:#e2e9f5;font-weight:800}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px 24px;
+  transition:transform .34s cubic-bezier(.2,.7,.3,1),box-shadow .34s,border-color .34s}
+.card:hover{transform:translateY(-5px);border-color:rgba(255,255,255,.2);
+  box-shadow:0 26px 56px -26px rgba(0,0,0,.9)}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.figure{background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.018));
+  border:1px solid var(--line);border-radius:18px;padding:18px;overflow:hidden}
+.figure svg{width:100%;height:auto}
+figcaption{font-size:12px;color:var(--dim2);margin-top:12px;line-height:1.7;text-align:center}
+.kicker{display:inline-flex;align-items:center;gap:7px;font-size:11px;letter-spacing:.13em;
+  font-weight:800;color:var(--blue);margin-bottom:9px}
+.kicker::before{content:'';width:5px;height:5px;border-radius:50%;background:currentColor}
+.note{margin-top:14px;padding:13px 16px;border-radius:12px;font-size:13.2px;line-height:1.8;
+  color:#c7d2e2;background:rgba(56,189,248,.075);border-left:2px solid var(--blue)}
+.note.warn{background:rgba(251,191,36,.075);border-left-color:var(--amber)}
+.note b{color:#fff}
+
+/* ---------- 分层栈 ---------- */
+.stack{display:flex;flex-direction:column;gap:9px;position:relative}
+.layer{display:grid;grid-template-columns:98px 1fr 210px;align-items:center;gap:18px;
+  padding:15px 20px;border-radius:14px;border:1px solid var(--line);
+  background:linear-gradient(100deg,rgba(255,255,255,.075),rgba(255,255,255,.022));
+  transition:transform .3s,border-color .3s,background .3s}
+.layer:hover{transform:translateX(6px);border-color:rgba(255,255,255,.24);background:rgba(255,255,255,.085)}
+.layer .lv{font-size:11px;letter-spacing:.14em;font-weight:800;color:var(--dim2)}
+.layer .nm{font-size:16px;font-weight:800}
+.layer .nm small{display:block;font-size:12.4px;font-weight:400;color:var(--dim);margin-top:3px;line-height:1.65}
+.layer .ex{font-size:12.3px;color:#b9c6d8;line-height:1.65}
+.layer .ex b{color:#fff}
+.layer.hw{background:linear-gradient(100deg,rgba(52,211,153,.11),rgba(255,255,255,.02))}
+.layer.hw .lv{color:var(--green)}
+.layer.sw{background:linear-gradient(100deg,rgba(167,139,250,.11),rgba(255,255,255,.02))}
+.layer.sw .lv{color:var(--violet)}
+@media(max-width:760px){.layer{grid-template-columns:1fr;gap:5px}.layer .lv{display:none}}
+
+/* ---------- 图内文字 ---------- */
+.svg-t{font-family:"PingFang SC","Microsoft YaHei",sans-serif;fill:#e9f0fa}
+.svg-d{font-family:"PingFang SC","Microsoft YaHei",sans-serif;fill:#8f9db2}
+.svg-b{font-family:"PingFang SC","Microsoft YaHei",sans-serif;fill:#fff;font-weight:800}
+
+/* ---------- 计算器 ---------- */
+.lab{background:linear-gradient(150deg,rgba(167,139,250,.09),rgba(255,255,255,.025));
+  border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.lab-bar{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.lab-bar label{font-size:13px;color:var(--dim);display:flex;align-items:center;gap:10px;white-space:nowrap}
+.lab-bar label b{color:#fff;font-variant-numeric:tabular-nums;min-width:3.4em;display:inline-block}
+input[type=range]{-webkit-appearance:none;appearance:none;width:170px;height:5px;border-radius:99px;
+  background:linear-gradient(90deg,#818cf8,#38bdf8);outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;
+  background:#fff;border:3px solid #818cf8;box-shadow:0 2px 10px rgba(0,0,0,.5);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;
+  border:3px solid #818cf8;cursor:pointer}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:transparent;color:var(--dim);font:inherit;font-size:12.5px;
+  padding:7px 13px;cursor:pointer;transition:.24s}
+.seg button.on{background:var(--grad);color:#0b0d14;font-weight:800}
+.lab-body{padding:22px;display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:center}
+.readout{display:flex;flex-direction:column;gap:12px}
+.big{font-size:clamp(30px,4vw,44px);font-weight:900;letter-spacing:-.04em;line-height:1;
+  font-variant-numeric:tabular-nums;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.big-sub{font-size:12.5px;color:var(--dim2);letter-spacing:.08em}
+.bars{display:flex;flex-direction:column;gap:11px}
+.bar-row{font-size:12.4px;color:var(--dim)}
+.bar-row .lb{display:flex;justify-content:space-between;gap:12px;margin-bottom:5px}
+.bar-row .lb b{color:#e8eef8;font-variant-numeric:tabular-nums;font-weight:700}
+.bar-track{height:9px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}
+.bar-fill{height:100%;border-radius:99px;transition:width .45s cubic-bezier(.2,.7,.3,1)}
+.bar-fill.a{background:linear-gradient(90deg,#a78bfa,#818cf8)}
+.bar-fill.b{background:linear-gradient(90deg,#38bdf8,#22d3ee)}
+.bar-fill.c{background:linear-gradient(90deg,#fb7185,#fbbf24)}
+.lab-foot{padding:0 22px 20px;font-size:12.6px;color:var(--dim2);line-height:1.8}
+
+/* ---------- 流水线 ---------- */
+.steps{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;margin-top:18px}
+.step{position:relative;text-align:center;padding:16px 8px 14px;border-radius:14px;cursor:pointer;
+  border:1px solid var(--line);background:rgba(255,255,255,.035);transition:.28s}
+.step:hover{transform:translateY(-4px)}
+.step.on{background:rgba(129,140,248,.17);border-color:rgba(167,139,250,.6);
+  box-shadow:0 12px 30px -18px rgba(167,139,250,.9)}
+.step .sn{font-size:10px;letter-spacing:.14em;color:var(--dim2);font-weight:800}
+.step .si{width:32px;height:32px;margin:9px auto 7px;border-radius:10px;display:grid;place-items:center;
+  background:rgba(255,255,255,.07);font-size:15px;font-weight:800;color:#c4b5fd}
+.step .snm{font-size:12.8px;font-weight:800;line-height:1.4}
+.step .stag{display:block;margin-top:6px;font-size:10.5px;color:var(--dim2)}
+.step::after{content:'›';position:absolute;right:-9px;top:50%;transform:translateY(-50%);
+  color:var(--dim2);font-size:17px;z-index:2}
+.step:last-child::after{display:none}
+#stepDetail{margin-top:16px;padding:17px 20px;border-radius:14px;min-height:88px;
+  background:rgba(255,255,255,.045);border:1px solid var(--line)}
+#stepDetail h4{font-size:15px;font-weight:800;margin-bottom:6px}
+#stepDetail p{font-size:13.6px;color:var(--dim);line-height:1.85}
+#stepDetail .tag{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.1em;
+  padding:3px 9px;border-radius:6px;margin-left:9px;vertical-align:2px;
+  background:rgba(56,189,248,.15);color:#7dd3fc}
+#stepDetail .tag.mem{background:rgba(251,191,36,.14);color:#fcd34d}
+
+/* ---------- 表格 ---------- */
+.tbl-wrap{overflow-x:auto;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.025)}
+table{border-collapse:collapse;width:100%;min-width:660px;font-size:13.6px}
+th,td{padding:14px 17px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.75}
+thead th{background:rgba(255,255,255,.05);font-size:12.5px;color:#c8d3e3;font-weight:800;white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+tbody th{font-weight:800;color:#fff;white-space:nowrap;background:rgba(255,255,255,.018)}
+td small{display:block;color:var(--dim2);font-size:12px;margin-top:3px}
+.p{display:inline-block;padding:2px 9px;border-radius:7px;font-size:11.5px;font-weight:800}
+.p.g{background:rgba(52,211,153,.14);color:#6ee7b7}
+.p.v{background:rgba(167,139,250,.16);color:#c4b5fd}
+.p.a{background:rgba(251,191,36,.14);color:#fcd34d}
+
+/* ---------- 误解 / 自测 ---------- */
+.myth{display:grid;grid-template-columns:auto 1fr;gap:15px;align-items:start}
+.myth .x{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-weight:900;
+  background:rgba(251,113,133,.15);color:#fda4af;font-size:15px}
+.myth h3 span{color:#fda4af}
+details.qa{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:0 18px;
+  transition:border-color .25s,background .25s}
+details.qa[open]{background:rgba(167,139,250,.08);border-color:rgba(167,139,250,.4)}
+details.qa + details.qa{margin-top:11px}
+details.qa summary{cursor:pointer;padding:16px 0;font-size:14.6px;font-weight:700;list-style:none;
+  display:flex;align-items:flex-start;gap:11px}
+details.qa summary::-webkit-details-marker{display:none}
+details.qa summary::before{content:'+';flex:none;width:22px;height:22px;border-radius:7px;display:grid;place-items:center;
+  background:rgba(255,255,255,.08);color:#c4b5fd;font-weight:900;line-height:1}
+details.qa[open] summary::before{content:'−'}
+details.qa .ans{padding:0 0 17px 33px;font-size:13.6px;color:var(--dim);line-height:1.9}
+details.qa .ans b{color:#e5ecf7}
+
+/* ---------- 底部 ---------- */
+.terms{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+.term{padding:15px 17px;border-radius:13px;background:rgba(255,255,255,.035);border:1px solid var(--line)}
+.term b{display:block;font-size:13.6px;color:#dbe5f2}
+.term span{display:block;margin-top:5px;font-size:12.4px;color:var(--dim2);line-height:1.75}
+.tail{display:flex;align-items:center;justify-content:space-between;gap:22px;flex-wrap:wrap;
+  margin:22px 0 70px;padding-top:24px;border-top:1px solid var(--line)}
+.tail p{font-size:12.4px;color:var(--dim2);line-height:1.8;max-width:44em}
+.tail a{display:inline-flex;align-items:center;gap:9px;padding:10px 17px;border-radius:999px;
+  font-size:12.6px;font-weight:800;color:#d9e2ef;border:1px solid var(--line);
+  background:rgba(255,255,255,.05);transition:.28s;white-space:nowrap}
+.tail a svg{width:13px;height:13px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.tail a:hover{transform:translateY(-3px);box-shadow:0 14px 28px -14px rgba(0,0,0,.9);
+  background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.25);color:#fff}
+.tail a:hover svg{transform:translateX(3px)}
+
+/* ---------- 响应式 ---------- */
+@media(max-width:920px){
+  .hero{grid-template-columns:1fr;padding:44px 0 26px}
+  .hero-art{max-width:260px;margin:0 auto}
+  .grid3{grid-template-columns:repeat(2,1fr)}
+  .steps{grid-template-columns:repeat(3,1fr)}
+  .step:nth-child(3)::after{display:none}
+  .lab-body{grid-template-columns:1fr;gap:18px}
+  .nav-links a:nth-child(n+5){display:none}
+}
+@media(max-width:700px){
+  .wrap,.nav-in{width:calc(100% - 32px)}
+  .nav-in{padding:9px 0}
+  .nav-links{display:none}
+  .hero{padding:34px 0 18px}
+  h1{font-size:clamp(28px,8vw,38px)}
+  .lead{font-size:14.2px}
+  section{padding:30px 0}
+  .grid2,.grid3{grid-template-columns:1fr}
+  .terms{grid-template-columns:1fr}
+  .steps{grid-template-columns:repeat(2,1fr)}
+  .step::after{display:none}
+  .card{padding:18px}
+  .figure{padding:12px}
+  input[type=range]{width:130px}
+  .tail{flex-direction:column;align-items:flex-start}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-in">
+    <a class="back" href="../ai-subject-edu.html">
+      <svg viewBox="0 0 24 24"><path d="M19 12H6M11 18l-6-6 6-6"/></svg>返回科普列表
+    </a>
+    <div class="nav-links">
+      <a href="#stack">全景栈</a>
+      <a href="#compute">算力</a>
+      <a href="#memory">显存带宽</a>
+      <a href="#software">软件栈</a>
+      <a href="#journey">一次回答</a>
+      <a href="#cost">成本账</a>
+      <a href="#myth">误解与自测</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero wrap">
+  <div>
+    <div class="eyebrow">AI × HARDWARE &amp; SOFTWARE</div>
+    <h1>AI 的<em>硬件和软件</em></h1>
+    <p class="lead">你打下一句「帮我讲讲这道题」，几秒后答案就出现在屏幕上。这中间没有魔法，只有一台<b>被分成五层的机器</b>：芯片负责算，显存负责记，带宽负责搬，软件负责把电流组织成一次推理，应用才把它变成一句人话。<b>看懂这五层，就看懂了「为什么 AI 这么贵」「为什么国产替代难在软件」「为什么同一句话在手机上要等更久」。</b></p>
+    <div class="chips">
+      <span class="chip"><b>05</b> 层结构</span>
+      <span class="chip"><b>04</b> 张图解</span>
+      <span class="chip"><b>02</b> 个可拨的计算器</span>
+      <span class="chip">零依赖 · 单文件</span>
+    </div>
+  </div>
+
+  <!-- 头部配图：芯片 + HBM + 板卡 -->
+  <svg class="hero-art" viewBox="0 0 300 250" role="img" aria-label="一颗 AI 芯片与周围高带宽显存的示意图">
+    <defs>
+      <linearGradient id="gBoard" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#1b2440"/><stop offset="1" stop-color="#0d1428"/>
+      </linearGradient>
+      <linearGradient id="gDie" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#8b7bf8"/><stop offset=".5" stop-color="#5b6ee1"/><stop offset="1" stop-color="#2f8fd0"/>
+      </linearGradient>
+      <linearGradient id="gHbm" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#2dd4bf"/><stop offset="1" stop-color="#0e7490"/>
+      </linearGradient>
+      <filter id="glow"><feGaussianBlur stdDeviation="6"/></filter>
+    </defs>
+    <rect x="12" y="28" width="276" height="196" rx="16" fill="url(#gBoard)" stroke="#3b4a6b" stroke-width="1.4"/>
+    <!-- 走线 -->
+    <g stroke="#38bdf8" stroke-width="1.2" opacity=".38" fill="none">
+      <path d="M40 60h32v34h26"/><path d="M40 100h32v22"/><path d="M40 170h32v-30h26"/>
+      <path d="M260 60h-32v34h-26"/><path d="M260 100h-32v22"/><path d="M260 170h-32v-30h-26"/>
+      <path d="M112 46v22"/><path d="M150 46v22"/><path d="M188 46v22"/>
+      <path d="M112 206v-22"/><path d="M150 206v-22"/><path d="M188 206v-22"/>
+    </g>
+    <!-- HBM 堆叠（两侧各 3 块） -->
+    <g>
+      <rect x="32" y="72" width="30" height="30" rx="4" fill="url(#gHbm)" opacity=".9"/>
+      <rect x="32" y="108" width="30" height="30" rx="4" fill="url(#gHbm)" opacity=".9"/>
+      <rect x="32" y="144" width="30" height="30" rx="4" fill="url(#gHbm)" opacity=".9"/>
+      <rect x="238" y="72" width="30" height="30" rx="4" fill="url(#gHbm)" opacity=".9"/>
+      <rect x="238" y="108" width="30" height="30" rx="4" fill="url(#gHbm)" opacity=".9"/>
+      <rect x="238" y="144" width="30" height="30" rx="4" fill="url(#gHbm)" opacity=".9"/>
+    </g>
+    <g stroke="#0b1020" stroke-width="1.4" opacity=".55">
+      <path d="M32 82h30M32 92h30M32 118h30M32 128h30M32 154h30M32 164h30"/>
+      <path d="M238 82h30M238 92h30M238 118h30M238 128h30M238 154h30M238 164h30"/>
+    </g>
+    <!-- 光晕 + 核心 die -->
+    <rect x="88" y="60" width="124" height="124" rx="12" fill="#818cf8" opacity=".35" filter="url(#glow)"/>
+    <rect x="86" y="58" width="128" height="128" rx="12" fill="url(#gDie)" stroke="#c7d2fe" stroke-width="1.4"/>
+    <!-- die 内部计算阵列 -->
+    <g fill="#fff" opacity=".22">
+      <rect x="98" y="70" width="14" height="14" rx="2"/><rect x="118" y="70" width="14" height="14" rx="2"/>
+      <rect x="138" y="70" width="14" height="14" rx="2"/><rect x="158" y="70" width="14" height="14" rx="2"/>
+      <rect x="178" y="70" width="14" height="14" rx="2"/>
+      <rect x="98" y="90" width="14" height="14" rx="2"/><rect x="118" y="90" width="14" height="14" rx="2"/>
+      <rect x="138" y="90" width="14" height="14" rx="2"/><rect x="158" y="90" width="14" height="14" rx="2"/>
+      <rect x="178" y="90" width="14" height="14" rx="2"/>
+      <rect x="98" y="110" width="14" height="14" rx="2"/><rect x="118" y="110" width="14" height="14" rx="2"/>
+      <rect x="138" y="110" width="14" height="14" rx="2"/><rect x="158" y="110" width="14" height="14" rx="2"/>
+      <rect x="178" y="110" width="14" height="14" rx="2"/>
+      <rect x="98" y="130" width="14" height="14" rx="2"/><rect x="118" y="130" width="14" height="14" rx="2"/>
+      <rect x="138" y="130" width="14" height="14" rx="2"/><rect x="158" y="130" width="14" height="14" rx="2"/>
+      <rect x="178" y="130" width="14" height="14" rx="2"/>
+      <rect x="98" y="150" width="14" height="14" rx="2"/><rect x="118" y="150" width="14" height="14" rx="2"/>
+      <rect x="138" y="150" width="14" height="14" rx="2"/><rect x="158" y="150" width="14" height="14" rx="2"/>
+      <rect x="178" y="150" width="14" height="14" rx="2"/>
+    </g>
+    <rect x="128" y="104" width="44" height="36" rx="7" fill="#0b1020" opacity=".55"/>
+    <text class="svg-b" x="150" y="127" text-anchor="middle" font-size="15">GPU</text>
+    <text class="svg-d" x="150" y="200" text-anchor="middle" font-size="11">计算核心 · 数千个小核心并行</text>
+    <text class="svg-d" x="47" y="192" text-anchor="middle" font-size="10">HBM</text>
+    <text class="svg-d" x="253" y="192" text-anchor="middle" font-size="10">HBM</text>
+    <text class="svg-d" x="150" y="238" text-anchor="middle" font-size="10.5">显存紧贴在芯片旁，就是为了把「搬数据」这条路修到最短</text>
+  </svg>
+</header>
+
+<main class="wrap">
+
+  <!-- ============ 00 全景栈 ============ -->
+  <section id="stack">
+    <div class="sec-head">
+      <span class="sec-num">00</span>
+      <div>
+        <h2>一句话回答，要穿过五层机器</h2>
+        <p>从上往下看是「谁在用它」，从下往上看是「谁在干活」。中间任何一层不够，上面的体验就会塌。</p>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="layer">
+        <span class="lv">L5 应用</span>
+        <span class="nm">你看到的界面<small>聊天框、课件助手、批改工具、智能体</small></span>
+        <span class="ex">把模型输出<b>包装成能用的功能</b>：记住上下文、调用工具、决定什么时候该查资料。</span>
+      </div>
+      <div class="layer sw">
+        <span class="lv">L4 模型</span>
+        <span class="nm">权重与分词器<small>一堆训练好的数字 + 一本「词表」</small></span>
+        <span class="ex">模型本身只是<b>文件</b>：参数矩阵 + 切词规则。它不会自己运行，得有人把它装进显存。</span>
+      </div>
+      <div class="layer sw">
+        <span class="lv">L3 软件</span>
+        <span class="nm">框架与推理引擎<small>PyTorch / CUDA / vLLM / llama.cpp …</small></span>
+        <span class="ex">负责<b>调度</b>：把一句话变成张量、把矩阵乘排好队、把显存里的数据搬来搬去。</span>
+      </div>
+      <div class="layer hw">
+        <span class="lv">L2 存储</span>
+        <span class="nm">显存与带宽<small>HBM / GDDR / 内存 / 高速互联</small></span>
+        <span class="ex">参数得先<b>搬进芯片</b>才能算。很多情况下，慢不是因为算得慢，而是因为搬得慢。</span>
+      </div>
+      <div class="layer hw">
+        <span class="lv">L1 算力</span>
+        <span class="nm">芯片<small>GPU / TPU / NPU / CPU</small></span>
+        <span class="ex">真正做乘加的地方。Transformer 里绝大部分工作都是<b>大规模矩阵乘法</b>。</span>
+      </div>
+    </div>
+    <div class="note"><b>一个常被忽略的事实：</b>L1 和 L2 是「硬件」，L3–L5 是「软件」，但两者之间没有清楚的界线——CUDA 这类驱动与运行时、推理引擎里的算子优化，恰恰是把硬件能力兑现出来的那一层。国产替代最难的地方也在这里，而不只是在芯片本身。</div>
+  </section>
+
+  <!-- ============ 01 算力 ============ -->
+  <section id="compute">
+    <div class="sec-head">
+      <span class="sec-num">01</span>
+      <div>
+        <h2>算力：为什么是 GPU，不是 CPU</h2>
+        <p>不是 GPU 更聪明，而是这道题的形状太适合「一大群人同时做简单加法」。</p>
+      </div>
+    </div>
+
+    <figure class="figure">
+      <svg viewBox="0 0 900 280" role="img" aria-label="CPU 少量复杂核心与 GPU 大量简单核心的对比，以及矩阵乘法示意">
+        <defs>
+          <linearGradient id="gCpu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#f97316"/></linearGradient>
+          <linearGradient id="gGpu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#38bdf8"/></linearGradient>
+        </defs>
+        <!-- CPU -->
+        <rect x="14" y="24" width="270" height="220" rx="16" fill="rgba(255,255,255,.03)" stroke="#3b4356"/>
+        <text class="svg-t" x="34" y="52" font-size="16" font-weight="800">CPU</text>
+        <text class="svg-d" x="34" y="72" font-size="11.5">少量「大力士」核心 · 擅长复杂分支</text>
+        <g fill="url(#gCpu)" opacity=".9">
+          <rect x="46" y="92" width="66" height="62" rx="8"/><rect x="122" y="92" width="66" height="62" rx="8"/>
+          <rect x="198" y="92" width="66" height="62" rx="8"/>
+          <rect x="46" y="164" width="66" height="62" rx="8"/><rect x="122" y="164" width="66" height="62" rx="8"/>
+          <rect x="198" y="164" width="66" height="62" rx="8"/>
+        </g>
+        <g fill="#1a1206" opacity=".65" font-family="sans-serif" font-size="11" text-anchor="middle">
+          <text x="79" y="128">复杂</text><text x="155" y="128">复杂</text><text x="231" y="128">复杂</text>
+          <text x="79" y="200">复杂</text><text x="155" y="200">复杂</text><text x="231" y="200">复杂</text>
+        </g>
+        <text class="svg-d" x="34" y="238" font-size="11">一次做很少件事，但每件都能拐很多弯</text>
+
+        <!-- 箭头 + 矩阵 -->
+        <path d="M300 134h50" stroke="#5a6780" stroke-width="2"/>
+        <path d="M346 128l10 6-10 6" fill="#5a6780"/>
+        <g>
+          <rect x="372" y="80" width="150" height="110" rx="10" fill="rgba(56,189,248,.07)" stroke="#38bdf8" stroke-opacity=".5"/>
+          <text class="svg-d" x="447" y="104" text-anchor="middle" font-size="11">一次矩阵乘法</text>
+          <g fill="#38bdf8" opacity=".55">
+            <rect x="392" y="116" width="18" height="18" rx="2"/><rect x="416" y="116" width="18" height="18" rx="2"/><rect x="440" y="116" width="18" height="18" rx="2"/><rect x="464" y="116" width="18" height="18" rx="2"/><rect x="488" y="116" width="18" height="18" rx="2"/>
+            <rect x="392" y="140" width="18" height="18" rx="2"/><rect x="416" y="140" width="18" height="18" rx="2"/><rect x="440" y="140" width="18" height="18" rx="2"/><rect x="464" y="140" width="18" height="18" rx="2"/><rect x="488" y="140" width="18" height="18" rx="2"/>
+            <rect x="392" y="164" width="18" height="18" rx="2"/><rect x="416" y="164" width="18" height="18" rx="2"/><rect x="440" y="164" width="18" height="18" rx="2"/><rect x="464" y="164" width="18" height="18" rx="2"/><rect x="488" y="164" width="18" height="18" rx="2"/>
+          </g>
+          <text class="svg-d" x="447" y="216" text-anchor="middle" font-size="11">每个格子：一次乘加</text>
+          <text class="svg-d" x="447" y="234" text-anchor="middle" font-size="11">彼此互不依赖 → 可以全并行</text>
+        </g>
+
+        <!-- GPU -->
+        <rect x="556" y="24" width="330" height="220" rx="16" fill="rgba(255,255,255,.03)" stroke="#4a4a72"/>
+        <text class="svg-t" x="576" y="52" font-size="16" font-weight="800">GPU</text>
+        <text class="svg-d" x="576" y="72" font-size="11.5">成千上万个「小学生」核心 · 只做简单乘加</text>
+        <g id="gpuGrid"></g>
+        <text class="svg-d" x="576" y="238" font-size="11">同一时刻把成千上万个格子一起算完</text>
+      </svg>
+      <figcaption>同一个矩阵乘法：CPU 像 6 个大力士轮流搬，GPU 像数千个小学生同时各搬一小格。任务越「整齐」，并行越划算。</figcaption>
+    </figure>
+
+    <div class="grid3" style="margin-top:16px">
+      <div class="card">
+        <div class="kicker" style="color:var(--amber)">任务的形状</div>
+        <h3>几乎全是矩阵乘法</h3>
+        <p class="tx">Transformer 每一层都在做投影、注意力与前向网络，本质都是<b>大量乘加</b>。粗略量级：一个 N 参数的稠密模型，前向处理 1 个 token 约需 <b>2N 次浮点运算</b>；训练还要反向传播，常按 <b>6N</b> 估。</p>
+      </div>
+      <div class="card">
+        <div class="kicker" style="color:var(--violet)">芯片的分工</div>
+        <h3>不是只有 GPU 一种</h3>
+        <p class="tx"><b>训练</b>偏好高算力、高互联的加速卡；<b>推理</b>更在意显存容量与带宽，CPU、NPU、端侧芯片都能上场。TPU、NPU 都是为矩阵运算定制的专用电路。</p>
+      </div>
+      <div class="card">
+        <div class="kicker" style="color:var(--green)">一台不够用</div>
+        <h3>从一张卡到一个集群</h3>
+        <p class="tx">大模型装不进单卡时，要把模型切开：卡内靠 <b>NVLink</b> 高速互联，机器之间靠 <b>InfiniBand / 高速以太网</b>。这时「网络」也成了算力的一部分。</p>
+      </div>
+    </div>
+    <div class="note warn"><b>别把 FLOPS 当成全部。</b>厂商标的峰值算力是「理想情况下每秒能做多少次乘加」。真实推理里，如果数据没能及时送到计算单元，那些核心就在空转——下一节的主角就是「搬数据」。</div>
+  </section>
+
+  <!-- ============ 02 显存 / 带宽 ============ -->
+  <section id="memory">
+    <div class="sec-head">
+      <span class="sec-num">02</span>
+      <div>
+        <h2>显存与带宽：真正的瓶颈常常是「搬」</h2>
+        <p>模型必须先住进显存。生成每一个字，几乎都要把全部权重读一遍——所以出字速度先看带宽，再看算力。</p>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <figure class="figure">
+        <svg viewBox="0 0 440 250" role="img" aria-label="显存带宽示意：权重从 HBM 经过数据通道送到计算核心">
+          <defs>
+            <linearGradient id="gLane" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2dd4bf"/><stop offset="1" stop-color="#38bdf8"/></linearGradient>
+          </defs>
+          <rect x="16" y="42" width="120" height="150" rx="12" fill="rgba(45,212,191,.12)" stroke="#2dd4bf" stroke-opacity=".55"/>
+          <text class="svg-t" x="76" y="68" text-anchor="middle" font-size="13.5" font-weight="800">HBM 显存</text>
+          <text class="svg-d" x="76" y="88" text-anchor="middle" font-size="10.5">住着全部权重</text>
+          <g fill="#2dd4bf" opacity=".55">
+            <rect x="34" y="104" width="84" height="14" rx="3"/><rect x="34" y="124" width="84" height="14" rx="3"/>
+            <rect x="34" y="144" width="84" height="14" rx="3"/><rect x="34" y="164" width="84" height="14" rx="3"/>
+          </g>
+          <!-- 数据通道 -->
+          <rect x="150" y="100" width="140" height="40" rx="8" fill="url(#gLane)" opacity=".22"/>
+          <path d="M150 112h140M150 128h140" stroke="#38bdf8" stroke-width="1.2" opacity=".5"/>
+          <text class="svg-b" x="220" y="94" text-anchor="middle" font-size="11">带宽 = 每秒能搬多少字节</text>
+          <g fill="#7dd3fc">
+            <circle cx="168" cy="120" r="4"/><circle cx="196" cy="120" r="4"/><circle cx="224" cy="120" r="4"/>
+            <circle cx="252" cy="120" r="4"/><circle cx="272" cy="120" r="4"/>
+          </g>
+          <rect x="304" y="70" width="120" height="106" rx="12" fill="rgba(167,139,250,.14)" stroke="#a78bfa" stroke-opacity=".6"/>
+          <text class="svg-t" x="364" y="98" text-anchor="middle" font-size="13.5" font-weight="800">计算核心</text>
+          <g fill="#a78bfa" opacity=".6">
+            <rect x="322" y="112" width="18" height="18" rx="3"/><rect x="348" y="112" width="18" height="18" rx="3"/><rect x="374" y="112" width="18" height="18" rx="3"/><rect x="400" y="112" width="10" height="18" rx="3"/>
+            <rect x="322" y="138" width="18" height="18" rx="3"/><rect x="348" y="138" width="18" height="18" rx="3"/><rect x="374" y="138" width="18" height="18" rx="3"/><rect x="400" y="138" width="10" height="18" rx="3"/>
+          </g>
+          <text class="svg-d" x="220" y="212" text-anchor="middle" font-size="11">每生成一个 token，权重几乎要被完整读一遍</text>
+          <text class="svg-d" x="220" y="232" text-anchor="middle" font-size="10.5">通道窄 → 核心排队等数据 → 出字变慢</text>
+        </svg>
+        <figcaption>HBM 贴着芯片封装，就是为了把这条「数据高速公路」修宽。消费级显卡的 GDDR、普通内存的 DDR，带宽要低一个数量级。</figcaption>
+      </figure>
+
+      <div class="card">
+        <div class="kicker">两个不同的阶段</div>
+        <h3>读题很快，写字很慢</h3>
+        <p class="tx"><b>预填充（prefill）</b>：把你整段输入一次性并行算完，吃的是<b>算力</b>。<br>
+        <b>解码（decode）</b>：之后一个字一个字往外蹦，每蹦一个都要把权重从显存读一遍，吃的是<b>带宽</b>。</p>
+        <div class="note" style="margin-top:16px">所以「首字延迟」和「每秒出字数」是两个不同指标，优化手段也不同。长对话越往后越占显存，是因为 <b>KV 缓存</b> 会随上下文增长。</div>
+        <div class="note warn" style="margin-top:10px">带宽的常见量级：服务器级加速卡用 HBM，约 <b>2–3 TB/s</b>；高端消费显卡用 GDDR，约 <b>1 TB/s</b>；普通 PC 内存约 <b>几十到上百 GB/s</b>。差的是十倍到几十倍。</div>
+      </div>
+    </div>
+
+    <div class="lab" style="margin-top:18px">
+      <div class="lab-bar">
+        <label>模型参数量 <input type="range" id="pRange" min="0" max="7" step="1" value="3"><b id="pVal">7 B</b></label>
+        <label>精度</label>
+        <div class="seg" id="precSeg">
+          <button data-p="2" class="on">FP16</button>
+          <button data-p="1">INT8</button>
+          <button data-p="0.5">INT4</button>
+        </div>
+      </div>
+      <div class="lab-body">
+        <div class="readout">
+          <div>
+            <div class="big-sub">只放权重，至少需要</div>
+            <div class="big" id="memBig">14 GB</div>
+          </div>
+          <div style="font-size:13px;color:var(--dim)" id="memHint">7 B 参数 × 2 字节 ≈ 14 GB 显存</div>
+        </div>
+        <div class="bars">
+          <div class="bar-row"><div class="lb"><span>权重本身</span><b id="b1t">14 GB</b></div>
+            <div class="bar-track"><div class="bar-fill a" id="b1" style="width:20%"></div></div></div>
+          <div class="bar-row"><div class="lb"><span>实际推理建议（含 KV 缓存与运行时，×1.3）</span><b id="b2t">18 GB</b></div>
+            <div class="bar-track"><div class="bar-fill b" id="b2" style="width:26%"></div></div></div>
+          <div class="bar-row"><div class="lb"><span>全量训练量级（按 16 字节/参数估）</span><b id="b3t">112 GB</b></div>
+            <div class="bar-track"><div class="bar-fill c" id="b3" style="width:80%"></div></div></div>
+        </div>
+      </div>
+      <div class="lab-foot">这是<b>数量级估算</b>，不是配置清单：权重按「参数量 × 每参数字节数」计算；推理建议乘 1.3 留出 KV 缓存、激活与框架开销；训练侧还要装梯度、优化器状态（Adam 的两个动量与主副本）与激活，实践中常按 12–16 字节/参数量级估。量化把 FP16 压到 INT4，权重能缩到 1/4，这正是端侧小模型跑得动的原因。</div>
+    </div>
+
+    <div class="lab" style="margin-top:16px">
+      <div class="lab-bar">
+        <label>显存带宽 <input type="range" id="bwRange" min="50" max="3350" step="50" value="1000"><b id="bwVal">1000 GB/s</b></label>
+        <span style="font-size:12.4px;color:var(--dim2)">按上面的模型与精度计算</span>
+      </div>
+      <div class="lab-body">
+        <div class="readout">
+          <div>
+            <div class="big-sub">单并发出字速度 · 理论上限</div>
+            <div class="big" id="tpsBig">71 token/s</div>
+          </div>
+          <div style="font-size:13px;color:var(--dim)" id="tpsHint">带宽 ÷ 权重字节数 ≈ 1000 ÷ 14</div>
+        </div>
+        <div class="bars">
+          <div class="bar-row"><div class="lb"><span>普通 PC 内存 ~80 GB/s</span><b id="c1t">6 token/s</b></div>
+            <div class="bar-track"><div class="bar-fill c" id="c1" style="width:6%"></div></div></div>
+          <div class="bar-row"><div class="lb"><span>消费级显卡 ~1000 GB/s</span><b id="c2t">71 token/s</b></div>
+            <div class="bar-track"><div class="bar-fill b" id="c2" style="width:30%"></div></div></div>
+          <div class="bar-row"><div class="lb"><span>服务器 HBM ~3350 GB/s</span><b id="c3t">239 token/s</b></div>
+            <div class="bar-track"><div class="bar-fill a" id="c3" style="width:100%"></div></div></div>
+        </div>
+      </div>
+      <div class="lab-foot">公式是「带宽 ÷ 权重字节数」，它给的是<b>物理上限</b>：假设每生成一个 token 必须把权重完整读一遍、且不计任何其他开销。真实速度会因批处理、算子效率、KV 缓存、采样而更低；但三档硬件之间「差一个数量级」的结论是稳的。注意 token 不等于汉字，中文一个字大致对应 1–2 个 token，具体看分词器。</div>
+    </div>
+  </section>
+
+  <!-- ============ 03 软件栈 ============ -->
+  <section id="software">
+    <div class="sec-head">
+      <span class="sec-num">03</span>
+      <div>
+        <h2>软件栈：把电流组织成一次推理</h2>
+        <p>硬件只认识数字。让一句中文变成答案，靠的是下面这一串分工明确的软件。</p>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="kicker" style="color:var(--violet)">自下而上</div>
+        <h3>四层软件，各管一段</h3>
+        <p class="tx"><b>① 驱动与运行时</b>（CUDA / CANN / ROCm…）：把「做一次矩阵乘」翻译成芯片指令。<br>
+        <b>② 深度学习框架</b>（PyTorch 等）：定义张量与计算图，训练和研究的通用语言。<br>
+        <b>③ 推理引擎</b>（vLLM、TensorRT-LLM、llama.cpp…）：只管「又快又省地出答案」，做算子融合、批处理、KV 缓存管理、量化。<br>
+        <b>④ 应用与智能体</b>：加提示词、记忆、工具调用、检索与审核。</p>
+        <div class="note">同一张卡、同一个模型，换一个推理引擎，吞吐可能差好几倍——这部分完全是软件功夫。</div>
+      </div>
+      <figure class="figure">
+        <svg viewBox="0 0 440 300" role="img" aria-label="文本经过分词器变成数字编号，再进入模型的示意">
+          <rect x="16" y="30" width="408" height="240" rx="16" fill="rgba(255,255,255,.025)" stroke="#39435a"/>
+          <text class="svg-t" x="36" y="60" font-size="14" font-weight="800">分词器：先把话切成「词元」</text>
+          <rect x="36" y="78" width="160" height="42" rx="10" fill="rgba(251,191,36,.12)" stroke="#fbbf24" stroke-opacity=".5"/>
+          <text class="svg-t" x="116" y="105" text-anchor="middle" font-size="14">「帮我讲讲这道题」</text>
+          <path d="M206 99h30" stroke="#7c8aa2" stroke-width="2"/>
+          <path d="M232 93l9 6-9 6" fill="#7c8aa2"/>
+          <g>
+            <rect x="246" y="78" width="52" height="42" rx="9" fill="rgba(167,139,250,.16)"/>
+            <rect x="306" y="78" width="52" height="42" rx="9" fill="rgba(167,139,250,.16)"/>
+            <rect x="366" y="78" width="42" height="42" rx="9" fill="rgba(167,139,250,.16)"/>
+            <text class="svg-b" x="272" y="105" text-anchor="middle" font-size="13">#821</text>
+            <text class="svg-b" x="332" y="105" text-anchor="middle" font-size="13">#407</text>
+            <text class="svg-b" x="387" y="105" text-anchor="middle" font-size="13">…</text>
+          </g>
+          <text class="svg-d" x="36" y="146" font-size="11.5">词表里每个词元有一个编号，模型只认编号，不认汉字</text>
+          <rect x="36" y="164" width="372" height="1" fill="rgba(255,255,255,.1)"/>
+          <text class="svg-t" x="36" y="192" font-size="14" font-weight="800">然后再一路变成向量 → 矩阵乘 → 下一个词元的概率</text>
+          <g>
+            <rect x="36" y="208" width="86" height="42" rx="9" fill="rgba(56,189,248,.12)" stroke="#38bdf8" stroke-opacity=".4"/>
+            <rect x="132" y="208" width="86" height="42" rx="9" fill="rgba(56,189,248,.12)" stroke="#38bdf8" stroke-opacity=".4"/>
+            <rect x="228" y="208" width="86" height="42" rx="9" fill="rgba(56,189,248,.12)" stroke="#38bdf8" stroke-opacity=".4"/>
+            <rect x="324" y="208" width="84" height="42" rx="9" fill="rgba(52,211,153,.14)" stroke="#34d399" stroke-opacity=".5"/>
+            <text class="svg-d" x="79" y="234" text-anchor="middle" font-size="11.5">编号 → 向量</text>
+            <text class="svg-d" x="175" y="234" text-anchor="middle" font-size="11.5">N 层计算</text>
+            <text class="svg-d" x="271" y="234" text-anchor="middle" font-size="11.5">概率分布</text>
+            <text class="svg-b" x="366" y="234" text-anchor="middle" font-size="11.5">抽出下一个词</text>
+          </g>
+        </svg>
+        <figcaption>「模型文件」里其实有两样东西：一组权重矩阵，和一本词表。少了词表，连输入都切不对。</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ============ 04 一次回答的旅程 ============ -->
+  <section id="journey">
+    <div class="sec-head">
+      <span class="sec-num">04</span>
+      <div>
+        <h2>点一点：一次回答到底走过了哪几步</h2>
+        <p>下面六步，点任一步看它在消耗哪种资源。蓝标偏算力与调度，黄标偏显存与带宽；前后两步则是网络与准备。</p>
+      </div>
+    </div>
+    <div class="steps" id="steps">
+      <div class="step on" data-i="0"><div class="sn">STEP 01</div><div class="si">收</div><div class="snm">收到输入</div><span class="stag">联网 / 排队</span></div>
+      <div class="step" data-i="1"><div class="sn">STEP 02</div><div class="si">切</div><div class="snm">分词编号</div><span class="stag">CPU · 极快</span></div>
+      <div class="step" data-i="2"><div class="sn">STEP 03</div><div class="si">算</div><div class="snm">预填充</div><span class="stag">吃算力</span></div>
+      <div class="step" data-i="3"><div class="sn">STEP 04</div><div class="si">存</div><div class="snm">写 KV 缓存</div><span class="stag">占显存</span></div>
+      <div class="step" data-i="4"><div class="sn">STEP 05</div><div class="si">搬</div><div class="snm">逐字解码</div><span class="stag">吃带宽</span></div>
+      <div class="step" data-i="5"><div class="sn">STEP 06</div><div class="si">回</div><div class="snm">流式返回</div><span class="stag">网络 / 渲染</span></div>
+    </div>
+    <div id="stepDetail" aria-live="polite"></div>
+    <div class="note"><b>为什么你看到的是「一个字一个字冒出来」？</b>因为解码天生是串行的：第 n+1 个词必须等第 n 个词算出来才能开始。服务端把已生成的字立刻推给你，就有了打字机效果；这也意味着长答案的等待时间，主要由「字数 ÷ 每秒出字数」决定。</div>
+  </section>
+
+  <!-- ============ 05 成本账 ============ -->
+  <section id="cost">
+    <div class="sec-head">
+      <span class="sec-num">05</span>
+      <div>
+        <h2>成本账：学校到底在为什么付钱</h2>
+        <p>「训练」和「使用」是两笔完全不同的账；「买卡」和「调 API」也是两种完全不同的账。</p>
+      </div>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>对比项</th><th>训练 / 微调</th><th>推理（日常使用）</th></tr></thead>
+        <tbody>
+          <tr><th>显存里要装什么</th><td>权重 + 梯度 + 优化器状态 + 激活 <small>常按 12–16 字节/参数量级估算</small></td><td>权重 + KV 缓存 + 少量运行时 <small>FP16 约 2 字节/参数，量化后更少</small></td></tr>
+          <tr><th>计算量</th><td><span class="p a">极高</span> 反向传播约按 6N / token 估</td><td><span class="p g">低得多</span> 只有前向，约按 2N / token 估</td></tr>
+          <tr><th>硬件形态</th><td>成百上千张卡 + 高速互联 + 并行策略 <small>要处理切模型、同步梯度、断点续训</small></td><td>单卡到小集群即可 <small>更在意显存容量、带宽与批处理效率</small></td></tr>
+          <tr><th>时间的形状</th><td>一次投入，几周到几个月</td><td>每一次提问都在花，随用量线性增长</td></tr>
+          <tr><th>谁在付钱</th><td>模型厂商、大机构的研发预算</td><td>每个调用方：电费、显卡折旧、运维，或按 token 计费的 API</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="grid3" style="margin-top:16px">
+      <div class="card">
+        <div class="kicker" style="color:var(--green)">云端调用</div>
+        <h3>按 token 计费</h3>
+        <p class="tx">不用买卡，开机即用；代价是<b>数据要出校门</b>、长期用量大了单价累积可观，还要考虑服务可用性与合规。</p>
+      </div>
+      <div class="card">
+        <div class="kicker" style="color:var(--blue)">本地部署</div>
+        <h3>一次性重资产</h3>
+        <p class="tx">显卡折旧 + 电费 + 散热 + 运维人力。以服务器级加速卡为例，单卡功耗是<b>数百瓦量级</b>，一柜机器就是几十千瓦，机房与散热也要一起算。</p>
+      </div>
+      <div class="card">
+        <div class="kicker" style="color:var(--amber)">最容易被漏算的</div>
+        <h3>「闲置」也在烧钱</h3>
+        <p class="tx">一节课 45 分钟用满、其余时间空转的本地卡，性价比往往不如云端。真正该先算的是<b>并发峰值 × 平均字数</b>，而不是「要不要买一张卡」。</p>
+      </div>
+    </div>
+    <div class="note warn"><b>一句实话：</b>对多数学校，先把「用在哪个环节、多少人同时用、每次生成多长」写清楚，比先比较哪家芯片便宜更有用。需求不清的时候，任何配置表都是猜的。</div>
+  </section>
+
+  <!-- ============ 06 国产替代 / 误解 / 自测 ============ -->
+  <section id="myth">
+    <div class="sec-head">
+      <span class="sec-num">06</span>
+      <div>
+        <h2>国产替代的战场，与三个常见误解</h2>
+        <p>把「造一块能算的芯片」当成全部，是这题最容易答偏的地方。</p>
+      </div>
+    </div>
+    <div class="grid3">
+      <div class="card">
+        <div class="kicker" style="color:var(--rose)">战场一</div>
+        <h3>芯片与制程</h3>
+        <p class="tx">算力密度、功耗、良率与产能。国内已有昇腾、寒武纪、海光等多条产品线，端侧 NPU 也在快速铺开。</p>
+      </div>
+      <div class="card">
+        <div class="kicker" style="color:var(--rose)">战场二</div>
+        <h3>互联与集群</h3>
+        <p class="tx">单卡能算不等于千卡能一起算。卡间互联、集合通信、集群调度与稳定性，决定了能不能把规模堆上去。</p>
+      </div>
+      <div class="card">
+        <div class="kicker" style="color:var(--rose)">战场三 · 最难</div>
+        <h3>软件生态</h3>
+        <p class="tx">驱动、算子库、框架适配、推理引擎、调试工具与开发者习惯。<b>硬件可以追赶，生态要靠时间和大量真实业务磨出来</b>——这也是迁移成本最高的部分。</p>
+      </div>
+    </div>
+
+    <div class="grid2" style="margin-top:16px">
+      <div class="card myth">
+        <span class="x">×</span>
+        <div><h3><span>「参数越大，回答越聪明」</span></h3>
+        <p class="tx">参数量只决定容量上限。训练数据、对齐方式、推理时的提示词与检索，都会显著改变实际表现；MoE 这类稀疏模型还只激活一部分参数。规模是必要不充分条件。</p></div>
+      </div>
+      <div class="card myth">
+        <span class="x">×</span>
+        <div><h3><span>「算力越强，出字越快」</span></h3>
+        <p class="tx">逐字解码阶段主要受显存带宽限制。峰值算力翻倍、带宽没变，用户体验可能几乎没变化。看指标要分阶段看。</p></div>
+      </div>
+      <div class="card myth">
+        <span class="x">×</span>
+        <div><h3><span>「模型就是一个软件，装上就能跑」</span></h3>
+        <p class="tx">它确实是一堆文件，但要有匹配的精度、显存、驱动与推理引擎。同一个模型换成 INT4 量化，占用能降到四分之一——这是「软件选择改变硬件门槛」的典型例子。</p></div>
+      </div>
+      <div class="card">
+        <div class="kicker" style="color:var(--green)">带回去的三句话</div>
+        <h3>这页想留下的东西</h3>
+        <p class="tx">① AI 是<b>五层机器</b>，不是一团云雾。<br>② 慢往往慢在<b>搬数据</b>，贵往往贵在<b>长期用量</b>。<br>③ 硬件决定上限，<b>软件决定兑现多少</b>。</p>
+      </div>
+    </div>
+
+    <h3 style="margin:30px 0 14px">三道自测 · 点开看答案</h3>
+    <details class="qa"><summary>一个 7B 模型用 FP16 存权重，一块 8 GB 显存的显卡能直接跑吗？</summary>
+      <div class="ans"><b>不能。</b>7 B × 2 字节 ≈ 14 GB，光权重就装不下，更别说 KV 缓存与运行时。要么换更大显存的卡，要么做量化（INT4 后权重约 3.5 GB），要么把部分层放到内存里——但放到内存会受带宽拖累而明显变慢。</div></details>
+    <details class="qa"><summary>同一张显卡，为什么「输入很长」会比「回答很长」更吃显存？</summary>
+      <div class="ans">输入长会撑大 <b>KV 缓存</b>：模型要为上下文里每个位置保存注意力用的键值对，它随上下文长度增长。回答长则主要增加<b>时间</b>，因为要逐字解码。两者占用的是不同资源，一个吃空间、一个吃时间。</div></details>
+    <details class="qa"><summary>把峰值算力提高一倍，一定能让聊天回复快一倍吗？</summary>
+      <div class="ans"><b>不一定。</b>预填充阶段（读整段输入）确实吃算力，可能受益；但逐字解码阶段每生成一个 token 都要把权重从显存读一遍，瓶颈是带宽。带宽没变，出字速度就几乎不变。这正是「训练看算力、推理看带宽」这句经验说法的来处。</div></details>
+  </section>
+
+  <!-- ============ 术语与底部 ============ -->
+  <section id="terms" style="padding-bottom:10px">
+    <div class="sec-head" style="margin-bottom:8px">
+      <span class="sec-num">＋</span>
+      <div><h2>一页术语小抄</h2><p>看完能听懂厂商在说什么就够了。</p></div>
+    </div>
+    <div class="terms">
+      <div class="term"><b>参数 / 权重</b><span>模型里被训练出来的数字，通常按「多少 B（十亿）」计。</span></div>
+      <div class="term"><b>HBM</b><span>高带宽显存，紧贴芯片封装，专门解决「搬数据慢」。</span></div>
+      <div class="term"><b>量化</b><span>用更低精度存权重，INT4 约把 FP16 的占用压到 1/4。</span></div>
+      <div class="term"><b>KV 缓存</b><span>记下历史位置的注意力中间结果，越长的对话占越多显存。</span></div>
+      <div class="term"><b>prefill / decode</b><span>前者并行读完你的输入，后者逐字往外生成答案。</span></div>
+      <div class="term"><b>推理引擎</b><span>把模型高效跑起来的软件层，负责批处理、算子融合与缓存管理。</span></div>
+    </div>
+  </section>
+
+  <div class="tail">
+    <p>这一页只讲「它跑在什么之上」，不涉及具体品牌采购建议；所有数值都是便于建立直觉的数量级估算。想继续往下，可以回到科普列表看 AI 的历史脉络与思维方式。</p>
+    <a href="../ai-subject-edu.html">返回「AI+数学」科普列表
+      <svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></a>
+  </div>
+</main>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---- GPU 小核心阵列 ---- */
+  var grid = document.getElementById('gpuGrid');
+  if(grid){
+    var s = '';
+    for(var r=0;r<7;r++){
+      for(var c=0;c<16;c++){
+        var x = 576 + c*18.5, y = 88 + r*19;
+        s += '<rect x="'+x.toFixed(1)+'" y="'+y+'" width="13" height="13" rx="2" fill="url(#gGpu)" opacity="'+(0.45+((r+c)%4)*0.13).toFixed(2)+'"/>';
+      }
+    }
+    grid.innerHTML = s;
+  }
+
+  /* ---- 显存计算器 ---- */
+  var SIZES = [0.5,1,3,7,13,34,70,175];
+  var LABEL = ['0.5 B','1 B','3 B','7 B','13 B','34 B','70 B','175 B'];
+  var pRange = document.getElementById('pRange');
+  var pVal   = document.getElementById('pVal');
+  var precSeg= document.getElementById('precSeg');
+  var bwRange= document.getElementById('bwRange');
+  var bwVal  = document.getElementById('bwVal');
+  var precision = 2;
+
+  function fmt(n){
+    if(n >= 1000) return (n/1000).toFixed(1) + ' TB';
+    if(n >= 100)  return Math.round(n) + ' GB';
+    if(n >= 10)   return n.toFixed(1).replace(/\.0$/,'') + ' GB';
+    return n.toFixed(1) + ' GB';
+  }
+  function weightGB(){
+    return SIZES[+pRange.value] * precision;
+  }
+  function bar(id, val, max, unit){
+    var el = document.getElementById(id);
+    var t  = document.getElementById(id+'t');
+    el.style.width = Math.max(2, Math.min(100, val/max*100)) + '%';
+    t.textContent = unit;
+  }
+  function render(){
+    var idx = +pRange.value;
+    var w = weightGB();
+    var infer = w * 1.3;
+    var train = SIZES[idx] * 16; /* 训练按 16 字节/参数估，与推理用的量化精度无关 */
+    pVal.textContent = LABEL[idx];
+    document.getElementById('memBig').textContent = fmt(w);
+    document.getElementById('memHint').textContent =
+      LABEL[idx] + ' 参数 × ' + precision + ' 字节 ≈ ' + fmt(w) + ' 显存';
+    var max = Math.max(train, infer, w) * 1.05;
+    bar('b1', w, max, fmt(w));
+    bar('b2', infer, max, fmt(infer));
+    bar('b3', train, max, fmt(train));
+    renderBW();
+  }
+  function renderBW(){
+    var w = weightGB();
+    var bw = +bwRange.value;
+    bwVal.textContent = bw + ' GB/s';
+    var cur = bw / w;
+    document.getElementById('tpsBig').textContent = Math.round(cur) + ' token/s';
+    document.getElementById('tpsHint').textContent = '带宽 ÷ 权重字节数 ≈ ' + bw + ' GB/s ÷ ' + fmt(w);
+    var fixed = [80,1000,3350];
+    var ids = ['c1','c2','c3'];
+    var mx = 3350 / w;
+    for(var i=0;i<3;i++){
+      var v = fixed[i]/w;
+      bar(ids[i], v, mx, (v<10 ? v.toFixed(1) : Math.round(v)) + ' token/s');
+    }
+  }
+  pRange.addEventListener('input', render);
+  bwRange.addEventListener('input', renderBW);
+  precSeg.addEventListener('click', function(e){
+    var b = e.target.closest('button');
+    if(!b) return;
+    precSeg.querySelectorAll('button').forEach(function(x){ x.classList.remove('on'); });
+    b.classList.add('on');
+    precision = parseFloat(b.dataset.p);
+    render();
+  });
+
+  /* ---- 流水线点选 ---- */
+  var STEPS = [
+    ['收到输入','网络与排队','你按下回车，请求先到服务端排队。一个班同一时刻交卷，排队时间就会变长——这跟芯片性能无关，是并发容量问题。','net'],
+    ['分词编号','CPU · 极快','分词器把句子切成词元并查表换成编号。这一步在 CPU 上完成，几乎不占时间，中文一字大致对应 1–2 个 token。','cpu'],
+    ['预填充','吃算力','整段输入一次性并行过完所有层，算出第一个词的概率分布。输入越长，这一步的矩阵越大，主要消耗算力。','cpu'],
+    ['写 KV 缓存','占显存','把上下文里每个位置的注意力中间结果存下来，供后面逐字生成复用。上下文越长，这块缓存越大，是长对话爆显存的常见原因。','mem'],
+    ['逐字解码','吃带宽','每生成一个词都要把模型权重从显存完整读一遍。此处是串行的，速度主要由显存带宽决定，而不是峰值算力。','mem'],
+    ['流式返回','网络 / 渲染','服务端不攒够全文，而是边生成边把字推回浏览器，于是有了打字机效果。至此一次回答才真正结束。','net']
+  ];
+  var detail = document.getElementById('stepDetail');
+  function showStep(i){
+    var d = STEPS[i];
+    detail.innerHTML = '<h4>' + (i+1) + ' · ' + d[0] +
+      '<span class="tag' + (d[3]==='mem' ? ' mem' : '') + '">' + d[1] + '</span></h4><p>' + d[2] + '</p>';
+    document.querySelectorAll('#steps .step').forEach(function(el){
+      el.classList.toggle('on', +el.dataset.i === i);
+    });
+  }
+  document.getElementById('steps').addEventListener('click', function(e){
+    var el = e.target.closest('.step');
+    if(el) showStep(+el.dataset.i);
+  });
+
+  /* ---- 导航高亮 ---- */
+  var links = Array.prototype.slice.call(document.querySelectorAll('.nav-links a'));
+  var secs  = links.map(function(a){ return document.querySelector(a.getAttribute('href')); });
+  function spy(){
+    var y = window.scrollY + 110, best = -1;
+    secs.forEach(function(s,i){ if(s && s.offsetTop <= y) best = i; });
+    links.forEach(function(a,i){ a.classList.toggle('on', i === best); });
+  }
+
+  render();
+  showStep(0);
+  spy();
+  window.addEventListener('scroll', spy, {passive:true});
+})();
+</script>
+</body>
+</html>

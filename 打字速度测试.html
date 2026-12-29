@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>打字速度测试 · The quick brown fox</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400;1,500;1,600&display=swap" />
+<style>
+/* ============ 基础 ============ */
+:root{
+  --paper:#f9f3e9;
+  --card:#fffdf8;
+  --ink:#221e1a;
+  --muted:#8d8378;
+  --line:#ecdfcd;
+  --rose:#cf5b51;
+  --teal:#2c9b89;
+  --violet:#7a64d3;
+  --u: clamp(23px, 4.1vw, 42px);
+  --gap: calc(var(--u) * 0.13);
+}
+*{ box-sizing:border-box; }
+html,body{ height:100%; }
+body{
+  margin:0;
+  color:var(--ink);
+  font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,-apple-system,sans-serif;
+  background:
+    radial-gradient(900px 460px at 50% -8%, #fffaf1 0%, rgba(255,250,241,0) 70%),
+    radial-gradient(700px 420px at 100% 100%, #fdf2e4 0%, rgba(253,242,228,0) 70%),
+    var(--paper);
+  display:flex; justify-content:center;
+  padding:26px 16px 60px;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{ width:100%; max-width:900px; }
+
+/* ============ 页头 ============ */
+header{ display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:18px; }
+h1{
+  margin:0; font-size:clamp(20px,2.6vw,26px); font-weight:800; letter-spacing:.06em;
+}
+h1 .accent{ color:var(--rose); }
+.sub{
+  margin:8px 0 0; font-size:13px; line-height:1.7; color:var(--muted); max-width:640px;
+}
+.ghost{
+  flex:0 0 auto; cursor:pointer; border:1px solid var(--line); background:#fff;
+  color:#6f6459; border-radius:999px; padding:9px 16px; font-size:13px; font-weight:600;
+  transition:.2s; white-space:nowrap;
+}
+.ghost:hover{ color:var(--ink); border-color:#d9c6ac; transform:translateY(-1px); }
+
+/* ============ 实时数据 ============ */
+.stats{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:14px; }
+.stat{
+  background:var(--card); border:1px solid var(--line); border-radius:14px;
+  padding:10px 14px; display:flex; align-items:baseline; gap:6px;
+  box-shadow:0 10px 24px -22px rgba(90,60,30,.6);
+}
+.stat .lab{ font-size:12px; color:var(--muted); letter-spacing:.04em; }
+.stat b{
+  margin-left:auto; font-size:20px; font-weight:700; font-variant-numeric:tabular-nums;
+  letter-spacing:.01em;
+}
+.stat i{ font-size:11px; font-style:normal; color:#a99d8e; }
+
+/* ============ 打字区 ============ */
+.card{
+  background:var(--card); border:1px solid var(--line); border-radius:22px;
+  box-shadow:0 26px 60px -40px rgba(90,60,30,.55);
+}
+.type-card{
+  position:relative; padding:clamp(24px,4vw,44px) clamp(18px,3.4vw,38px);
+  overflow:hidden;
+}
+.type-card::before{
+  content:""; position:absolute; inset:0 0 auto 0; height:3px;
+  background:linear-gradient(90deg,var(--rose),#e2a05c,var(--teal),var(--violet));
+  opacity:.55;
+}
+#capture{
+  position:absolute; inset:0; width:100%; height:100%; opacity:0;
+  border:0; padding:0; background:transparent; color:transparent;
+  font-size:16px; cursor:text; outline:none;
+}
+.sentence{
+  font-family:"EB Garamond","Times New Roman",Georgia,"Songti SC",serif;
+  font-style:italic; font-weight:500;
+  font-size:clamp(24px,3.6vw,40px);
+  line-height:1.72; text-align:center; word-spacing:.1em; letter-spacing:0;
+  text-wrap:balance;
+  min-height:2em; display:flex; flex-wrap:wrap; justify-content:center; align-items:baseline;
+}
+.word{ display:inline-block; white-space:nowrap; }
+.ch{
+  position:relative; display:inline-block;
+  color:#cfc4b2; transition:background-color .14s ease;
+}
+.ch.sp{ white-space:pre; }
+.ch.ok{ color:#1c1916; }
+.ch.bad{
+  color:#b02b21; font-weight:600; background:rgba(207,91,81,.16); border-radius:4px;
+  text-decoration:underline wavy #cf5b51; text-underline-offset:6px;
+}
+.ch.cur{ background:rgba(122,100,211,.07); border-radius:5px; }
+.ch.cur::before{
+  content:""; position:absolute; left:-1px; top:.06em; width:2px; height:1.04em;
+  border-radius:2px; background:var(--rose);
+  animation:blink 1.05s steps(1,end) infinite;
+}
+@keyframes blink{ 0%,49%{ opacity:1; } 50%,100%{ opacity:0; } }
+
+.tips{
+  margin-top:18px; display:flex; align-items:center; justify-content:center; gap:8px;
+  font-size:12.5px; color:#a89c8c; transition:opacity .3s;
+}
+.tips.hide{ opacity:0; }
+.dot{ width:6px; height:6px; border-radius:50%; background:#dccdb6; }
+
+/* ============ 键盘 ============ */
+.kb-card{ margin-top:14px; padding:clamp(12px,2vw,20px); }
+.kb{ display:flex; flex-direction:column; gap:var(--gap); }
+.kb-row{ display:flex; gap:var(--gap); }
+.key{
+  flex:var(--w) 1 0; min-width:0; height:var(--u);
+  border-radius:calc(var(--u)*.22);
+  display:flex; align-items:center; justify-content:center;
+  font-size:calc(var(--u)*.32); font-weight:600; letter-spacing:.02em;
+  color:#4c433a; background:var(--cs); border:1.5px solid var(--cl);
+  box-shadow:0 2px 0 var(--cl);
+  transition:transform .16s ease, background-color .16s ease, box-shadow .16s ease, color .16s ease;
+  user-select:none;
+}
+.key.mod{ font-size:calc(var(--u)*.24); font-weight:600; }
+.key.hot{
+  background:var(--c); border-color:var(--c); color:#fff;
+  transform:translateY(-3px) scale(1.05);
+  box-shadow:0 8px 18px -6px var(--c), 0 0 0 4px color-mix(in srgb, var(--c) 22%, transparent);
+  animation:hot 1.4s ease-in-out infinite;
+}
+@keyframes hot{ 0%,100%{ transform:translateY(-3px) scale(1.05); } 50%{ transform:translateY(-4px) scale(1.08); } }
+.key.hot.soft{ animation:none; }
+
+/* 手指配色（--c 实色 / --cs 浅底 / --cl 描边） */
+.f-l5{ --c:#dd6a5c; --cs:#fbe8e3; --cl:#f2c4ba; }
+.f-l4{ --c:#9a7fe0; --cs:#eee8fc; --cl:#d0c2f4; }
+.f-l3{ --c:#4baecb; --cs:#e4f4f9; --cl:#abdcea; }
+.f-l2{ --c:#43ab95; --cs:#e1f4ef; --cl:#a8dccf; }
+.f-r2{ --c:#a2a6ae; --cs:#f1f2f4; --cl:#d3d5da; }
+.f-r3{ --c:#9a7fe0; --cs:#eee8fc; --cl:#d0c2f4; }
+.f-r4{ --c:#79c25c; --cs:#ebf8e4; --cl:#c1e4ae; }
+.f-r5{ --c:#dd6a5c; --cs:#fbe8e3; --cl:#f2c4ba; }
+.f-thumb{ --c:#b9a894; --cs:#f7f1e8; --cl:#e3d8c8; }
+
+.legend{
+  display:flex; flex-wrap:wrap; justify-content:center; gap:10px 16px;
+  margin-top:14px; padding-top:12px; border-top:1px dashed #efe2d0;
+  font-size:11.5px; color:#a3978a;
+}
+.legend span{ display:inline-flex; align-items:center; gap:6px; }
+.legend em{ width:9px; height:9px; border-radius:3px; display:inline-block; }
+.legend .lg-tip{ color:#bcae9d; }
+
+/* ============ 结果 ============ */
+.mask{
+  position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center;
+  padding:18px; background:rgba(40,30,20,.42); backdrop-filter:blur(9px);
+  opacity:0; pointer-events:none; transition:opacity .28s ease;
+}
+.mask.show{ opacity:1; pointer-events:auto; }
+.result{
+  width:min(580px,100%);
+  background:linear-gradient(180deg,#fffdf8,#fdf6ea);
+  border:1px solid #f1e4d3; border-radius:26px; padding:clamp(22px,3.4vw,34px);
+  box-shadow:0 50px 90px -40px rgba(45,28,12,.6);
+  transform:translateY(16px) scale(.96); transition:transform .36s cubic-bezier(.2,.9,.3,1.25);
+}
+.mask.show .result{ transform:none; }
+.result h2{
+  margin:0; font-size:15px; font-weight:700; letter-spacing:.22em; color:#a2968a; text-align:center;
+}
+.note{
+  margin:10px 0 20px; text-align:center; font-size:13px; color:#8a7e71; line-height:1.6;
+}
+.big-row{ display:flex; gap:12px; }
+.big{
+  flex:1; position:relative; overflow:hidden; text-align:center;
+  background:#fff; border:1px solid #f2e6d6; border-radius:18px;
+  padding:16px 10px 14px;
+  box-shadow:0 14px 30px -26px rgba(90,60,30,.8);
+}
+.big::after{
+  content:""; position:absolute; inset:0 0 auto 0; height:3px;
+  background:var(--bar);
+}
+.big .lab{ display:block; font-size:12.5px; letter-spacing:.16em; color:#a79a8c; margin-bottom:6px; }
+.big .val{
+  display:block; font-size:clamp(44px,7.4vw,66px); font-weight:800; line-height:1.04;
+  font-variant-numeric:tabular-nums; letter-spacing:-.01em;
+  background:var(--g); -webkit-background-clip:text; background-clip:text; color:transparent;
+}
+.big .val small{ font-size:22px; font-weight:700; letter-spacing:0; }
+.big.acc{ --bar:linear-gradient(90deg,#57c0ab,#7a64d3); --g:linear-gradient(135deg,#279a87,#6f58cf); }
+.big.tim{ --bar:linear-gradient(90deg,#e2915c,#cf5b51); --g:linear-gradient(135deg,#d0743f,#c44b41); }
+
+.mini{
+  display:flex; flex-wrap:wrap; justify-content:center; gap:6px 18px;
+  margin-top:16px; font-size:13px; color:#8c8074;
+}
+.mini b{ color:#3b332c; font-variant-numeric:tabular-nums; }
+.acts{ display:flex; gap:10px; justify-content:center; margin-top:22px; }
+.btn{
+  cursor:pointer; border:0; border-radius:999px; padding:12px 28px;
+  font-size:14px; font-weight:700; letter-spacing:.04em; transition:.2s;
+  font-family:inherit;
+}
+.btn-main{
+  color:#fff; background:linear-gradient(135deg,#3b322a,#5c4a3a);
+  box-shadow:0 14px 26px -14px rgba(50,30,10,.7);
+}
+.btn-main:hover{ transform:translateY(-2px); box-shadow:0 18px 30px -14px rgba(50,30,10,.75); }
+.btn-sub{ background:#fff; color:#7b6e61; border:1px solid var(--line); }
+.btn-sub:hover{ color:var(--ink); border-color:#dbc8ad; }
+
+/* ============ 响应式 ============ */
+@media (max-width:720px){
+  .stats{ grid-template-columns:repeat(2,1fr); }
+  header{ flex-direction:column; align-items:flex-start; }
+  .kb-card{ padding:10px 8px; }
+  .big-row{ flex-direction:column; }
+  .sentence{ line-height:1.66; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <h1>打字速度<span class="accent">测试</span></h1>
+      <p class="sub">以你最快的速度输入下面这句话（含 a–z 所有字母）· 输入第一个字符自动开始计时，最后一个字符打完自动停止。</p>
+    </div>
+    <button class="ghost" id="resetBtn">↺ 重新开始</button>
+  </header>
+
+  <section class="stats">
+    <div class="stat"><span class="lab">用时</span><b id="statTime">0.00</b><i>秒</i></div>
+    <div class="stat"><span class="lab">进度</span><b id="statProg">0</b><i>/41</i></div>
+    <div class="stat"><span class="lab">正确率</span><b id="statAcc">—</b><i>%</i></div>
+    <div class="stat"><span class="lab">速度</span><b id="statCpm">—</b><i>字符/分</i></div>
+  </section>
+
+  <section class="card type-card" id="typeCard">
+    <input id="capture" type="text" autocomplete="off" autocorrect="off" autocapitalize="off"
+           spellcheck="false" maxlength="41" aria-label="打字输入" />
+    <div class="sentence" id="sentence"></div>
+    <div class="tips" id="tips"><span class="dot"></span>点一下这里，直接开始打字</div>
+  </section>
+
+  <section class="card kb-card">
+    <div class="kb" id="kb"></div>
+    <div class="legend">
+      <span><em style="background:#dd6a5c"></em>左小指</span>
+      <span><em style="background:#9a7fe0"></em>左无名</span>
+      <span><em style="background:#4baecb"></em>左中指</span>
+      <span><em style="background:#43ab95"></em>左食指</span>
+      <span><em style="background:#a2a6ae"></em>右食指</span>
+      <span><em style="background:#9a7fe0"></em>右中指</span>
+      <span><em style="background:#79c25c"></em>右无名</span>
+      <span><em style="background:#dd6a5c"></em>右小指</span>
+      <span class="lg-tip">亮起的键 = 下一个要敲的键</span>
+    </div>
+  </section>
+</div>
+
+<!-- ============ 结果弹层 ============ -->
+<div class="mask" id="mask">
+  <div class="result">
+    <h2>测 试 完 成</h2>
+    <p class="note" id="resNote">—</p>
+    <div class="big-row">
+      <div class="big acc">
+        <span class="lab">正 确 率</span>
+        <span class="val" id="resAcc">100<small>%</small></span>
+      </div>
+      <div class="big tim">
+        <span class="lab">总 耗 时</span>
+        <span class="val" id="resTime">0.00<small>秒</small></span>
+      </div>
+    </div>
+    <div class="mini">
+      <span>速度 <b id="resCpm">—</b> 字符/分</span>
+      <span>约 <b id="resWpm">—</b> WPM</span>
+      <span>错误 <b id="resErr">—</b> 处</span>
+    </div>
+    <div class="acts">
+      <button class="btn btn-main" id="againBtn">再来一次</button>
+      <button class="btn btn-sub" id="closeBtn">看看这句话</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ================= 配置 ================= */
+  const TARGET = "The quick brown fox jumps over a lazy dog";
+  const CHARS  = Array.from(TARGET);
+  const LEN    = CHARS.length;
+
+  /* ================= DOM ================= */
+  const sentEl = document.getElementById("sentence");
+  const input  = document.getElementById("capture");
+  const tips   = document.getElementById("tips");
+  const mask   = document.getElementById("mask");
+  const timeEl = document.getElementById("statTime");
+  const progEl = document.getElementById("statProg");
+  const accEl  = document.getElementById("statAcc");
+  const cpmEl  = document.getElementById("statCpm");
+  const resAcc = document.getElementById("resAcc");
+  const resTime= document.getElementById("resTime");
+  const resCpm = document.getElementById("resCpm");
+  const resWpm = document.getElementById("resWpm");
+  const resErr = document.getElementById("resErr");
+  const resNote= document.getElementById("resNote");
+
+  /* ================= 状态 ================= */
+  let spans = [];          // 每个字符的 span
+  let startT = null;       // 计时起点
+  let finished = false;
+  let rafId = null;
+  let lastVal = "";
+
+  /* ================= 句子渲染 ================= */
+  function buildSentence(){
+    sentEl.innerHTML = "";
+    spans = [];
+    const words = TARGET.split(" ");
+    let idx = 0;
+    words.forEach(function(word, wi){
+      const wEl = document.createElement("span");
+      wEl.className = "word";
+      for (const ch of word){
+        const s = document.createElement("span");
+        s.className = "ch";
+        s.textContent = ch;
+        s.dataset.i = idx;
+        wEl.appendChild(s);
+        spans[idx++] = s;
+      }
+      sentEl.appendChild(wEl);
+      if (wi < words.length - 1){
+        const sp = document.createElement("span");
+        sp.className = "ch sp";
+        sp.textContent = "\u00A0";
+        sp.dataset.i = idx;
+        sentEl.appendChild(sp);
+        spans[idx++] = sp;
+      }
+    });
+  }
+
+  /* ================= 主渲染 ================= */
+  function render(){
+    const val = input.value;
+    const n = Math.min(val.length, LEN);
+    for (let i = 0; i < LEN; i++){
+      const sp = spans[i];
+      sp.classList.remove("ok","bad","cur");
+      if (i < n){
+        if (val[i] === CHARS[i]) sp.classList.add("ok");
+        else sp.classList.add("bad");
+      } else if (i === n){
+        sp.classList.add("cur");
+      }
+    }
+    setNextKey(n < LEN ? CHARS[n] : null);
+  }
+
+  /* ================= 实时数据 ================= */
+  function updateStats(){
+    const val = input.value;
+    const n = Math.min(val.length, LEN);
+    let matched = 0;
+    for (let i = 0; i < n; i++) if (val[i] === CHARS[i]) matched++;
+
+    progEl.textContent = n;
+    if (n === 0){
+      accEl.textContent = "—";
+      cpmEl.textContent = "—";
+    } else {
+      accEl.textContent = Math.round(matched / n * 100);
+      if (startT && !finished){
+        const sec = (performance.now() - startT) / 1000;
+        cpmEl.textContent = (sec > 0.6 && n >= 5) ? Math.round(n / sec * 60) : "—";
+      }
+    }
+  }
+
+  /* ================= 计时 ================= */
+  function startTimer(){
+    if (startT || finished) return;
+    startT = performance.now();
+    tips.classList.add("hide");
+    tick();
+  }
+
+  function tick(){
+    if (!startT || finished) return;
+    timeEl.textContent = ((performance.now() - startT) / 1000).toFixed(2);
+    updateStats();
+    rafId = requestAnimationFrame(tick);
+  }
+
+  /* ================= 输入事件 ================= */
+  input.addEventListener("input", function(){
+    let val = input.value.replace(/[\r\n\t]/g, " ");
+    if (val.length > LEN){
+      val = val.slice(0, LEN);
+      input.value = val;
+    }
+    // 首次插入即开始计时
+    if (!startT && val.length > lastVal.length) startTimer();
+    lastVal = val;
+
+    render();
+    updateStats();
+
+    if (!finished && val.length >= LEN) finish();
+  });
+
+  input.addEventListener("paste", function(e){ e.preventDefault(); });
+
+  /* ================= 结束与结果 ================= */
+  function pct(v){
+    return (Math.round(v * 10) / 10).toString().replace(/\.0$/, "");
+  }
+
+  function finish(){
+    finished = true;
+    cancelAnimationFrame(rafId);
+    const elapsed = Math.max(0.01, (performance.now() - (startT || performance.now())) / 1000);
+    timeEl.textContent = elapsed.toFixed(2);
+
+    const val = input.value;
+    let matched = 0;
+    const wrong = [];
+    for (let i = 0; i < LEN; i++){
+      if (val[i] === CHARS[i]) matched++;
+      else wrong.push(i + 1);
+    }
+    const acc = matched / LEN * 100;
+    const cpm = Math.round(LEN / elapsed * 60);
+    const wpm = Math.round(cpm / 5);
+
+    resAcc.innerHTML = pct(acc) + "<small>%</small>";
+    resTime.innerHTML = elapsed.toFixed(2) + "<small>秒</small>";
+    resCpm.textContent = cpm;
+    resWpm.textContent = wpm;
+    resErr.textContent = wrong.length;
+
+    let note;
+    if (wrong.length === 0 && cpm >= 300) note = "一字不差，而且很快 —— 这就是盲打的手感。";
+    else if (wrong.length === 0 && cpm >= 180) note = "全部正确，节奏稳，再快一点就进第一梯队了。";
+    else if (wrong.length === 0) note = "全部正确。先把指法固定下来，速度会自然长上来。";
+    else if (cpm >= 260) note = "速度很猛，但错了 " + wrong.length + " 处：快之前先保住准。";
+    else note = "有 " + wrong.length + " 处字符不正确（句中已标红），先求准再求快。";
+
+    resNote.textContent = note;
+    mask.classList.add("show");
+  }
+
+  /* ================= 重置 ================= */
+  function restart(){
+    cancelAnimationFrame(rafId);
+    input.value = "";
+    lastVal = "";
+    startT = null;
+    finished = false;
+    timeEl.textContent = "0.00";
+    progEl.textContent = "0";
+    accEl.textContent = "—";
+    cpmEl.textContent = "—";
+    tips.classList.remove("hide");
+    mask.classList.remove("show");
+    render();
+    input.focus({ preventScroll: true });
+  }
+
+  document.getElementById("againBtn").addEventListener("click", restart);
+  document.getElementById("resetBtn").addEventListener("click", restart);
+  document.getElementById("closeBtn").addEventListener("click", function(){
+    mask.classList.remove("show");
+    input.focus({ preventScroll: true });
+  });
+  mask.addEventListener("click", function(e){
+    if (e.target === mask) mask.classList.remove("show");
+  });
+
+  /* ================= 键盘 ================= */
+  // [主字符, Shift 字符, 手指, 宽度权重]
+  const ROWS = [
+    [["`","~","l5",1],["1","!","l5",1],["2","@","l4",1],["3","#","l3",1],["4","$","l2",1],["5","%","l2",1],
+     ["6","^","r2",1],["7","&","r2",1],["8","*","r3",1],["9","(","r4",1],["0",")","r5",1],["-","_","r5",1],
+     ["=","+","r5",1],["Backspace",null,"r5",2]],
+    [["Tab",null,"l5",1.5],["q","Q","l5",1],["w","W","l4",1],["e","E","l3",1],["r","R","l2",1],["t","T","l2",1],
+     ["y","Y","r2",1],["u","U","r2",1],["i","I","r3",1],["o","O","r4",1],["p","P","r5",1],["[","{","r5",1],
+     ["]","}","r5",1],["\\","|","r5",1.5]],
+    [["Caps",null,"l5",1.75],["a","A","l5",1],["s","S","l4",1],["d","D","l3",1],["f","F","l2",1],["g","G","l2",1],
+     ["h","H","r2",1],["j","J","r2",1],["k","K","r3",1],["l","L","r4",1],[";",":","r5",1],["'","\"","r5",1],
+     ["Enter",null,"r5",2.25]],
+    [["Shift",null,"l5",2.25],["z","Z","l5",1],["x","X","l4",1],["c","C","l3",1],["v","V","l2",1],["b","B","l2",1],
+     ["n","N","r2",1],["m","M","r2",1],[",","<","r3",1],[".",">","r4",1],["/","?","r5",1],["Shift",null,"r5",2.75]],
+    [["Ctrl",null,"thumb",1.75],["Alt",null,"thumb",1.75],["Space",null,"thumb",8],
+     ["Alt",null,"thumb",1.75],["Ctrl",null,"thumb",1.75]]
+  ];
+
+  const keyMap = {};     // 字符 → 键元素
+  let leftShift = null, rightShift = null;
+  const MOD_LABEL = { Backspace:"⌫ Backspace", Tab:"Tab ⇥", Caps:"Caps Lock", Enter:"Enter ↵", Shift:"Shift ⇧", Ctrl:"Ctrl", Alt:"Alt" };
+
+  function buildKeyboard(){
+    const kb = document.getElementById("kb");
+    kb.innerHTML = "";
+    ROWS.forEach(function(row){
+      const rowEl = document.createElement("div");
+      rowEl.className = "kb-row";
+      let shiftCount = 0;
+      row.forEach(function(k){
+        const base = k[0], shifted = k[1], finger = k[2], w = k[3];
+        const el = document.createElement("div");
+        el.className = "key f-" + finger;
+        el.style.setProperty("--w", w);
+        if (base.length > 1){ // 功能键
+          el.classList.add("mod");
+          el.textContent = MOD_LABEL[base] || base;
+          if (base === "Shift"){
+            if (shiftCount === 0) leftShift = el; else rightShift = el;
+            shiftCount++;
+          }
+        } else if (base === " "){
+          el.classList.add("mod");
+        } else {
+          el.textContent = base.toUpperCase();
+        }
+        if (base === "Space"){
+          el.classList.add("mod");
+          keyMap[" "] = el;
+        } else if (base.length === 1){
+          keyMap[base.toLowerCase()] = el;
+        }
+        if (shifted) keyMap[shifted] = el;
+        rowEl.appendChild(el);
+      });
+      kb.appendChild(rowEl);
+    });
+  }
+
+  function setNextKey(ch){
+    document.querySelectorAll(".key.hot").forEach(function(el){ el.classList.remove("hot","soft"); });
+    if (!ch) return;
+    let key = keyMap[ch];
+    if (!key && ch.length === 1) key = keyMap[ch.toLowerCase()];
+    if (!key) return;
+    key.classList.add("hot");
+    // 大写字母需要 Shift：左右手交叉 —— 左手打的字母配右 Shift，右手打的配左 Shift
+    const isUpper = ch.length === 1 && ch.toLowerCase() !== ch;
+    if (isUpper){
+      const isLeftHand = key.classList.contains("f-l2") || key.classList.contains("f-l3") ||
+                         key.classList.contains("f-l4") || key.classList.contains("f-l5");
+      const sEl = isLeftHand ? rightShift : leftShift;
+      if (sEl){
+        sEl.classList.add("hot","soft");
+      }
+    }
+  }
+
+  /* ================= 焦点管理 ================= */
+  document.addEventListener("click", function(e){
+    if (e.target.closest("button") || e.target.closest("#mask")) return;
+    input.focus({ preventScroll: true });
+  });
+
+  window.addEventListener("keydown", function(e){
+    if (e.key === "Escape") restart();
+  });
+
+  /* ================= 启动 ================= */
+  buildSentence();
+  buildKeyboard();
+  render();
+  updateStats();
+  input.focus({ preventScroll: true });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>内容索引 · AI 教育与数学探究</title>
+<style>
+  :root{
+    --bg:#070911;
+    --panel:#0c1020;
+    --panel2:#111529;
+    --line:rgba(255,255,255,.075);
+    --line2:rgba(255,255,255,.14);
+    --txt:#e9ecf7;
+    --dim:#8a92ab;
+    --dim2:#646c86;
+    --cA:#f0a63c;
+    --cA2:#c97a12;
+    --cB:#8b93fb;
+    --cB2:#5b6bf0;
+    --cC:#45c9a0;
+    --cD:#38bdf8;
+    --cE:#f472b6;
+    --cF:#fb7185;
+    --r:14px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    background:var(--bg);
+    color:var(--txt);
+    font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  /* 背景：两团极淡光晕 + 细网格 */
+  body::before{
+    content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+    background:
+      radial-gradient(60em 40em at 12% -8%,rgba(240,166,60,.10),transparent 62%),
+      radial-gradient(58em 42em at 92% 4%,rgba(110,120,250,.13),transparent 64%),
+      linear-gradient(180deg,#070911,#080b16 60%,#070911);
+  }
+  body::after{
+    content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5;
+    background-image:
+      linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);
+    background-size:64px 64px;
+    mask-image:radial-gradient(78% 62% at 50% 0%,#000 20%,transparent 100%);
+    -webkit-mask-image:radial-gradient(78% 62% at 50% 0%,#000 20%,transparent 100%);
+  }
+  ::selection{background:rgba(139,147,251,.32);color:#fff}
+
+  .wrap{position:relative;z-index:1;width:100%;max-width:1100px;margin:0 auto;padding:0 clamp(18px,4vw,40px)}
+
+  /* ================= HEADER ================= */
+  header{padding:clamp(48px,7vw,86px) 0 clamp(26px,3.4vw,38px)}
+  .kicker{
+    display:inline-flex;align-items:center;gap:8px;
+    font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--dim);padding:5px 11px;border:1px solid var(--line2);border-radius:999px;
+    background:rgba(255,255,255,.025);
+  }
+  .kicker i{width:6px;height:6px;border-radius:50%;background:var(--cA);box-shadow:0 0 9px rgba(240,166,60,.85);display:block}
+  h1{
+    margin-top:clamp(16px,2vw,22px);
+    font-size:clamp(30px,5vw,54px);
+    line-height:1.14;letter-spacing:-.02em;font-weight:800;
+  }
+  h1 .grad{
+    background:linear-gradient(96deg,#f6c680 0%,#f0a63c 34%,#a9aefc 72%,#8b93fb 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .sub{
+    margin-top:14px;max-width:44em;
+    font-size:clamp(13.5px,1.35vw,15.5px);color:var(--dim);
+  }
+  .sub code{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:.9em;color:#c3c8de;background:rgba(255,255,255,.055);
+    padding:.1em .38em;border-radius:5px;
+  }
+
+  /* 统计 */
+  .stats{
+    display:flex;flex-wrap:wrap;gap:10px;margin-top:clamp(22px,2.8vw,30px);
+  }
+  .stat{
+    display:flex;align-items:baseline;gap:7px;
+    padding:9px 14px;border:1px solid var(--line);border-radius:11px;
+    background:linear-gradient(170deg,rgba(255,255,255,.052),rgba(255,255,255,.014));
+  }
+  .stat b{font-size:19px;font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+  .stat span{font-size:11.5px;color:var(--dim2);letter-spacing:.04em}
+  .stat.a b{color:var(--cA)}
+  .stat.b b{color:var(--cB)}
+  .stat.c b{color:var(--cC)}
+  .stat.d b{color:var(--cD)}
+  .stat.e b{color:var(--cE)}
+  .stat.f b{color:var(--cF)}
+
+  /* 跳转 */
+  .jump{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
+  .jump a{
+    display:inline-flex;align-items:center;gap:7px;
+    padding:7px 13px;border-radius:9px;text-decoration:none;
+    font-size:12.5px;font-weight:600;color:#c6cbe0;
+    border:1px solid var(--line);background:rgba(255,255,255,.022);
+    transition:background .18s,border-color .18s,color .18s,transform .18s;
+  }
+  .jump a i{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.9;display:block}
+  .jump a:hover{background:rgba(255,255,255,.07);border-color:var(--line2);color:#fff;transform:translateY(-1px)}
+  .jump a.a{color:var(--cA)}.jump a.b{color:var(--cB)}.jump a.c{color:var(--cC)}.jump a.d{color:var(--cD)}.jump a.e{color:var(--cE)}.jump a.f{color:var(--cF)}
+
+  /* ================= 分组 ================= */
+  main{padding-bottom:clamp(40px,6vw,70px)}
+  .grp{margin-top:clamp(38px,5vw,58px);scroll-margin-top:26px}
+  .grp:first-child{margin-top:clamp(18px,2.4vw,28px)}
+  .ghead{
+    display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;
+    padding-bottom:13px;border-bottom:1px solid var(--line);position:relative;
+  }
+  .ghead::after{
+    content:"";position:absolute;left:0;bottom:-1px;height:1px;width:112px;
+    background:linear-gradient(90deg,var(--ac),transparent);
+  }
+  .gno{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--ac);
+    padding:3px 8px;border-radius:6px;background:rgba(255,255,255,.05);
+    border:1px solid rgba(255,255,255,.09);
+  }
+  .ghead h2{font-size:clamp(19px,2.4vw,24px);font-weight:800;letter-spacing:-.01em;line-height:1.3}
+  .ghead p{font-size:12.5px;color:#828ba4;flex:1 1 240px;min-width:0;padding-bottom:2px}
+  .gcount{font-size:11.5px;color:#7d859e;font-variant-numeric:tabular-nums;padding-bottom:3px}
+
+  /* ================= 行 ================= */
+  .list{margin-top:6px}
+  .row{
+    position:relative;display:grid;
+    grid-template-columns:2.55rem minmax(0,1fr) auto 1.9rem;
+    align-items:center;gap:clamp(10px,1.6vw,18px);
+    padding:clamp(13px,1.6vw,17px) clamp(10px,1.4vw,14px);
+    border-bottom:1px solid var(--line);
+    text-decoration:none;color:inherit;border-radius:10px;
+    transition:background .2s;
+  }
+  .row::before{
+    content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);
+    width:2px;height:0;border-radius:2px;background:var(--ac);
+    transition:height .24s cubic-bezier(.2,.8,.2,1);
+  }
+  .row:hover{background:rgba(255,255,255,.036)}
+  .row:hover::before{height:62%}
+  .row:focus-visible{outline:2px solid var(--ac);outline-offset:-2px;background:rgba(255,255,255,.05)}
+
+  .idx{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:12px;font-weight:700;color:var(--dim2);
+    letter-spacing:.04em;transition:color .2s;
+  }
+  .row:hover .idx{color:var(--ac)}
+
+  .body{min-width:0}
+  .t{
+    display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+    font-size:clamp(14.5px,1.5vw,16px);font-weight:700;letter-spacing:-.005em;
+    line-height:1.45;transition:color .2s;
+  }
+  .row:hover .t{color:#fff}
+  .new{
+    font-style:normal;font-size:9.5px;font-weight:800;letter-spacing:.12em;
+    padding:2px 6px;border-radius:4px;line-height:1.5;
+    color:#0a0d18;background:linear-gradient(120deg,#f6c680,var(--cA));
+  }
+  #grp-math .new{background:linear-gradient(120deg,#bcc0fe,#8b93fb)}
+  #grp-exam .new{background:linear-gradient(120deg,#9deed1,#45c9a0)}
+  #grp-tools .new{background:linear-gradient(120deg,#fda4af,#fb7185)}
+  .d{
+    display:block;margin-top:3px;
+    font-size:12.5px;color:#969eb6;line-height:1.62;
+  }
+  .fn{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:11px;color:#767e97;
+  }
+
+  .meta{
+    display:flex;align-items:center;gap:10px;
+    font-size:11px;color:var(--dim2);white-space:nowrap;
+    font-variant-numeric:tabular-nums;
+  }
+  .kind{
+    padding:3px 0;border-radius:5px;
+    border:1px solid rgba(255,255,255,.1);
+    background:rgba(255,255,255,.04);
+    color:#b3bad2;font-size:10.5px;letter-spacing:.03em;
+    width:52px;text-align:center;flex:0 0 auto;
+  }
+  .fnm{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:10.5px;color:#5f6880;letter-spacing:0;
+  }
+  .meta .dt{color:var(--dim2);opacity:.72}
+
+  .go{display:grid;place-items:center;width:1.9rem;height:1.9rem;border-radius:50%;
+    border:1px solid var(--line);color:var(--dim2);
+    transition:transform .22s,color .22s,border-color .22s,background .22s}
+  .go svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .row:hover .go{color:#0a0d18;background:var(--ac);border-color:var(--ac);transform:translateX(3px)}
+
+  /* ================= FOOTER ================= */
+  footer{
+    position:relative;z-index:1;
+    padding:clamp(26px,4vw,40px) 0 clamp(38px,6vw,60px);
+    border-top:1px solid var(--line);
+  }
+  .fnote{font-size:12px;color:#828aa2;line-height:1.9;max-width:52em}
+  .fnote b{color:#a9b1c8;font-weight:600}
+  .fnote .sep{margin:0 .5em;opacity:.4}
+  .fnote .mt{display:block;margin-top:9px;color:#78809a}
+
+  /* ================= 响应式 ================= */
+  @media (max-width:720px){
+    .row{
+      grid-template-columns:1.9rem minmax(0,1fr) 1.6rem;
+      grid-template-areas:"idx body go" ". meta meta";
+      row-gap:7px;align-items:start;
+      padding:14px 6px;
+    }
+    .idx{grid-area:idx;padding-top:2px}
+    .body{grid-area:body}
+    .meta{grid-area:meta;padding-left:0;flex-wrap:wrap;gap:7px}
+    .go{grid-area:go;width:1.6rem;height:1.6rem;margin-top:1px}
+    .go svg{width:11px;height:11px}
+    .ghead{gap:10px}
+    .ghead p{flex-basis:100%;order:3}
+    .d{font-size:12px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none!important;animation:none!important}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="kicker"><i></i>Content Index · 2026</div>
+    <h1>AI 教育与数学探究<br /><span class="grad">内容索引</span></h1>
+    <p class="sub">
+      本目录下全部可独立打开的单页应用，按主题分为六支：一支讲 <b>AI 本身</b>，一支讲 <b>AI 如何进入数学课堂</b>，一支是 <b>AI + 互动游戏</b>，一支是给学生用的 <b>小升初衔接</b>，一支是 <b>AI 素养拓展</b>（来自 AI_Literacy 项目），最后一支是 <b>A4 打印海报与实用小工具</b>。
+      每个页面都是零依赖的单文件 HTML，双击即开，可直接投屏、也可在手机上翻。
+    </p>
+
+    <div class="stats">
+      <div class="stat"><b>50</b><span>个页面</span></div>
+      <div class="stat a"><b>07</b><span>AI 普及</span></div>
+      <div class="stat b"><b>16</b><span>AI + 数学</span></div>
+      <div class="stat d"><b>02</b><span>互动游戏</span></div>
+      <div class="stat c"><b>09</b><span>小升初</span></div>
+      <div class="stat e"><b>11</b><span>AI 素养</span></div>
+      <div class="stat f"><b>05</b><span>海报与工具</span></div>
+      <div class="stat"><b>12-28</b><span>最近更新</span></div>
+    </div>
+
+    <nav class="jump" aria-label="板块跳转">
+      <a class="a" href="#grp-ai"><i></i>AI 普及教育</a>
+      <a class="b" href="#grp-math"><i></i>AI + 数学教育</a>
+      <a class="d" href="#grp-game"><i></i>AI + 互动游戏</a>
+      <a class="c" href="#grp-exam"><i></i>小升初衔接</a>
+      <a class="e" href="#grp-literacy"><i></i>AI 素养拓展</a>
+      <a class="f" href="#grp-tools"><i></i>A4 海报与工具</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+
+    <!-- ================= 01 AI 普及 ================= -->
+    <section class="grp" id="grp-ai" style="--ac:var(--cA)">
+      <div class="ghead">
+        <span class="gno">01</span>
+        <h2>AI 普及教育</h2>
+        <p>先弄清 AI 是什么、怎么长成今天这样、又怎样改变了学习本身。从科普入口页进去，三条线层层递进：时间线、能力边界、思维方式，再到学习方式的重构；最后补上人物谱、硬件与软件这层底座，以及一堂从矩阵算到神经元、亲手看懂 AI 怎么"想"的动手课。</p>
+        <span class="gcount">7 页</span>
+      </div>
+
+      <div class="list">
+
+        <a class="row" href="ai-subject-edu.html">
+          <span class="idx">01</span>
+          <span class="body">
+            <span class="t">「AI+数学」科普教育<em class="new">NEW</em></span>
+            <span class="d">科普入口页：五条线——启蒙课讲 AI 是什么、AI 历史讲四次跃升、四个维度讲怎么想、三环魔方讲三维关系，硬件与软件讲算力底座与成本账。五篇已全部接通。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">科普</span>
+            <span class="fnm">ai-subject-edu.html</span>
+            <span class="dt">11-21</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="general/ai_history.html">
+          <span class="idx">02</span>
+          <span class="body">
+            <span class="t">AI 三十年：从深蓝到 Agent</span>
+            <span class="d">长卷式时间线，四度浪潮逐段展开——符号主义、深度学习、大模型、智能体，每段都配了当时的标志性事件。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">时间线</span>
+            <span class="fnm">ai_history.html</span>
+            <span class="dt">10-16</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="ai-film-deck.html">
+          <span class="idx">03</span>
+          <span class="body">
+            <span class="t">AI 能力进化论 · 胶片放映</span>
+            <span class="d">把 AI 的能力演进做成一条胶片：上下齿孔、逐帧推进，用比喻讲清"为什么这一代模型突然能做事了"。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">放映稿</span>
+            <span class="fnm">ai-film-deck.html</span>
+            <span class="dt">10-28</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="education/ai-learning-revolution.html">
+          <span class="idx">04</span>
+          <span class="body">
+            <span class="t">AI 重塑学习</span>
+            <span class="d">从"会思考"到"会提问"再到"自己建构知识体系"，讲 AI 时代学习动作的变化，落点是学生该练什么。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">长页</span>
+            <span class="fnm">ai-learning-revolution.html</span>
+            <span class="dt">10-12</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="general/ai-hardware-software.html">
+          <span class="idx">05</span>
+          <span class="body">
+            <span class="t">AI 的硬件和软件 · 五层机器<em class="new">NEW</em></span>
+            <span class="d">图文拆解一句话回答背后的五层结构：GPU 与矩阵乘、显存带宽、推理引擎、一次回答的六步旅程，含显存与带宽两个计算器和三道自测。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">科普</span>
+            <span class="fnm">ai-hardware-software.html</span>
+            <span class="dt">11-26</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="小学初中的AI科普/AI是怎么工作的.html">
+          <span class="idx">06</span>
+          <span class="body">
+            <span class="t">AI 是怎么思考的 · 从矩阵到 AI 动手课<em class="new">NEW</em></span>
+            <span class="d">面向中小学生的动手科普：AI 不是"懂事"，是"算得快"。从矩阵乘法、神经元投票到 GPU 并行，亲手看懂它认出"这是数字几"的全过程——猜、挨骂、微调，重复一万次。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">动手课</span>
+            <span class="fnm">AI是怎么工作的.html</span>
+            <span class="dt">12-19</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="general/ai-pioneers.html">
+          <span class="idx">07</span>
+          <span class="body">
+            <span class="t">把 AI 造出来的 20 个人 · 人物谱<em class="new">NEW</em></span>
+            <span class="d">从图灵的可计算、香农的比特，到感知机、反向传播、卷积网络与残差连接——用 20 位先驱的一句话与一个年份，串起人工智能是怎么被一步步造出来的。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">人物谱</span>
+            <span class="fnm">ai-pioneers.html</span>
+            <span class="dt">12-25</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+      </div>
+    </section>
+
+    <!-- ================= 02 AI + 数学 ================= -->
+    <section class="grp" id="grp-math" style="--ac:var(--cB)">
+      <div class="ghead">
+        <span class="gno">02</span>
+        <h2>AI + 数学教育</h2>
+        <p>一条完整的教学链路：总入口 → 整套放映稿 → 课题探究列表 → 各知识点页面 → 学情管理，另收数的演进、分数探究、几何探究、无理数与无穷等等概念页和早期过程稿。从讲给家长听，到讲给学生自己动手；可动手的魔方与黑白棋另归「AI + 互动游戏」。</p>
+        <span class="gcount">16 页</span>
+      </div>
+
+      <div class="list">
+
+        <a class="row" href="ai-math-hub.html">
+          <span class="idx">01</span>
+          <span class="body">
+            <span class="t">AI × 数学教育 · 导航<em class="new">NEW</em></span>
+            <span class="d">四张主题卡的总入口：启蒙课、知识图谱、课题探究、学情管理，各配一张手绘卡图，是这套内容的门厅。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">入口</span>
+            <span class="fnm">ai-math-hub.html</span>
+            <span class="dt">11-21</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="education/ai-math-edu-deck.html">
+          <span class="idx">02</span>
+          <span class="body">
+            <span class="t">AI + 数学教育 · 网页放映<em class="new">NEW</em></span>
+            <span class="d">21 页主稿：概念 → 能力边界 → 四个风险 → 学习闭环 → 知识图谱 → 实验班课表。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">放映稿</span>
+            <span class="fnm">ai-math-edu-deck.html</span>
+            <span class="dt">11-14</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="math-topics.html">
+          <span class="idx">03</span>
+          <span class="body">
+            <span class="t">数学课题探究 · 5 条主线 + 小升初<em class="new">NEW</em></span>
+            <span class="d">数的探究 / 方程和函数 / 几何 / 排列组合 / 概率统计五条主线，末尾加一个小升初考点包；其中数的探究、方程和函数、小升初三条已接通具体页面。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">列表</span>
+            <span class="fnm">math-topics.html</span>
+            <span class="dt">11-20</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="math/number-evolution.html">
+          <span class="idx">04</span>
+          <span class="body">
+            <span class="t">数的演进</span>
+            <span class="d">从 1、2、3 一路推到傅里叶变换，把"数为什么不够用"讲成一条连续的动线，适合做概念引入。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">演进图</span>
+            <span class="fnm">number-evolution.html</span>
+            <span class="dt">10-24</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="math/负数探究.html">
+          <span class="idx">05</span>
+          <span class="body">
+            <span class="t">负数 · 探究</span>
+            <span class="d">初中概念的深度解构：为什么要有负数、加减为什么这样规定、乘除的符号规则从哪来，配大量图示。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">概念页</span>
+            <span class="fnm">负数探究.html</span>
+            <span class="dt">10-30</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="math/初中函数与方程探究.html">
+          <span class="idx">06</span>
+          <span class="body">
+            <span class="t">初中数学 · 函数与方程探究乐园</span>
+            <span class="d">一次函数、反比例、二次函数与方程的对应关系，用可拖动的图像建立"式—形"之间的直觉。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">交互</span>
+            <span class="fnm">初中函数与方程探究.html</span>
+            <span class="dt">10-30</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="math/junior-math-formulas.html">
+          <span class="idx">07</span>
+          <span class="body">
+            <span class="t">初中数学公式与性质 · 动画演示厅</span>
+            <span class="d">把公式按主题归拢成演示厅，每条公式配一段动画推演，用来替代黑板上的静态板书。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">工具页</span>
+            <span class="fnm">junior-math-formulas.html</span>
+            <span class="dt">10-22</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="learning-analytics.html">
+          <span class="idx">08</span>
+          <span class="body">
+            <span class="t">学情管理 · 建设中<em class="new">NEW</em></span>
+            <span class="d">尚未完成的板块，先做成一张说明页讲清思路：指标体系与数据模型已定，诊断逻辑和界面还在做。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">待建</span>
+            <span class="fnm">learning-analytics.html</span>
+            <span class="dt">11-12</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="index.html">
+          <span class="idx">09</span>
+          <span class="body">
+            <span class="t">整站总入口 · 正在进入<em class="new">NEW</em></span>
+            <span class="d">AI × 数学教育的门厅页，作为所有内容的统一入口，从这里进入科普、知识图谱、学科探究与学情管理。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">入口</span>
+            <span class="fnm">index.html</span>
+            <span class="dt">11-26</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="math/fraction-explore.html">
+          <span class="idx">10</span>
+          <span class="body">
+            <span class="t">分数进阶探究 · 从分东西到黄金分割<em class="new">NEW</em></span>
+            <span class="d">从"把一个东西分给几个人"出发，一路走到分数运算、比与比例和黄金分割，把分数为什么这样算讲透。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">概念页</span>
+            <span class="fnm">fraction-explore.html</span>
+            <span class="dt">11-26</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="math/number-i.html">
+          <span class="idx">11</span>
+          <span class="body">
+            <span class="t">i 的几何 · 看见 x² + 1 = 0 的解</span>
+            <span class="d">早期过程稿：在三维坐标里把虚数单位 i 从符号变成可观察的几何对象，作为「数的演进」的延伸案例。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">过程稿</span>
+            <span class="fnm">number-i.html</span>
+            <span class="dt">11-26</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="math/number_auto.html">
+          <span class="idx">12</span>
+          <span class="body">
+            <span class="t">三个平方 · 奇数求和 / 立方和 / 勾股数</span>
+            <span class="d">早期过程稿：围绕平方展开的三段探究，从模式发现走向证明，可与「数的演进」对照着看。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">过程稿</span>
+            <span class="fnm">number_auto.html</span>
+            <span class="dt">11-26</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="general/向量和矩阵初探.html">
+          <span class="idx">13</span>
+          <span class="body">
+            <span class="t">向量和矩阵初探 · 面向小学初中<em class="new">NEW</em></span>
+            <span class="d">把"方向"和"多少"一起记下来就是向量，把数字排整齐就是矩阵；从矩阵乘法的"乘一乘、加一加"讲起，回答"AI 为什么会用到它们"。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">概念页</span>
+            <span class="fnm">向量和矩阵初探.html</span>
+            <span class="dt">11-30</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="math/irrational-numbers.html">
+          <span class="idx">14</span>
+          <span class="body">
+            <span class="t">四个改变数学的无理数 · π · e · φ · √2<em class="new">NEW</em></span>
+            <span class="d">无理数不是"讲不清的数"：π、e、黄金比 φ 与 √2 各配一段可视化，写不完却看得见，作为「数的演进」无理数站的延伸探究。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">探究</span>
+            <span class="fnm">irrational-numbers.html</span>
+            <span class="dt">11-30</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="math/infinity-compare.html">
+          <span class="idx">15</span>
+          <span class="body">
+            <span class="t">无穷也有大小 · ∞ 的等级<em class="new">NEW</em></span>
+            <span class="d">从一一对应到希尔伯特旅馆、有理数枚举与康托尔对角线，五站走完"无穷也分大小"——自然数、有理数、实数的等级差异。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">探究</span>
+            <span class="fnm">infinity-compare.html</span>
+            <span class="dt">11-30</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="math/小学初中高中几何探究.html">
+          <span class="idx">16</span>
+          <span class="body">
+            <span class="t">几何探究 · 从看见形状到看懂空间<em class="new">NEW</em></span>
+            <span class="d">同一条线，小学叫「边」、初中叫「线段」、高中用向量表示；可拖动三角形观察内角和与极限位置，配直觉选择题，把几何从"摸一摸"推进到"推一推、转一转"。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">交互</span>
+            <span class="fnm">小学初中高中几何探究.html</span>
+            <span class="dt">12-24</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+      </div>
+    </section>
+
+    <!-- ================= 03 AI + 互动游戏 ================= -->
+    <section class="grp" id="grp-game" style="--ac:var(--cD)">
+      <div class="ghead">
+        <span class="gno">03</span>
+        <h2>AI + 互动游戏</h2>
+        <p>两款可以亲手玩起来的思维游戏：三环魔方把立体关系摊平成平面交点，黑白棋在方寸棋盘上练局面判断与长远取舍。都能动鼠标、可反复试，把抽象结构变成看得见的博弈。</p>
+        <span class="gcount">2 页</span>
+      </div>
+
+      <div class="list">
+
+        <a class="row" href="game/cube-rings.html">
+          <span class="idx">01</span>
+          <span class="body">
+            <span class="t">三环魔方 · 平面关系实验室<em class="new">NEW</em></span>
+            <span class="d">左侧立体魔方与右侧三个相套圆环同步转动：彩点精确落在两圆的真实交点上，转一层 = 彩点滑向下一个交叉区；可拖拽、打乱、撤销、逐步回放、自动旋转。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">交互</span>
+            <span class="fnm">game/cube-rings.html</span>
+            <span class="dt">11-30</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="game/黑白棋.html">
+          <span class="idx">02</span>
+          <span class="body">
+            <span class="t">黑白棋 · 弈<em class="new">NEW</em></span>
+            <span class="d">方寸之间的博弈游戏：8×8 棋盘上的翻子与围地，支持人机对战与同屏双人，把策略与局面判断变成可以动手试的思维训练。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">游戏</span>
+            <span class="fnm">game/黑白棋.html</span>
+            <span class="dt">11-30</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+      </div>
+    </section>
+
+    <!-- ================= 04 小升初衔接 ================= -->
+    <section class="grp" id="grp-exam" style="--ac:var(--cC)">
+      <div class="ghead">
+        <span class="gno">04</span>
+        <h2>小升初衔接</h2>
+        <p>从考点探究与公式速查打基础，再用计算力、小学 / 初中 / 高中三段计算探究、思维桥与两份「一题四看」课件完成衔接——同一道题切换算术 / 枚举 / 代数 / 几何四种视角，正是小学到初中的关键跨越。</p>
+        <span class="gcount">9 页</span>
+      </div>
+
+      <div class="list">
+
+        <a class="row" href="math/小升初数学公式速查.html">
+          <span class="idx">01</span>
+          <span class="body">
+            <span class="t">小升初数学 · 公式与模型速查<em class="new">NEW</em></span>
+            <span class="d">38 个知识块：单位「1」与分率、火车与流水、利润浓度、蝴蝶风筝模型、π 与平方表，可搜索。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">速查表</span>
+            <span class="fnm">小升初数学公式速查.html</span>
+            <span class="dt">11-12</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="math/小升初数学·考点探究.html">
+          <span class="idx">02</span>
+          <span class="body">
+            <span class="t">小升初数学 · 考点探究<em class="new">NEW</em></span>
+            <span class="d">25 个考点专题：17 个高频考点 + 8 个典型应用，每个专题要点、例题解析与配套练习，可搜索、可记录掌握进度。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">探究</span>
+            <span class="fnm">小升初数学·考点探究.html</span>
+            <span class="dt">11-20</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="sample/four-views.html">
+          <span class="idx">03</span>
+          <span class="body">
+            <span class="t">一题四看 · 小棒连排（结构型规律）<em class="new">NEW</em></span>
+            <span class="d">同一道题换四种眼睛：具体的数 → 状态接力 → 式子 3n+1 → 染色图看共享边。滑块改 n、换三角形或六边形，四栏与画布同步联动，参数自动重算。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">课件</span>
+            <span class="fnm">four-views.html</span>
+            <span class="dt">11-20</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="sample/four-views-chicken.html">
+          <span class="idx">04</span>
+          <span class="body">
+            <span class="t">一题四看 · 鸡兔同笼（约束型求解）<em class="new">NEW</em></span>
+            <span class="d">算术假设法（不设 x）/ 枚举 / 方程组 / 等比例坐标系两直线求交点，交点即答案。奇数腿画成空心点、越界给提示，演示「数学解 ≠ 题目答案」。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">课件</span>
+            <span class="fnm">four-views-chicken.html</span>
+            <span class="dt">11-20</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="math/计算力.html">
+          <span class="idx">05</span>
+          <span class="body">
+            <span class="t">数感与计算力 · 算得准、快、巧<em class="new">NEW</em></span>
+            <span class="d">从小学四则到高中数列的一条计算主线：看懂算理、选对方法、检查结果；配结构巧算例题与自测，强调每一步都有依据。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">主题页</span>
+            <span class="fnm">计算力.html</span>
+            <span class="dt">11-26</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="education/thinking-bridge.html">
+          <span class="idx">06</span>
+          <span class="body">
+            <span class="t">同一道题，4 种思维 · 算术到编程<em class="new">NEW</em></span>
+            <span class="d">用同一道题依次切到算术、代数、几何与编程四种思维，搭一座从小学走进初中的思维桥，与「一题四看」两课互为补充。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">课件</span>
+            <span class="fnm">thinking-bridge.html</span>
+            <span class="dt">11-26</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="math/小学计算探究.html">
+          <span class="idx">07</span>
+          <span class="body">
+            <span class="t">小学计算探究 · 从数感到巧算<em class="new">NEW</em></span>
+            <span class="d">多位数每一位都有自己的价值，小数与分数是同一整体的不同写法；再从凑整与结合里看见结构，算得更省力。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">主题页</span>
+            <span class="fnm">小学计算探究.html</span>
+            <span class="dt">11-27</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="math/初中计算探究.html">
+          <span class="idx">08</span>
+          <span class="body">
+            <span class="t">初中计算探究 · 从数到式<em class="new">NEW</em></span>
+            <span class="d">正负号先看方向再做运算，乘方与科学记数、字母表示数、合并同类项与因式分解，强调约分要有条件、变形不能丢信息。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">主题页</span>
+            <span class="fnm">初中计算探究.html</span>
+            <span class="dt">11-27</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="math/高中计算探究.html">
+          <span class="idx">09</span>
+          <span class="body">
+            <span class="t">高中计算探究 · 用运算研究关系<em class="new">NEW</em></span>
+            <span class="d">指数与对数、三角恒等变换先辨规则再化简；函数计算看输入、输出与变化，代入前先看定义域，用导数描述瞬时变化。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">主题页</span>
+            <span class="fnm">高中计算探究.html</span>
+            <span class="dt">11-30</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+      </div>
+    </section>
+
+    <!-- ================= 05 AI 素养拓展 ================= -->
+    <section class="grp" id="grp-literacy" style="--ac:var(--cE)">
+      <div class="ghead">
+        <span class="gno">05</span>
+        <h2>AI 素养拓展</h2>
+        <p>来自 AI_Literacy 项目的 11 个交互页面：从机器学习历程、神经网络到大模型生成与博弈搜索，把 AI 的内部机制拆成能动手演示的动画。</p>
+        <span class="gcount">11 页</span>
+      </div>
+      <div class="list">
+
+        <a class="row" href="ai-literacy/AI_时间线.html">
+          <span class="idx">01</span>
+          <span class="body">
+            <span class="t">Machines That Learn · 机器学习的三次跃迁</span>
+            <span class="d">从 2016 年 AlphaGo 在首尔落子"三三"，到 2022 年 ChatGPT 无预告上线，沿三个时刻串起机器学习怎样走进公众视野。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">课件</span>
+            <span class="fnm">AI_时间线.html</span>
+            <span class="dt">12-05</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="ai-literacy/AI_train_Inference.html">
+          <span class="idx">02</span>
+          <span class="body">
+            <span class="t">AI 训练 vs AI 推理 · 本质区别可视化</span>
+            <span class="d">同一套神经网络，在"学习练功"与"实战出招"两种状态下的后台数据流对比：参数怎么更新，答案怎么生成。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">可视化</span>
+            <span class="fnm">AI_train_Inference.html</span>
+            <span class="dt">12-05</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="ai-literacy/Neural_Network.html">
+          <span class="idx">03</span>
+          <span class="body">
+            <span class="t">神经网络基础原理 · 从输入到学习</span>
+            <span class="d">拆开 AI 的"脑细胞"：从加权求和、激活函数，到前向预测与反向传播，一步步看信号怎样流过网络。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">可视化</span>
+            <span class="fnm">Neural_Network.html</span>
+            <span class="dt">12-05</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="ai-literacy/AttentionIsEverything.html">
+          <span class="idx">04</span>
+          <span class="body">
+            <span class="t">Transformer 核心算法 · 自注意力机制</span>
+            <span class="d">基于《Attention Is All You Need》，演示语言模型如何为每个词分配注意力权重，再预测下一个词。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">可视化</span>
+            <span class="fnm">AttentionIsEverything.html</span>
+            <span class="dt">12-05</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="ai-literacy/模拟ChatGpt.html">
+          <span class="idx">05</span>
+          <span class="body">
+            <span class="t">ChatGPT 后台运行模拟 · 自回归生成</span>
+            <span class="d">从输入分词到逐词输出，演示大语言模型的推理机制，看清"下一个词"是怎样被选出来的。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">可视化</span>
+            <span class="fnm">模拟ChatGpt.html</span>
+            <span class="dt">12-05</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="ai-literacy/alphaGO_simulation.html">
+          <span class="idx">06</span>
+          <span class="body">
+            <span class="t">AlphaGo 思考过程模拟 · 四阶段拆解</span>
+            <span class="d">深度神经网络如何引导蒙特卡洛树搜索（MCTS），在海量分支里挑出值得走的那一步。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">可视化</span>
+            <span class="fnm">alphaGO_simulation.html</span>
+            <span class="dt">12-05</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="ai-literacy/alphaGo_sim.html">
+          <span class="idx">07</span>
+          <span class="body">
+            <span class="t">AlphaGo 走棋计算模拟 · 棋盘与 MCTS</span>
+            <span class="d">把棋盘与搜索分支放在一起展示，看每条候选线路如何被展开、评估与取舍。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">可视化</span>
+            <span class="fnm">alphaGo_sim.html</span>
+            <span class="dt">12-05</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="ai-literacy/模拟深蓝Min-Max.html">
+          <span class="idx">08</span>
+          <span class="body">
+            <span class="t">深蓝模拟 · Min-Max 搜索与 Alpha-Beta 剪枝</span>
+            <span class="d">博弈树搜索与剪枝的动态演示——不必算完每一步，也能确定谁赢，理解"剪掉无用分支"的威力。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">可视化</span>
+            <span class="fnm">模拟深蓝Min-Max.html</span>
+            <span class="dt">12-05</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="ai-literacy/互联网对比快递网.html">
+          <span class="idx">09</span>
+          <span class="body">
+            <span class="t">互联网对比快递网 · TCP/IP 的类比</span>
+            <span class="d">把 TCP/IP 网络比作全球快递物流网：打包、贴单、转运、投递，用熟悉的寄件流程理解分层传输。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">类比</span>
+            <span class="fnm">互联网对比快递网.html</span>
+            <span class="dt">12-05</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="ai-literacy/王者荣耀Alg.html">
+          <span class="idx">10</span>
+          <span class="body">
+            <span class="t">王者荣耀 × 算法 · 峡谷无形之手</span>
+            <span class="d">从匹配、路径规划到操作判定，看看每一次五杀与翻盘的背后，都有哪些算法在默默运转。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">课件</span>
+            <span class="fnm">王者荣耀Alg.html</span>
+            <span class="dt">12-05</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="ai-literacy/KingHornor.html">
+          <span class="idx">11</span>
+          <span class="body">
+            <span class="t">王者荣耀算法秘典 · 交互演示</span>
+            <span class="d">把游戏里的底层算法做成可操作的示例，与上一份讲解稿对照着看，理解算法如何塑造体验。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">交互</span>
+            <span class="fnm">KingHornor.html</span>
+            <span class="dt">12-05</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+      </div>
+    </section>
+
+    <!-- ================= 06 A4 海报与工具 ================= -->
+    <section class="grp" id="grp-tools" style="--ac:var(--cF)">
+      <div class="ghead">
+        <span class="gno">06</span>
+        <h2>A4 海报与工具</h2>
+        <p>两套可打印的 A4 数学学习海报——「数学的六大核心概念」与「六维数学 · 学段数轴」，各备深色与白底两个版本，配 PNG 与 PDF 打印件；另收一个练键盘的打字速度测试小工具。</p>
+        <span class="gcount">5 页</span>
+      </div>
+      <div class="list">
+
+        <a class="row" href="math-a4/01-数学六大核心概念.html">
+          <span class="idx">01</span>
+          <span class="body">
+            <span class="t">数学的六大核心概念 · A4<em class="new">NEW</em></span>
+            <span class="d">一页看懂数、代数、几何、概率、分析、动力学六大核心概念，A4 版式适合直接打印张贴。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">A4 海报</span>
+            <span class="fnm">01-数学六大核心概念.html</span>
+            <span class="dt">12-23</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="math-a4/02-六维数学-学段数轴.html">
+          <span class="idx">02</span>
+          <span class="body">
+            <span class="t">六维数学 · 学段数轴 · A4<em class="new">NEW</em></span>
+            <span class="d">把六大核心概念沿小学、初中、高中的学段数轴铺开，看清每个维度在不同学段怎样一步步加深。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">A4 海报</span>
+            <span class="fnm">02-六维数学-学段数轴.html</span>
+            <span class="dt">12-23</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="math-a4/白底/01-数学六大核心概念-白底.html">
+          <span class="idx">03</span>
+          <span class="body">
+            <span class="t">数学的六大核心概念 · A4 白底<em class="new">NEW</em></span>
+            <span class="d">同一张六大核心概念海报的白底版本，省墨、适合彩色或黑白打印，与深色版互补。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">A4 白底</span>
+            <span class="fnm">01-数学六大核心概念-白底.html</span>
+            <span class="dt">12-23</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="math-a4/白底/02-六维数学-学段数轴-白底.html">
+          <span class="idx">04</span>
+          <span class="body">
+            <span class="t">六维数学 · 学段数轴 · A4 白底<em class="new">NEW</em></span>
+            <span class="d">学段数轴海报的白底打印版本，便于直接贴墙或装订进学习资料。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">A4 白底</span>
+            <span class="fnm">02-六维数学-学段数轴-白底.html</span>
+            <span class="dt">12-23</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+        <a class="row" href="打字速度测试.html">
+          <span class="idx">05</span>
+          <span class="body">
+            <span class="t">打字速度测试 · The quick brown fox<em class="new">NEW</em></span>
+            <span class="d">输入含 a–z 全部字母的一句话，敲下第一个字符自动计时、最后一个字符打完自动停止，测速度与准确率。</span>
+          </span>
+          <span class="meta">
+            <span class="kind">小工具</span>
+            <span class="fnm">打字速度测试.html</span>
+            <span class="dt">12-28</span>
+          </span>
+          <span class="go"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>
+        </a>
+
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p class="fnote">
+      <b>未列入</b>：<span class="fn">guide.html</span> 是本索引自身；<span class="fn">game/黑白棋_改进.html</span> 与 <span class="fn">game/黑白棋.html</span> 内容完全一致（MD5 相同），不重复收录。
+      <span class="mt">第五支 <span class="fn">ai-literacy/</span> 来自 <span class="fn">E:\projects\codegame\AI_Literacy</span> 项目，已完整复制到本目录，保持单文件零依赖。第六支 <span class="fn">math-a4/</span> 另附同名 PNG 图片与 PDF 打印件。</span>
+    </p>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transformer 核心算法可视化：自注意力机制 (Self-Attention)</title>
+    <style>
+        body {
+            margin: 0;
+            background-color: #0b0c10;
+            color: #c5c6c7;
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+        header { text-align: center; max-width: 1000px; margin-bottom: 20px; }
+        h1 { color: #66fcf1; text-shadow: 0 0 10px rgba(102,252,241,0.4); margin: 0 0 5px 0; font-size: 1.8em; }
+        p.subtitle { color: #888; font-size: 0.9em; margin: 0; }
+        
+        /* --- 阶段列表卡片 --- */
+        .steps-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            width: 1000px;
+            margin-bottom: 20px;
+        }
+        .step-card {
+            background: #1f2833;
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 15px;
+            transition: all 0.4s ease;
+            opacity: 0.5;
+            position: relative;
+            overflow: hidden;
+        }
+        .step-card .num { font-size: 1.4em; font-weight: bold; color: #45a29e; margin-bottom: 5px; }
+        .step-card .title { font-size: 0.95em; font-weight: bold; color: #fff; margin-bottom: 8px; }
+        .step-card .desc { font-size: 0.8em; color: #aaa; line-height: 1.4; }
+        
+        /* 激活状态 */
+        .step-card.active { opacity: 1; transform: translateY(-5px); }
+        .step-card.active.s1 { border-color: #66fcf1; box-shadow: 0 0 20px rgba(102,252,241,0.3); }
+        .step-card.active.s2 { border-color: #45a29e; box-shadow: 0 0 20px rgba(69,162,158,0.3); }
+        .step-card.active.s3 { border-color: #f2a900; box-shadow: 0 0 20px rgba(242,169,0,0.3); }
+        .step-card.active.s4 { border-color: #ff2a4b; box-shadow: 0 0 20px rgba(255,42,75,0.3); }
+        .step-card.active.s1 .num { color: #66fcf1; }
+        .step-card.active.s2 .num { color: #45a29e; }
+        .step-card.active.s3 .num { color: #f2a900; }
+        .step-card.active.s4 .num { color: #ff2a4b; }
+
+        /* --- 画布与底部面板 --- */
+        .canvas-container {
+            border: 1px solid rgba(69, 162, 158, 0.4);
+            border-radius: 8px;
+            background: #050608;
+            box-shadow: 0 0 30px rgba(102, 252, 241, 0.05);
+            overflow: hidden;
+        }
+        canvas { display: block; }
+        
+        .edu-panel {
+            margin-top: 20px;
+            width: 960px;
+            background: #111820;
+            border-left: 4px solid #f2a900;
+            border-radius: 6px;
+            padding: 20px 25px;
+            min-height: 60px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        }
+        .edu-text { font-size: 15px; line-height: 1.6; }
+        .highlight-cyan { color: #66fcf1; font-weight: bold; }
+        .highlight-gold { color: #f2a900; font-weight: bold; }
+        .highlight-red { color: #ff2a4b; font-weight: bold; }
+        .highlight-green { color: #45a29e; font-weight: bold; }
+
+        @media(max-width: 1050px) {
+            .steps-container, .canvas-container, .edu-panel { width: 95%; }
+            .steps-container { grid-template-columns: 1fr 1fr; }
+            canvas { width: 100%; height: auto; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Transformer 自注意力机制可视化</h1>
+        <p class="subtitle">基于《Attention Is All You Need》：演示语言模型 (如 GPT) 如何预测下一个词</p>
+    </header>
+
+    <!-- 明确的四个阶段列表 -->
+    <div class="steps-container">
+        <div class="step-card s1" id="card1">
+            <div class="num">阶段 1</div>
+            <div class="title">🔡 词嵌入与位置编码</div>
+            <div class="desc">将句子拆分为 Token，转化为包含语义的高维向量，并加入位置编码以保留语序。</div>
+        </div>
+        <div class="step-card s2" id="card2">
+            <div class="num">阶段 2</div>
+            <div class="title">🔗 计算注意力分数</div>
+            <div class="desc">通过 Query 与所有词的 Key 做点积，计算关联度（注意力分数）。例如动词会强烈关注主语。</div>
+        </div>
+        <div class="step-card s3" id="card3">
+            <div class="num">阶段 3</div>
+            <div class="title">🧬 上下文信息融合</div>
+            <div class="desc">根据注意力分数（Softmax）提取各词的 Value 并加权求和，生成富含上下文的新向量。</div>
+        </div>
+        <div class="step-card s4" id="card4">
+            <div class="num">阶段 4</div>
+            <div class="title">🔮 前馈与输出预测</div>
+            <div class="desc">新向量经过前馈网络 (FFN) 映射，输出词汇表概率分布，预测下一个词（如 "mat"）。</div>
+        </div>
+    </div>
+
+    <div class="canvas-container">
+        <canvas id="eduCanvas" width="1000" height="420"></canvas>
+    </div>
+
+    <div class="edu-panel">
+        <div id="eduText" class="edu-text">初始化中...</div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('eduCanvas');
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width, h = canvas.height;
+        const eduText = document.getElementById('eduText');
+        const cards = [document.getElementById('card1'), document.getElementById('card2'), document.getElementById('card3'), document.getElementById('card4')];
+
+        // --- 核心数据设定 ---
+        const tokens = ["The", "cat", "sat", "on", "the"];
+        const focusIdx = 2; // 聚焦 "sat" 来预测下一个词
+        // 模拟注意力权重矩阵 (行是 Query, 列是 Key) -> "sat" 强烈关注 "cat"
+        const weights = [
+            [0.4, 0.4, 0.1, 0.05, 0.05], // The
+            [0.2, 0.2, 0.5, 0.05, 0.05], // cat -> 关注 sat
+            [0.1, 0.6, 0.2, 0.05, 0.05], // sat -> 强烈关注 cat (0.6)
+            [0.1, 0.1, 0.1, 0.6, 0.1],   // on
+            [0.1, 0.1, 0.1, 0.4, 0.3]    // the
+        ];
+        
+        let frameCount = 0;
+        let phase = 0; // 0:等待, 1:嵌入, 2:QK匹配, 3:融合, 4:预测
+        
+        // 坐标映射
+        const startX = 100, gapX = 110, tokenY = 180;
+        function getTokenPos(i) { return { x: startX + i * gapX, y: tokenY }; }
+        
+        // 贝塞尔曲线辅助函数 (用于画弧线和计算光球位置)
+        function getBezierPoint(t, p0, p1, p2) {
+            let u = 1 - t;
+            return {
+                x: u*u*p0.x + 2*u*t*p1.x + t*t*p2.x,
+                y: u*u*p0.y + 2*u*t*p1.y + t*t*p2.y
+            };
+        }
+
+        function updateEduPanel() {
+            cards.forEach(c => c.classList.remove('active'));
+            if (phase >= 1 && phase <= 4) cards[phase-1].classList.add('active');
+
+            if (phase === 1) {
+                eduText.innerHTML = `<span class="highlight-cyan">【当前执行：阶段 1 - 词嵌入与位置编码】</span><br>AI 将句子 <strong>"The cat sat on the"</strong> 拆解为 5 个词元 (Token)。每个词被转化为高维向量，并加入位置编码，让模型知道词的顺序。`;
+            } else if (phase === 2) {
+                eduText.innerHTML = `<span class="highlight-green">【当前执行：阶段 2 - 计算注意力分数 (Query · Key)】</span><br>以 <strong>"sat"</strong> 为例：模型生成它的 Query 向量，与句中所有词（包括自己）的 Key 向量做点积。我们发现 <strong>"sat" 强烈关注主语 "cat"</strong> (连线最粗)，这由权重矩阵决定。`;
+            } else if (phase === 3) {
+                eduText.innerHTML = `<span class="highlight-gold">【当前执行：阶段 3 - 上下文信息融合 (Weighted Sum)】</span><br>分数经过 Softmax 归一化后，作为权重去提取各词的 Value 向量，并汇总回 <strong>"sat"</strong>。此时 "sat" 的节点膨胀，因为它已融合了 "cat" 的语义，变成了语境化的新表示。`;
+            } else if (phase === 4) {
+                eduText.innerHTML = `<span class="highlight-red">【当前执行：阶段 4 - 前馈与输出预测】</span><br>富含上下文的新向量经过前馈神经网络 (FFN) 计算，输出词汇表概率分布。模型以最高概率 <strong>82%</strong> 预测下一个词为 <strong>"mat"</strong>。`;
+            } else {
+                eduText.innerHTML = `准备下一轮推演...`;
+            }
+        }
+
+        // --- 绘制函数 ---
+        function drawRoundedRect(x, y, w, h, r, fill, stroke, shadowColor) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+            ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+            ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y);
+            ctx.closePath();
+            if(fill) { ctx.fillStyle = fill; ctx.fill(); }
+            if(stroke) { 
+                ctx.strokeStyle = stroke; ctx.lineWidth = 2; 
+                if(shadowColor) { ctx.shadowColor = shadowColor; ctx.shadowBlur = 15; }
+                ctx.stroke(); ctx.shadowBlur = 0; 
+            }
+        }
+
+        function drawTokens() {
+            tokens.forEach((word, i) => {
+                let pos = getTokenPos(i);
+                let isFocus = (i === focusIdx && phase >= 2);
+                
+                // 词块
+                let wBox = 60, hBox = 30;
+                let alpha = phase === 1 ? Math.min(1, frameCount/100) : 1;
+                ctx.globalAlpha = alpha;
+                
+                let fill = isFocus ? '#1f2833' : '#111820';
+                let stroke = isFocus ? '#f2a900' : '#45a29e';
+                let shadow = isFocus ? '#f2a900' : null;
+                
+                // 如果处于阶段3，"sat" 膨胀
+                let scale = (phase === 3 && i === focusIdx) ? (1 + (Math.sin(frameCount*0.1)*0.1 + 0.1)) : 1;
+                let dw = wBox * scale, dh = hBox * scale;
+                
+                drawRoundedRect(pos.x - dw/2, pos.y - dh/2, dw, dh, 6, fill, stroke, shadow);
+                
+                ctx.fillStyle = isFocus ? '#f2a900' : '#fff';
+                ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText(word, pos.x, pos.y);
+                
+                // 阶段1：下方显示 Embedding 向量小方块
+                if (phase === 1) {
+                    for(let k=0; k<5; k++) {
+                        ctx.fillStyle = `rgba(102, 252, 241, ${Math.random()*0.8})`;
+                        ctx.fillRect(pos.x - 20 + k*8, pos.y + 25, 6, 6);
+                    }
+                }
+                ctx.globalAlpha = 1;
+            });
+        }
+
+        function drawAttention() {
+            if (phase < 2) return;
+            let pFocus = getTokenPos(focusIdx);
+            
+            // 画连线
+            tokens.forEach((_, j) => {
+                if (j === focusIdx) return;
+                let pTarget = getTokenPos(j);
+                let wWeight = weights[focusIdx][j];
+                
+                let cp = { x: (pFocus.x + pTarget.x)/2, y: pFocus.y - 80 }; // 向上弯曲控制点
+                
+                // 阶段 2：Query 去匹配 Key (从 focus 发出虚线流光)
+                if (phase === 2) {
+                    ctx.beginPath();
+                    ctx.moveTo(pFocus.x, pFocus.y - 15);
+                    ctx.quadraticCurveTo(cp.x, cp.y, pTarget.x, pTarget.y - 15);
+                    ctx.strokeStyle = `rgba(69, 162, 158, ${wWeight + 0.2})`;
+                    ctx.lineWidth = wWeight * 12;
+                    ctx.stroke();
+                    
+                    // 流动虚线
+                    ctx.beginPath();
+                    ctx.moveTo(pFocus.x, pFocus.y - 15);
+                    ctx.quadraticCurveTo(cp.x, cp.y, pTarget.x, pTarget.y - 15);
+                    ctx.setLineDash([4, 8]); ctx.lineDashOffset = -frameCount * 1.5;
+                    ctx.strokeStyle = '#66fcf1'; ctx.lineWidth = 2; ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+                
+                // 阶段 3：Value 飞回 focus (光球)
+                if (phase === 3 && wWeight > 0.1) {
+                    let progress = (frameCount % 40) / 40;
+                    let pt = getBezierPoint(progress, pTarget, cp, pFocus);
+                    ctx.beginPath(); ctx.arc(pt.x, pt.y, 3 + wWeight * 6, 0, Math.PI*2);
+                    ctx.fillStyle = `rgba(242, 169, 0, ${wWeight + 0.3})`;
+                    ctx.shadowColor = '#f2a900'; ctx.shadowBlur = 10; ctx.fill(); ctx.shadowBlur = 0;
+                }
+            });
+        }
+
+        function drawPrediction() {
+            if (phase < 4) return;
+            let pFocus = getTokenPos(focusIdx);
+            let predX = 750;
+            
+            ctx.fillStyle = '#45a29e'; ctx.font = '14px sans-serif'; ctx.textAlign='left';
+            ctx.fillText('Output Probabilities:', predX, 50);
+            
+            let candidates = [
+                { word: "mat", prob: 0.82, color: '#ff2a4b' },
+                { word: "dog", prob: 0.12, color: '#45a29e' },
+                { word: "floor", prob: 0.06, color: '#45a29e' }
+            ];
+            
+            let animRatio = Math.min(1, frameCount / 80); // 概率条生长动画
+            
+            // 激光发射
+            ctx.beginPath(); ctx.moveTo(pFocus.x + 30, pFocus.y); ctx.lineTo(predX - 20, 100);
+            ctx.setLineDash([6, 6]); ctx.lineDashOffset = -frameCount * 3;
+            ctx.strokeStyle = '#ff2a4b'; ctx.lineWidth = 3; ctx.shadowColor='#ff2a4b'; ctx.shadowBlur=10;
+            ctx.stroke(); ctx.setLineDash([]); ctx.shadowBlur=0;
+            
+            candidates.forEach((c, i) => {
+                let cy = 100 + i * 70;
+                // 词
+                ctx.fillStyle = c.color; ctx.font = 'bold 16px sans-serif'; ctx.textAlign='left'; ctx.textBaseline='middle';
+                ctx.fillText(c.word, predX, cy);
+                
+                // 概率条背景
+                ctx.fillStyle = '#1f2833'; ctx.fillRect(predX + 60, cy - 10, 200, 20);
+                // 概率条前景
+                let barW = 200 * c.prob * animRatio;
+                ctx.fillStyle = c.color; ctx.fillRect(predX + 60, cy - 10, barW, 20);
+                
+                // 百分比
+                ctx.fillStyle = '#fff'; ctx.font = '12px monospace';
+                ctx.fillText(`${(c.prob * 100).toFixed(0)}%`, predX + 270, cy);
+            });
+        }
+
+        // --- 主循环 ---
+        function loop() {
+            frameCount++;
+            if (frameCount % 15 === 0) updateEduPanel();
+
+            // 状态机推进
+            if (phase === 0 && frameCount > 30) { phase = 1; }
+            else if (phase === 1 && frameCount > 120) { phase = 2; frameCount = 0; } 
+            else if (phase === 2 && frameCount > 150) { phase = 3; frameCount = 0; } 
+            else if (phase === 3 && frameCount > 120) { phase = 4; frameCount = 0; } 
+            else if (phase === 4 && frameCount > 150) { phase = 0; frameCount = 0; } 
+
+            ctx.clearRect(0, 0, w, h);
+            drawTokens();
+            drawAttention();
+            drawPrediction();
+            
+            requestAnimationFrame(loop);
+        }
+
+        loop();
+    </script>
+</body>
+</html>
