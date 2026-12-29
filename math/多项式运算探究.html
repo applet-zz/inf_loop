@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数学 · 多项式运算探究乐园（小学到高中）</title>
+<style>
+  :root{
+    --teal:#1f8a8a; --teal-dark:#136363; --teal-light:#e3f4f4;
+    --blue:#2b6cb0; --blue-light:#e8f0fa;
+    --orange:#e8843c; --orange-light:#fdeee0;
+    --purple:#7a5cc4; --purple-light:#efe9fa;
+    --pink:#d6497c; --pink-light:#fbe9f0;
+    --ink:#24313f; --ink-soft:#5a6b7c;
+    --bg:#f6f9fa; --card:#ffffff; --line:#dfe8ec;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:"Microsoft YaHei","PingFang SC","Segoe UI",sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.7;
+  }
+  .hero{
+    background:linear-gradient(135deg,#136363 0%,#1f8a8a 42%,#5b4b9e 100%);
+    color:#fff; padding:56px 20px 82px; text-align:center; position:relative; overflow:hidden;
+  }
+  .hero::before,.hero::after{
+    content:""; position:absolute; border-radius:50%; opacity:.14; background:#fff;
+    animation:float 10s ease-in-out infinite;
+  }
+  .hero::before{width:240px;height:240px;top:-70px;left:-50px;}
+  .hero::after{width:320px;height:320px;bottom:-150px;right:-70px;animation-delay:4s;}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(24px)}}
+  .hero h1{font-size:2.3rem; letter-spacing:2px; position:relative;}
+  .hero p{margin-top:12px; opacity:.93; font-size:1.02rem; position:relative;}
+  .hero .badges{margin-top:20px; display:flex; gap:9px; justify-content:center; flex-wrap:wrap; position:relative;}
+  .hero .badges span{
+    background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.34);
+    padding:5px 14px; border-radius:999px; font-size:.86rem;
+  }
+  nav.sticky{
+    position:sticky; top:0; z-index:50; background:rgba(255,255,255,.94);
+    backdrop-filter:blur(6px); border-bottom:1px solid var(--line);
+    display:flex; gap:3px; justify-content:center; flex-wrap:wrap; padding:8px 10px;
+  }
+  nav.sticky a{color:var(--ink-soft); text-decoration:none; font-size:.86rem; padding:5px 11px; border-radius:999px; transition:.25s;}
+  nav.sticky a:hover{background:var(--teal-light); color:var(--teal-dark);}
+  main{max-width:1060px; margin:0 auto; padding:20px 18px 80px;}
+  section{
+    background:var(--card); border:1px solid var(--line); border-radius:18px;
+    padding:32px 28px; margin-top:32px; box-shadow:0 4px 18px rgba(30,60,70,.06);
+  }
+  section h2{font-size:1.42rem; display:flex; align-items:center; gap:12px; margin-bottom:6px; flex-wrap:wrap;}
+  .num{
+    width:40px;height:40px;border-radius:12px; color:#fff; display:inline-flex;
+    align-items:center;justify-content:center; font-size:1.05rem; flex:none;
+    box-shadow:0 3px 8px rgba(0,0,0,.15);
+  }
+  .lead{color:var(--ink-soft); margin-bottom:16px;}
+  .cols{display:grid; grid-template-columns:1fr 1fr; gap:22px; align-items:start;}
+  @media (max-width:900px){.cols{grid-template-columns:1fr;}}
+  .card-mini{background:var(--teal-light); border-radius:14px; padding:14px 16px; font-size:.94rem;}
+  .card-mini.blue{background:var(--blue-light);} .card-mini.orange{background:var(--orange-light);}
+  .card-mini.purple{background:var(--purple-light);} .card-mini.pink{background:var(--pink-light);}
+  .card-mini h4{margin-bottom:6px; color:var(--teal-dark); font-size:.98rem;}
+  .card-mini.blue h4{color:var(--blue);} .card-mini.orange h4{color:#c26222;}
+  .card-mini.purple h4{color:var(--purple);} .card-mini.pink h4{color:var(--pink);}
+  .formula{
+    font-family:"Cambria Math",Georgia,serif; font-size:1.12rem; text-align:center;
+    background:#f2f7f8; border:1px dashed var(--teal); border-radius:10px;
+    padding:12px 14px; margin:10px 0; line-height:2.1; white-space:normal; overflow-wrap:anywhere;
+  }
+  .panel{border:1px solid var(--line); border-radius:14px; padding:16px; background:#fbfdfe;}
+  .ctrl{display:flex; align-items:center; gap:10px; margin:8px 0; font-size:.94rem;}
+  .ctrl label{flex:none; min-width:110px; color:var(--ink-soft);}
+  .ctrl input[type=range]{flex:1; min-width:0; accent-color:var(--teal);}
+  .ctrl .val{width:60px; flex:none; text-align:center; font-family:Consolas,monospace; background:var(--teal-light); border-radius:8px; color:var(--teal-dark); font-weight:bold;}
+  .coefs{display:flex; flex-wrap:wrap; align-items:center; gap:5px 7px; margin:8px 0;}
+  .coefs .lab{color:var(--ink-soft); font-size:.85rem; white-space:nowrap; margin-right:1px;}
+  .coefs .grp{display:inline-flex; align-items:center; gap:2px;}
+  .coefs input[type=number]{
+    width:48px; padding:5px 2px; text-align:center; font-family:Consolas,monospace; font-size:.9rem;
+    border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink);
+  }
+  .coefs input[type=number]:focus{outline:none; border-color:var(--teal); box-shadow:0 0 0 3px var(--teal-light);}
+  .coefs .x{font-family:Consolas,monospace; color:var(--ink-soft); font-size:.86rem;}
+  .out{
+    margin-top:10px; padding:12px 14px; border-radius:10px; background:#f4f9f9;
+    border:1px solid var(--line); font-family:Consolas,"Microsoft YaHei",monospace;
+    font-size:.97rem; line-height:1.95; overflow-wrap:anywhere;
+  }
+  .out b{color:var(--teal-dark);}
+  .out .hl{color:var(--pink); font-weight:bold;}
+  .out em{font-style:normal; color:var(--ink-soft); font-size:.9em;}
+  .out .ln{display:block; padding:2px 0; border-bottom:1px dashed rgba(31,138,138,.22);}
+  .out .ln:last-child{border-bottom:none;}
+  table.mini{width:100%; border-collapse:collapse; margin-top:8px; font-size:.9rem;}
+  table.mini th,table.mini td{border:1px solid var(--line); padding:6px 8px; text-align:center; font-family:Consolas,monospace;}
+  table.mini th{background:var(--teal-light); color:var(--teal-dark); font-weight:normal;}
+  .tag{display:inline-block; padding:2px 10px; border-radius:999px; font-size:.76rem; margin:2px 3px; background:var(--teal-light); color:var(--teal-dark);}
+  .steps{list-style:none; counter-reset:s; margin-top:8px;}
+  .steps li{
+    counter-increment:s; background:#f4f9f9; border-left:4px solid var(--teal);
+    margin:7px 0; padding:8px 12px 8px 40px; border-radius:8px; position:relative;
+    font-family:Consolas,"Microsoft YaHei",monospace; font-size:.94rem; line-height:1.75;
+    opacity:0; transform:translateX(-12px); transition:.45s;
+  }
+  .steps li.show{opacity:1; transform:none;}
+  .steps li::before{
+    content:counter(s); position:absolute; left:10px; top:8px;
+    width:22px;height:22px; border-radius:50%; background:var(--teal); color:#fff;
+    display:flex;align-items:center;justify-content:center; font-size:.76rem; font-family:sans-serif;
+  }
+  button.btn{background:var(--teal); color:#fff; border:none; border-radius:10px; padding:8px 18px; font-size:.92rem; cursor:pointer; transition:.2s; margin:4px 6px 4px 0;}
+  button.btn:hover{background:var(--teal-dark); transform:translateY(-1px);}
+  button.btn.orange{background:var(--orange);} button.btn.orange:hover{background:#c26222;}
+  button.btn.sel{background:var(--teal-dark); box-shadow:0 0 0 3px rgba(31,138,138,.28);}
+  .quiz-opt{display:block; width:100%; text-align:left; background:#f4f9f9; border:1px solid var(--line); border-radius:10px; padding:9px 13px; margin:6px 0; cursor:pointer; transition:.2s; font-size:.93rem;}
+  .quiz-opt:hover{border-color:var(--teal); background:var(--teal-light);}
+  .quiz-opt.right{background:#e2f6e6; border-color:#3aa65c; color:#256b3c;}
+  .quiz-opt.wrong{background:#fdeaea; border-color:#d05555; color:#8f2f2f;}
+  #quiz .panel{display:flex; flex-direction:column; gap:2px;}
+  #quiz .panel > p:first-child{min-height:3.4em;}
+  #quiz .fb{margin-top:auto;}
+  footer{text-align:center; color:var(--ink-soft); font-size:.84rem; padding:30px 0 10px;}
+  .reveal{opacity:0; transform:translateY(24px); transition:.65s;}
+  .reveal.vis{opacity:1; transform:none;}
+  .keypoint{font-weight:bold; color:var(--teal-dark);}
+  ul.tight{padding-left:20px;} ul.tight li{margin:4px 0;}
+  /* 分式与根号统一按数学轴对齐 */
+  .frac{display:inline-flex; flex-direction:column; align-items:center; vertical-align:middle;
+    position:relative; top:-.06em; line-height:1.16; margin:0 .2em; font-size:.92em;}
+  .frac>span:first-child{padding:0 .24em .12em; border-bottom:1.4px solid currentColor;}
+  .frac>span:last-child{padding:.12em .24em 0;}
+  canvas{display:block; width:100%; border-radius:12px; background:#fff;}
+  /* 全景卡片 */
+  .mapgrid{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:6px;}
+  @media (max-width:900px){.mapgrid{grid-template-columns:repeat(2,1fr);}}
+  .mapcard{
+    display:block; text-decoration:none;
+    border:1px solid var(--line); border-radius:12px; padding:10px 12px; background:#fbfdfe;
+    font-size:.86rem; line-height:1.6; color:var(--ink);
+  }
+  .mapcard .no{font-family:Consolas,monospace; font-size:.78rem; color:var(--teal); letter-spacing:.08em;}
+  .mapcard .nm{font-weight:bold; color:var(--ink); display:block; margin-top:2px;}
+  .mapcard a{text-decoration:none; color:inherit;}
+  .mapcard:hover{border-color:var(--teal); box-shadow:0 6px 16px rgba(31,138,138,.1);}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <h1>🧮 数学 · 多项式运算探究乐园</h1>
+  <p>加减乘除、带余除法、幂与复合、求值、求导积分、GCD / LCM、模运算、插值、求根、消元、部分分式 —— 14 个动作，一页练完</p>
+  <div class="badges">
+    <span>➕ 加减合并</span><span>✖️ 乘法展开</span><span>➗ 长除法</span>
+    <span>🧩 综合除法</span><span>🔁 幂与复合</span><span>🧮 秦九韶求值</span>
+    <span>📐 求导 / 积分</span><span>🔗 GCD / LCM</span><span>🔢 模运算</span>
+    <span>🎯 拉格朗日插值</span><span>🌱 求根</span><span>✂️ 消元</span><span>🍰 部分分式</span>
+  </div>
+</header>
+
+<nav class="sticky">
+  <a href="#map">全景</a><a href="#add">加减</a><a href="#mul">乘法</a><a href="#div">带余除法</a>
+  <a href="#synth">综合除法</a><a href="#powcompose">幂与复合</a><a href="#eval">求值</a>
+  <a href="#expand">展开化简</a><a href="#calc">求导积分</a><a href="#gcd">GCD / LCM</a>
+  <a href="#mod">模运算</a><a href="#interp">插值</a><a href="#roots">求根</a>
+  <a href="#elim">消元</a><a href="#partial">部分分式</a><a href="#factor">因式分解</a><a href="#quiz">挑战</a>
+</nav>
+
+<main>
+
+<!-- ============ 0. 全景 ============ -->
+<section id="map" class="reveal">
+  <h2><span class="num" style="background:var(--teal)">0</span>全景：多项式身上有 14 个动作</h2>
+  <p class="lead">一个多项式就是一串系数：<b>2x³ − 3x² + x + 4</b> 由 2、−3、1、4 四个数决定。把它当成一种"数"来算，就长出下面这些动作——<b>因式分解只占其中一格</b>，其余 13 个同样重要。点卡片可直接跳到对应章节动手。</p>
+  <div class="mapgrid">
+    <a class="mapcard" href="#add"><span class="no">01 · 加减</span><span class="nm">合并同类项</span>同次项系数相加减，次数不变</a>
+    <a class="mapcard" href="#mul"><span class="no">02 · 乘法</span><span class="nm">逐项相乘</span>每一项乘遍另一式，次数相加</a>
+    <a class="mapcard" href="#div"><span class="no">03 · 带余除法</span><span class="nm">f = g·q + r</span>像整数除法，余式次数低于除式</a>
+    <a class="mapcard" href="#synth"><span class="no">04 · 综合除法</span><span class="nm">只除 (x − a)</span>落、乘、加三步，余数就是 f(a)</a>
+    <a class="mapcard" href="#powcompose"><span class="no">05 · 幂 / 复合</span><span class="nm">fⁿ 与 f∘g</span>反复乘 vs 把 x 换成 g(x)</a>
+    <a class="mapcard" href="#eval"><span class="no">06 · 求值</span><span class="nm">秦九韶算法</span>n 次多项式只要 n 次乘法</a>
+    <a class="mapcard" href="#expand"><span class="no">07 · 展开化简</span><span class="nm">二项式与约分</span>系数用组合数，分式靠 GCD 约掉</a>
+    <a class="mapcard" href="#calc"><span class="no">08 · 求导 / 积分</span><span class="nm">逐项处理</span>(xⁿ)′ = n·xⁿ⁻¹，积分反过来</a>
+    <a class="mapcard" href="#gcd"><span class="no">09 · GCD / LCM</span><span class="nm">辗转相除</span>公因式与公倍式，和整数一样</a>
+    <a class="mapcard" href="#mod"><span class="no">10 · 模运算</span><span class="nm">取余与 mod p</span>mod (x²+1) 就得到复数</a>
+    <a class="mapcard" href="#interp"><span class="no">11 · 插值</span><span class="nm">拉格朗日</span>过 n+1 个点，唯一确定 n 次式</a>
+    <a class="mapcard" href="#roots"><span class="no">12 · 求根</span><span class="nm">有理根定理</span>试根 → 因式定理 → 降次</a>
+    <a class="mapcard" href="#elim"><span class="no">13 · 消元</span><span class="nm">公根与结式</span>两式相除，GCD 露出公根</a>
+    <a class="mapcard" href="#partial"><span class="no">14 · 部分分式</span><span class="nm">拆成简单分式</span>分母因式分解 + 待定系数</a>
+    <a class="mapcard" href="#factor"><span class="no">15 · 因式分解</span><span class="nm">五种手法</span>提、公式、分组、十字、因式定理</a>
+    <a class="mapcard" href="#quiz"><span class="no">16 · 挑战</span><span class="nm">六道小题</span>检验这一页学到的算法</a>
+  </div>
+  <div class="card-mini blue" style="margin-top:14px">
+    <h4>🧭 把多项式看成一个"对象"</h4>
+    <ul class="tight">
+      <li><b>结构</b>：次数 + 系数，决定了它的一切；</li>
+      <li><b>运算</b>：加减乘除 → 得到新的多项式；除法会剩下"余式"；</li>
+      <li><b>变换</b>：幂、复合、求值、求导、积分、模运算，都是"换一种看法"；</li>
+      <li><b>求解</b>：求根、消元、插值、部分分式，是把多项式当"未知量"来用。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ 1. 加减 ============ -->
+<section id="add" class="reveal">
+  <h2><span class="num" style="background:var(--blue)">1</span>加减：只合并同类项，次数不变</h2>
+  <p class="lead">两个多项式相加，就是<b>同一次数的系数相加</b>，其余项原样抄下来；相减时把减号"发"给每一项，再合并。次数只会取两者中较大的那个，绝不会因为加法而变高。</p>
+  <div class="cols">
+    <div>
+      <div class="card-mini blue">
+        <h4>➕ 三条规则</h4>
+        <ul class="tight">
+          <li>同次项才能合并：2x² 与 −5x² 是同类项，2x² 与 3x 不是；</li>
+          <li>相减要变号：(2x² + 1) − (x² − 3) = 2x² + 1 − x² + 3；</li>
+          <li>结果按降幂排列，缺项补 0（x² + 5 其实写全了是 x² + 0x + 5）。</li>
+        </ul>
+      </div>
+      <div class="formula">(aₙxⁿ + … + a₀) ± (bₙxⁿ + … + b₀) = (aₙ ± bₙ)xⁿ + …</div>
+      <p style="font-size:.9rem;color:var(--ink-soft)">👉 改任意系数，和式与差式实时更新，并检查"结果次数"。 </p>
+    </div>
+    <div class="panel" id="p-add">
+      <div class="coefs" data-poly="ad-a" data-deg="3" data-def="2,-3,1,4" data-label="f(x)"></div>
+      <div class="coefs" data-poly="ad-b" data-deg="3" data-def="-1,0,2,5" data-label="g(x)"></div>
+      <div class="out" id="ad-out"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2. 乘法 ============ -->
+<section id="mul" class="reveal">
+  <h2><span class="num" style="background:var(--orange)">2</span>乘法：每一项乘遍对方，再合并</h2>
+  <p class="lead">分配律是唯一法则：<b>f 的每一项都要乘 g 的每一项</b>。乘完后同次项合并，次数相加——deg(f·g) = deg f + deg g。这就是为什么二次乘二次一定得到四次。</p>
+  <div class="cols">
+    <div>
+      <div class="card-mini orange">
+        <h4>✖️ 别漏项</h4>
+        <ul class="tight">
+          <li>两项 × 三项 = 6 个乘积，全部写出来再合并，不要跳步；</li>
+          <li>符号跟着系数走：(−2x)·(−3x²) = +6x³；</li>
+          <li>常用公式：(a+b)² 与 (a+b)(a−b) 可以直接套，省一次分配；</li>
+          <li>结果次数 = 两式次数之和；若首项系数为 0，次数会"塌下来"。</li>
+        </ul>
+      </div>
+      <div class="formula">(2x + 3)(x² − x + 4) = 2x³ + x² + 5x + 12</div>
+      <p style="font-size:.9rem;color:var(--ink-soft)">👉 下面把"逐项乘积"全部列出来，方便核对有没有漏乘。 </p>
+    </div>
+    <div class="panel" id="p-mul">
+      <div class="coefs" data-poly="mu-a" data-deg="1" data-def="2,3" data-label="f(x)"></div>
+      <div class="coefs" data-poly="mu-b" data-deg="2" data-def="1,-1,4" data-label="g(x)"></div>
+      <div class="out" id="mu-out"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3. 带余除法 ============ -->
+<section id="div" class="reveal">
+  <h2><span class="num" style="background:var(--purple)">3</span>带余除法：f = g·q + r</h2>
+  <p class="lead">多项式的除法跟整数完全同构：<b>被除式 = 除式 × 商式 + 余式</b>，且余式的次数必须<b>低于</b>除式。竖式的每一步都是"消掉最高次项"。</p>
+  <div class="cols">
+    <div>
+      <div class="card-mini purple">
+        <h4>➗ 竖式四步</h4>
+        <ul class="tight">
+          <li>① 用 f 的最高次项 ÷ g 的最高次项，得到商的一项；</li>
+          <li>② 用它乘整个 g，写在 f 下面并对齐同次项；</li>
+          <li>③ 相减，得到新的余式；</li>
+          <li>④ 余式次数仍 ≥ 除式次数就重复，直到不够除为止。</li>
+        </ul>
+      </div>
+      <div class="formula">f(x) = g(x)·q(x) + r(x)　（deg r &lt; deg g）</div>
+      <p style="font-size:.9rem;color:var(--ink-soft)">👉 余式为 0 就是"整除"，说明 g 是 f 的因式——这正是因式分解的来源。 </p>
+    </div>
+    <div class="panel" id="p-div">
+      <div class="coefs" data-poly="dv-f" data-deg="3" data-def="2,-3,1,-2" data-label="f(x)"></div>
+      <div class="coefs" data-poly="dv-g" data-deg="2" data-def="1,-1,2" data-label="g(x)"></div>
+      <div class="out" id="dv-out"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4. 综合除法 ============ -->
+<section id="synth" class="reveal">
+  <h2><span class="num" style="background:var(--teal)">4</span>综合除法：除 (x − a) 的速算法</h2>
+  <p class="lead">除式是"首 1 一次式" x − a 时，竖式可以压缩成一行数字：<b>落下、乘 a、加</b>，循环到底。最后那个数就是余数，而它恰好等于 f(a)——这就是<b>余数定理</b>。</p>
+  <div class="cols">
+    <div>
+      <div class="card-mini">
+        <h4>🧩 三步循环</h4>
+        <ul class="tight">
+          <li>把系数按降幂排好，缺项写 0；</li>
+          <li>第一项直接落下；之后每项"上一个结果 × a + 当前系数"；</li>
+          <li>最后得到的是商式系数（比原来低一次）+ 余数 f(a)；</li>
+          <li>若余数为 0，则 f(x) = (x − a)·q(x)，a 是 f 的一个根。</li>
+        </ul>
+      </div>
+      <div class="formula">f(x) = (x − a)q(x) + f(a)</div>
+      <p style="font-size:.9rem;color:var(--ink-soft)">👉 改 a 的值：余数会跟着变，因为它就是 f(a)；余数为 0 时 a 是 f 的根。 </p>
+    </div>
+    <div class="panel" id="p-synth">
+      <div class="coefs" data-poly="sy-f" data-deg="3" data-def="1,-3,1,-1" data-label="f(x)"></div>
+      <div class="coefs"><span class="lab">除式 x − a 中的 a</span>
+        <input type="number" id="sy-a" value="2" step="0.5" min="-8" max="8">
+      </div>
+      <div class="out" id="sy-out"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5. 幂与复合 ============ -->
+<section id="powcompose" class="reveal">
+  <h2><span class="num" style="background:var(--pink)">5</span>幂与复合：fⁿ 与 f∘g</h2>
+  <p class="lead">两个容易混的"套":<b>幂</b> fⁿ 是把 f 自己乘 n 次；<b>复合</b> f∘g 是把 f 里的 x 全部换成 g(x)。前者次数乘 n，后者次数<b>相乘</b>。</p>
+  <div class="cols">
+    <div>
+      <div class="card-mini pink">
+        <h4>🔁 分清两种"套"</h4>
+        <ul class="tight">
+          <li>f² = f·f，deg(fⁿ) = n·deg f；</li>
+          <li>(f∘g)(x) = f(g(x))，deg = deg f × deg g；</li>
+          <li>复合不满足交换律：f∘g ≠ g∘f（一般）；</li>
+          <li>陷阱：f(x)² 与 f(x²) 完全不同——一个平方整个值，一个只平方输入。</li>
+        </ul>
+      </div>
+      <div class="formula">f(x) = x + 1 → f³ = x³ + 3x² + 3x + 1　（就是二项式定理）</div>
+      <p style="font-size:.9rem;color:var(--ink-soft)">👉 调 n（1–6）看次数暴涨；调 g 的系数看复合后的新系数。 </p>
+    </div>
+    <div class="panel" id="p-pow">
+      <div class="coefs" data-poly="pc-a" data-deg="2" data-def="1,2,1" data-label="f(x)"></div>
+      <div class="coefs" data-poly="pc-b" data-deg="1" data-def="1,1" data-label="g(x)"></div>
+      <div class="ctrl"><label>幂次 n：</label><input type="range" id="pc-n" min="1" max="6" step="1" value="3"><span class="val" id="pc-nv">3</span></div>
+      <div class="out" id="pc-out"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 6. 求值 ============ -->
+<section id="eval" class="reveal">
+  <h2><span class="num" style="background:var(--blue)">6</span>求值：秦九韶（Horner）为什么快</h2>
+  <p class="lead">直接代入要算 x、x²、x³… 再乘系数相加，n 次多项式要乘 2n 次左右。秦九韶把它改写成<b>一层层括号</b>：f(x) = ((a₄x + a₃)x + a₂)x + a₁)x + a₀，只需 n 次乘、n 次加。</p>
+  <div class="cols">
+    <div>
+      <div class="card-mini blue">
+        <h4>🧮 手算顺序</h4>
+        <ul class="tight">
+          <li>从最高次系数开始，设 b = a₄；</li>
+          <li>每往下一步：b ← b·x + aₖ；</li>
+          <li>走完最后一项，b 就是 f(x)；</li>
+          <li>顺便得到综合除法的商——求值和除法是同一件事。</li>
+        </ul>
+      </div>
+      <div class="formula">f(x) = 2x³ − 3x² + x + 4，x = 2 → f(2) = 10</div>
+      <p style="font-size:.9rem;color:var(--ink-soft)">👉 改 x 或改系数，下面会把每一步的中间值列出来，可以照着核对。 </p>
+    </div>
+    <div class="panel" id="p-eval">
+      <div class="coefs" data-poly="ev-f" data-deg="4" data-def="1,-2,0,3,-1" data-label="f(x)"></div>
+      <div class="coefs"><span class="lab">代入的 x</span><input type="number" id="ev-x" value="2" step="0.5" min="-9" max="9"></div>
+      <div class="out" id="ev-out"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 7. 展开化简 ============ -->
+<section id="expand" class="reveal">
+  <h2><span class="num" style="background:var(--purple)">7</span>展开化简：二项式系数与约分</h2>
+  <p class="lead">展开 (ax + b)ⁿ 用<b>二项式定理</b>：第 k+1 项的系数是 C(n,k)·aⁿ⁻ᵏ·bᵏ，C(n,k) 就是杨辉三角里的数。另一边，含多项式的分式能不能化简，取决于分子分母有没有<b>公因式</b>——那就要用 GCD。</p>
+  <div class="cols">
+    <div>
+      <div class="card-mini purple">
+        <h4>📐 两个动作</h4>
+        <ul class="tight">
+          <li>(a + b)ⁿ = Σ C(n,k) aⁿ⁻ᵏbᵏ，系数左右对称；</li>
+          <li>杨辉三角：每行两端是 1，中间每个数是上一行相邻两数之和；</li>
+          <li>约分：(x³ − x)/(x² − 1) 先分解成 x(x−1)(x+1) / (x−1)(x+1)，约掉公因式得 x；</li>
+          <li>注意定义域：约掉的因式对应的点要"挖掉"，答案写 x（x ≠ ±1）。</li>
+        </ul>
+      </div>
+      <div class="formula">(a + b)³ = a³ + 3a²b + 3ab² + b³</div>
+      <p style="font-size:.9rem;color:var(--ink-soft)">👉 改 a、b 和 n，下面给出完整展开式与对应的杨辉三角一行。 </p>
+    </div>
+    <div class="panel" id="p-expand">
+      <div class="coefs"><span class="lab">一次式 ax + b</span>
+        <span class="grp"><input type="number" id="ex-a" value="1" step="1" min="-9" max="9"><span class="x">a</span></span>
+        <span class="grp"><input type="number" id="ex-b" value="1" step="1" min="-9" max="9"><span class="x">b</span></span>
+      </div>
+      <div class="ctrl"><label>次数 n：</label><input type="range" id="ex-n" min="1" max="6" step="1" value="3"><span class="val" id="ex-nv">3</span></div>
+      <div class="out" id="ex-out"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 8. 求导与积分 ============ -->
+<section id="calc" class="reveal">
+  <h2><span class="num" style="background:var(--orange)">8</span>求导与积分：逐项处理就够了</h2>
+  <p class="lead">多项式是最好求导的函数：<b>(xⁿ)′ = n·xⁿ⁻¹</b>；积分反过来：<b>∫xⁿ dx = xⁿ⁺¹/(n+1) + C</b>。两件事都对加法"分配"，所以逐项处理，再合并。</p>
+  <div class="cols">
+    <div>
+      <div class="card-mini orange">
+        <h4>📉 逐项法则</h4>
+        <ul class="tight">
+          <li>常数项求导为 0；一次项导数是常数；</li>
+          <li>求导次数降 1，积分次数升 1；</li>
+          <li>积分别忘了 + C，且分母是"新次数"；</li>
+          <li>f′(x)=0 的点是"驻点"，配合符号变化判断极值（见函数页第 18 节）。</li>
+        </ul>
+      </div>
+      <div class="formula">f(x) = ax³ + bx² + cx + d → f′(x) = 3ax² + 2bx + c</div>
+      <p style="font-size:.9rem;color:var(--ink-soft)">👉 改系数，导数与不定积分同时算出来（积分显示为分数系数）。 </p>
+    </div>
+    <div class="panel" id="p-calc">
+      <div class="coefs" data-poly="cd-f" data-deg="4" data-def="1,0,-3,2,1" data-label="f(x)"></div>
+      <div class="out" id="cd-out"></div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============ 9. GCD / LCM ============ -->
+<section id="gcd" class="reveal">
+  <h2><span class="num" style="background:var(--teal)">9</span>GCD 与 LCM：和整数一模一样</h2>
+  <p class="lead">多项式也有"最大公因式"和"最小公倍式"。求 GCD 用<b>辗转相除</b>：f ÷ g 取余 r₁，再用 g ÷ r₁ 取余 r₂……直到余式为 0，最后一个非零余式（首项系数化为 1）就是 GCD。</p>
+  <div class="cols">
+    <div>
+      <div class="card-mini">
+        <h4>🔗 两条关系</h4>
+        <ul class="tight">
+          <li>GCD(f,g) 整除 f 也整除 g，且次数最大；</li>
+          <li>LCM(f,g) = f·g / GCD(f,g)（首一约定下）；</li>
+          <li>GCD 次数 ≥ 1 ⇔ 两式有公共根——这就是下一章"消元"的原理；</li>
+          <li>约分时，分子分母同除 GCD 就一步到位。</li>
+        </ul>
+      </div>
+      <div class="formula">f = x³ − x，g = x² − 1 → GCD = x² − 1，LCM = x³ − x</div>
+      <p style="font-size:.9rem;color:var(--ink-soft)">👉 下面把辗转相除的每一轮都列出来，最后给出 GCD 与 LCM。 </p>
+    </div>
+    <div class="panel" id="p-gcd">
+      <div class="coefs" data-poly="gc-f" data-deg="3" data-def="1,0,-1,0" data-label="f(x)"></div>
+      <div class="coefs" data-poly="gc-g" data-deg="2" data-def="1,0,-1" data-label="g(x)"></div>
+      <div class="out" id="gc-out"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 10. 模运算 ============ -->
+<section id="mod" class="reveal">
+  <h2><span class="num" style="background:var(--pink)">10</span>模运算：取余，然后把余式当"新数"</h2>
+  <p class="lead">mod 一个多项式，就是<b>只留余式，扔掉商</b>。最常用的是 mod (x² + 1)：因为 x² ≡ −1，所有偶次幂、奇次幂都能压成 a·x + b——这正是<b>复数 a + bi</b> 的来源。</p>
+  <div class="cols">
+    <div>
+      <div class="card-mini pink">
+        <h4>🔢 两种模</h4>
+        <ul class="tight">
+          <li><b>模多项式</b>：f mod g 的结果次数 &lt; deg g，可以把高次"折叠"下来；</li>
+          <li><b>模整数 p</b>：所有系数对 p 取余，得到"有限域"里的多项式（密码学常用）；</li>
+          <li>mod (x² + 1)：x² → −1，x³ → −x，于是任意高次都变成 a + bi；</li>
+          <li>mod (x − a)：余式是常数 f(a)——又回到余数定理。</li>
+        </ul>
+      </div>
+      <div class="formula">x⁴ + 2x³ − x + 3 → 1 − 2x − x + 3 = 4 − 3x　（x² 当作 −1）</div>
+      <p style="font-size:.9rem;color:var(--ink-soft)">👉 调 k（模 x² + k）与 p（系数模 p），看余式怎么变。 </p>
+    </div>
+    <div class="panel" id="p-mod">
+      <div class="coefs" data-poly="mo-f" data-deg="4" data-def="1,2,0,-1,3" data-label="f(x)"></div>
+      <div class="ctrl"><label>模式 x² + k，k =</label><input type="range" id="mo-k" min="-3" max="3" step="1" value="1"><span class="val" id="mo-kv">1</span></div>
+      <div class="ctrl"><label>系数再模 p =</label><input type="range" id="mo-p" min="2" max="13" step="1" value="7"><span class="val" id="mo-pv">7</span></div>
+      <div class="out" id="mo-out"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 11. 插值 ============ -->
+<section id="interp" class="reveal">
+  <h2><span class="num" style="background:var(--purple)">11</span>插值：过 n+1 个点，唯一确定 n 次式</h2>
+  <p class="lead">给三个点，就有唯一一条抛物线穿过它们。拉格朗日把这件"解方程组"的活写成了一个公式：每个点配一个<b>基函数</b> ℓᵢ(x)，它在自己的点取 1、在别的点取 0，加权相加就是答案。</p>
+  <div class="cols">
+    <div>
+      <div class="card-mini purple">
+        <h4>🎯 基函数的想法</h4>
+        <ul class="tight">
+          <li>ℓᵢ(x) = Π (x − xⱼ)/(xᵢ − xⱼ)，j ≠ i；</li>
+          <li>点数 = 4 就要三次式，5 点要四次式——次数由点数决定；</li>
+          <li>n+1 个点若 x 互不相同，解唯一（否则矛盾或无穷多解）；</li>
+          <li>这就是"知道几个时刻的位置，还原整条轨迹"的数学依据。</li>
+        </ul>
+      </div>
+      <div class="formula">P(x) = y₁ℓ₁(x) + y₂ℓ₂(x) + y₃ℓ₃(x)</div>
+      <p style="font-size:.9rem;color:var(--ink-soft)">👉 拖动三个点，右侧曲线实时重画，下方给出三个基函数与最终多项式。 </p>
+      <div class="card-mini blue" style="margin-top:12px">
+        <h4>🎯 为什么一定唯一</h4>
+        若两条次数 ≤ 2 的曲线在三个点取相同的值，它们的差就有 3 个根；而次数 ≤ 2 的非零多项式最多只有 2 个根，所以这个差只能是 0——两条曲线必是同一条。
+      </div>
+    </div>
+    <div class="panel" id="p-interp">
+      <div class="coefs"><span class="lab">点 1</span><span class="grp"><input type="number" id="ip-x1" value="-2" step="1" style="width:56px"><span class="x">x</span></span><span class="grp"><input type="number" id="ip-y1" value="5" step="1" style="width:56px"><span class="x">y</span></span></div>
+      <div class="coefs"><span class="lab">点 2</span><span class="grp"><input type="number" id="ip-x2" value="0" step="1" style="width:56px"><span class="x">x</span></span><span class="grp"><input type="number" id="ip-y2" value="-1" step="1" style="width:56px"><span class="x">y</span></span></div>
+      <div class="coefs"><span class="lab">点 3</span><span class="grp"><input type="number" id="ip-x3" value="2" step="1" style="width:56px"><span class="x">x</span></span><span class="grp"><input type="number" id="ip-y3" value="3" step="1" style="width:56px"><span class="x">y</span></span></div>
+      <canvas id="cv-interp" width="480" height="300"></canvas>
+      <div class="out" id="ip-out"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 12. 求根 ============ -->
+<section id="roots" class="reveal">
+  <h2><span class="num" style="background:var(--blue)">12</span>求根：有理根定理 → 因式定理 → 降次</h2>
+  <p class="lead">整系数多项式的有理根只能是 <b>p/q</b>，其中 p 整除常数项、q 整除首项系数。所以"试根"不是瞎猜，而是<b>有限个候选</b>。试中一个就用综合除法降一次，接着试。</p>
+  <div class="cols">
+    <div>
+      <div class="card-mini blue">
+        <h4>🌱 三步走</h4>
+        <ul class="tight">
+          <li>列出候选 ±(常数项的因数)/(首项的因数)；</li>
+          <li>用 f(r) = 0 或综合除法余数为 0 判定；</li>
+          <li>因式定理：(x − r) 整除 f ⇔ f(r) = 0；</li>
+          <li>降次后再解二次式（配方或求根公式），即得全部根。</li>
+        </ul>
+      </div>
+      <div class="formula">x³ − 6x² + 11x − 6 = (x−1)(x−2)(x−3)</div>
+      <p style="font-size:.9rem;color:var(--ink-soft)">👉 改系数，下面自动列出候选有理根、命中的根，以及逐步分解的式子。 </p>
+    </div>
+    <div class="panel" id="p-roots">
+      <div class="coefs" data-poly="rt-f" data-deg="4" data-def="1,-6,11,-6,0" data-label="f(x)"></div>
+      <div class="out" id="rt-out"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 13. 消元 ============ -->
+<section id="elim" class="reveal">
+  <h2><span class="num" style="background:var(--orange)">13</span>消元：两个式子共同的根</h2>
+  <p class="lead">解方程组时把 y 消掉，剩下一个只含 x 的式子；对多项式来说，<b>求两个多项式的公共根</b>就是"消元"的核心。做法是辗转相除，看 GCD：次数 ≥ 1 就有公根，GCD 的根就是全部公根。</p>
+  <div class="cols">
+    <div>
+      <div class="card-mini orange">
+        <h4>✂️ 两种消元</h4>
+        <ul class="tight">
+          <li><b>代入消元</b>：由一个式子解出 y = …，代进另一个；</li>
+          <li><b>结式消元</b>：两个多项式有公根 ⇔ 结式为 0；实际计算时用 GCD 更省力；</li>
+          <li>GCD 为常数（次数 0）说明没有公共复根；</li>
+          <li>高次方程组的"消元"最终都落到这件事上（比如求两曲线的交点）。</li>
+        </ul>
+      </div>
+      <div class="formula">f = x³ − x，g = x² − x − 2 → GCD = x + 1 → 公共根只有 x = −1</div>
+      <p style="font-size:.9rem;color:var(--ink-soft)">👉 改两个式子，看公因式与公共根。 </p>
+    </div>
+    <div class="panel" id="p-elim">
+      <div class="coefs" data-poly="el-f" data-deg="3" data-def="1,0,-1,0" data-label="f(x)"></div>
+      <div class="coefs" data-poly="el-g" data-deg="2" data-def="1,-1,-2" data-label="g(x)"></div>
+      <div class="out" id="el-out"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 14. 部分分式 ============ -->
+<section id="partial" class="reveal">
+  <h2><span class="num" style="background:var(--pink)">14</span>部分分式：把一个分式拆成几个简单分式</h2>
+  <p class="lead">积分、递推、求逆拉氏变换都要用这一招：分子次数比分母低时，把分母<b>因式分解</b>，每个一次因式配一个常数分子，再用"遮盖法"逐个数出来。</p>
+  <div class="cols">
+    <div>
+      <div class="card-mini pink">
+        <h4>🍰 遮盖法</h4>
+        <ul class="tight">
+          <li>分母 (x−a)(x−b)(x−c)，设 N/分母 = A/(x−a) + B/(x−b) + C/(x−c)；</li>
+          <li>A = N(a) / ((a−b)(a−c))：把 (x−a) 遮住，代 x = a；</li>
+          <li>B、C 同理轮换；</li>
+          <li>若分母有重根，要写 A/(x−a) + B/(x−a)²；分子次数高于分母时先做带余除法。</li>
+        </ul>
+      </div>
+      <div class="formula">1 / ((x−1)(x−2)) = 1/(x−2) − 1/(x−1)</div>
+      <p style="font-size:.9rem;color:var(--ink-soft)">👉 改分子的三个系数和分母的三个根，A、B、C 即时算出。 </p>
+    </div>
+    <div class="panel" id="p-partial">
+      <div class="coefs"><span class="lab">分子 N(x)</span>
+        <span class="grp"><input type="number" id="pf-n2" value="0" step="1" style="width:52px"><span class="x">x²</span></span>
+        <span class="grp"><input type="number" id="pf-n1" value="1" step="1" style="width:52px"><span class="x">x</span></span>
+        <span class="grp"><input type="number" id="pf-n0" value="0" step="1" style="width:52px"><span class="x">常数</span></span>
+      </div>
+      <div class="coefs"><span class="lab">分母的根 a,b,c</span>
+        <input type="number" id="pf-a" value="1" step="1" style="width:52px">
+        <input type="number" id="pf-b" value="2" step="1" style="width:52px">
+        <input type="number" id="pf-c" value="3" step="1" style="width:52px">
+      </div>
+      <div class="out" id="pf-out"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 15. 因式分解 ============ -->
+<section id="factor" class="reveal">
+  <h2><span class="num" style="background:var(--teal)">15</span>因式分解：五种手法，按顺序试</h2>
+  <p class="lead">因式分解是"乘法展开"的逆运算，也是上面所有算法的出口：求根要用它、约分要用它、部分分式也要用它。顺序很重要——<b>先提公因式，再看公式，然后分组/十字，最后上因式定理</b>。</p>
+  <div class="cols">
+    <div>
+      <div class="card-mini">
+        <h4>🧰 五种手法</h4>
+        <ul class="tight">
+          <li><b>提公因式</b>：6x³ − 9x² = 3x²(2x − 3)；</li>
+          <li><b>公式</b>：平方差、完全平方、立方和/差；</li>
+          <li><b>分组</b>：x³ + x² − x − 1 = (x+1)²(x−1)；</li>
+          <li><b>十字相乘</b>：2x² + 5x + 3 = (2x+3)(x+1)；</li>
+          <li><b>因式定理</b>：三次以上高次式，试有理根再降次。</li>
+        </ul>
+      </div>
+      <div class="formula">x⁴ − 5x² + 4 = (x−1)(x+1)(x−2)(x+2)</div>
+      <p style="font-size:.9rem;color:var(--ink-soft)">👉 输入任意 4 次以内的整系数多项式，看它能不能被拆成一次因式之积。 </p>
+    </div>
+    <div class="panel" id="p-factor">
+      <div class="coefs" data-poly="fa-f" data-deg="4" data-def="1,0,-5,0,4" data-label="f(x)"></div>
+      <div class="out" id="fa-out"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 16. 综合挑战 ============ -->
+<section id="quiz" class="reveal">
+  <h2><span class="num" style="background:var(--pink)">16</span>综合挑战：把 14 个动作串起来</h2>
+  <p class="lead">六道小题，覆盖加减、乘法、综合除法、求根、部分分式与次数运算。点选项立刻判分。</p>
+  <div class="cols">
+    <div class="panel" id="q1">
+      <p><b>Q1（加减）</b>　(3x² − 2x + 1) + (x² + 5) = ？</p>
+      <button class="quiz-opt" data-ok="1">A. 4x² − 2x + 6</button>
+      <button class="quiz-opt" data-ok="0">B. 3x⁴ − 2x + 6</button>
+      <button class="quiz-opt" data-ok="0">C. 4x² + 3x + 6</button>
+      <p class="fb"></p>
+    </div>
+    <div class="panel" id="q2">
+      <p><b>Q2（乘法）</b>　(x + 2)(x − 3) = ？</p>
+      <button class="quiz-opt" data-ok="0">A. x² + x − 6</button>
+      <button class="quiz-opt" data-ok="1">B. x² − x − 6</button>
+      <button class="quiz-opt" data-ok="0">C. x² − 5x − 6</button>
+      <p class="fb"></p>
+    </div>
+    <div class="panel" id="q3">
+      <p><b>Q3（综合除法）</b>　f(x) = x³ − 3x² + x − 1 除以 (x − 2)，余数是？</p>
+      <button class="quiz-opt" data-ok="1">A. −3</button>
+      <button class="quiz-opt" data-ok="0">B. 0</button>
+      <button class="quiz-opt" data-ok="0">C. 3</button>
+      <p class="fb"></p>
+    </div>
+    <div class="panel" id="q4">
+      <p><b>Q4（求根）</b>　x³ − x = 0 的全部根是？</p>
+      <button class="quiz-opt" data-ok="0">A. 0, 1</button>
+      <button class="quiz-opt" data-ok="1">B. −1, 0, 1</button>
+      <button class="quiz-opt" data-ok="0">C. 1, −1</button>
+      <p class="fb"></p>
+    </div>
+    <div class="panel" id="q5">
+      <p><b>Q5（部分分式）</b>　1/((x−1)(x−2)) 拆开后是？</p>
+      <button class="quiz-opt" data-ok="0">A. 1/(x−1) + 1/(x−2)</button>
+      <button class="quiz-opt" data-ok="1">B. 1/(x−2) − 1/(x−1)</button>
+      <button class="quiz-opt" data-ok="0">C. 2/(x−1) − 1/(x−2)</button>
+      <p class="fb"></p>
+    </div>
+    <div class="panel" id="q6">
+      <p><b>Q6（幂与复合）</b>　deg f = 2，deg g = 3，则 deg(f∘g) = ？</p>
+      <button class="quiz-opt" data-ok="0">A. 5</button>
+      <button class="quiz-opt" data-ok="1">B. 6</button>
+      <button class="quiz-opt" data-ok="0">C. 9</button>
+      <p class="fb"></p>
+    </div>
+  </div>
+</section>
+</main>
+
+<!--==JS==-->
+<script>
+(function(){
+  const $=(s,r=document)=>r.querySelector(s);
+  const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+  const SUP={0:'⁰',1:'¹',2:'²',3:'³',4:'⁴',5:'⁵',6:'⁶',7:'⁷',8:'⁸',9:'⁹'};
+  const sup=n=>String(n).split('').map(d=>SUP[d]||d).join('');
+  const MINUS='−';
+
+  /* ---------- 有理数显示 ---------- */
+  function rat(v){
+    if(!isFinite(v)) return String(v);
+    const neg=v<0; const a=Math.abs(v);
+    if(Math.abs(a-Math.round(a))<1e-9) return (neg?MINUS:'')+Math.round(a);
+    let best=null;
+    for(let q=2;q<=60;q++){
+      const p=Math.round(a*q), e=Math.abs(a-p/q);
+      if(!best||e<best.e-1e-12) best={p,q,e};
+      if(e<1e-10) break;
+    }
+    if(best && best.e<1e-8){
+      let p=best.p,q=best.q,g=gcdInt(p,q);
+      p/=g; q/=g;
+      return (neg?MINUS:'')+p+'/'+q;
+    }
+    return (neg?MINUS:'')+(+a.toFixed(3));
+  }
+  function gcdInt(a,b){a=Math.abs(a);b=Math.abs(b);while(b){const t=a%b;a=b;b=t;}return a||1;}
+  function lcmInt(a,b){return Math.abs(a*b)/gcdInt(a,b);}
+
+  /* ---------- 多项式基本运算（升幂存储） ---------- */
+  function ptrim(c){
+    const a=c.slice();
+    for(let i=0;i<a.length;i++){ if(!isFinite(a[i])) a[i]=0; if(Math.abs(a[i])<1e-9) a[i]=0; }
+    while(a.length>1 && a[a.length-1]===0) a.pop();
+    if(a.length===0) a.push(0);
+    return a;
+  }
+  function isZero(c){ return c.every(v=>Math.abs(v)<1e-9); }
+  function pdeg(c){ return isZero(c)?-1:c.length-1; }
+  function padd(a,b){ const n=Math.max(a.length,b.length), o=[]; for(let i=0;i<n;i++) o[i]=(a[i]||0)+(b[i]||0); return ptrim(o); }
+  function psub(a,b){ const n=Math.max(a.length,b.length), o=[]; for(let i=0;i<n;i++) o[i]=(a[i]||0)-(b[i]||0); return ptrim(o); }
+  function pmul(a,b){ const o=new Array(a.length+b.length-1).fill(0);
+    for(let i=0;i<a.length;i++) for(let j=0;j<b.length;j++) o[i+j]+=a[i]*b[j];
+    return ptrim(o);
+  }
+  function pdiv(a,b){
+    a=ptrim(a).slice(); b=ptrim(b);
+    if(isZero(b)) return null;
+    const db=b.length-1, lb=b[db], dr=a.length-1;
+    if(dr<db) return {q:[0], r:ptrim(a)};
+    const q=new Array(dr-db+1).fill(0), r=a.slice();
+    for(let k=dr-db;k>=0;k--){
+      const c=r[k+db]/lb; q[k]=c;
+      for(let j=0;j<=db;j++) r[k+j]-=c*b[j];
+    }
+    return {q:ptrim(q), r:ptrim(r.slice(0,db))};
+  }
+  function pgcd(f,g,steps){
+    let x=ptrim(f), y=ptrim(g), guard=0;
+    while(!isZero(y) && guard++<40){
+      const d=pdiv(x,y); if(!d) break;
+      if(steps) steps.push({x,y,q:d.q,r:d.r});
+      x=y; y=ptrim(d.r);
+    }
+    const lc=x[x.length-1]||1;
+    return ptrim(x.map(v=>v/lc));
+  }
+  function peval(c,x){ let s=0; for(let i=c.length-1;i>=0;i--) s=s*x+c[i]; return s; }
+  function pderiv(c){ const o=[]; for(let i=1;i<c.length;i++) o[i-1]=i*c[i]; return ptrim(o.length?o:[0]); }
+  function pinteg(c){ const o=[]; for(let i=0;i<c.length;i++) o[i+1]=c[i]/(i+1); return ptrim(o.length?o:[0]); }
+  function pcompose(f,g){ let o=[0]; for(let i=f.length-1;i>=0;i--) o=padd(pmul(o,g),[f[i]]); return ptrim(o); }
+  function ppow(f,n){ let o=[1]; for(let k=0;k<n;k++) o=pmul(o,f); return ptrim(o); }
+
+  /* ---------- 打印 ---------- */
+  function nstr(v){ return rat(v); }
+  function polyStr(c,v='x'){
+    c=ptrim(c);
+    if(isZero(c)) return '0';
+    let s='';
+    for(let i=c.length-1;i>=0;i--){
+      const a=c[i]; if(a===0) continue;
+      if(s===''){ if(a<0) s+=MINUS; } else s+= (a<0?' '+MINUS+' ':' + ');
+      const abs=Math.abs(a), ns=nstr(abs);
+      if(!(abs===1 && i>0)) s+= (ns.indexOf('/')>=0 && i>0) ? '('+ns+')' : ns;
+      if(i===1) s+='x'; else if(i>1) s+='x'+sup(i);
+    }
+    return s;
+  }
+  function linearStr(a,b){
+    let s='';
+    if(a!==0){
+      if(a<0) s+=MINUS;
+      if(Math.abs(a)!==1) s+=nstr(Math.abs(a));
+      s+='x';
+    }
+    if(b!==0 || a===0){
+      if(s) s+= (b<0?' '+MINUS+' ':' + ');
+      else if(b<0) s+=MINUS;
+      s+=nstr(Math.abs(b));
+    }
+    return s||'0';
+  }
+  function termStr(a,i){
+    const abs=Math.abs(a), sg=a<0?MINUS:'';
+    if(i===0) return sg+nstr(abs);
+    return sg+((abs===1)?'':nstr(abs))+'x'+(i>1?sup(i):'');
+  }
+  function linFactor(r){
+    if(Math.abs(r-Math.round(r))<1e-9){
+      const k=Math.round(r);
+      return k===0?'x':(k>0?'(x '+MINUS+' '+k+')':'(x + '+(-k)+')');
+    }
+    // 有理根 r = p/q → 因式 (q x − p)
+    const s=rat(Math.abs(r)); const parts=s.split('/');
+    const q=parts.length===2?+parts[1]:1;
+    const pnum=Math.round(r*q);
+    return '('+(q===1?'':q)+'x'+(pnum<0?' + '+(-pnum):' '+MINUS+' '+pnum)+')';
+  }
+
+  /* ---------- 系数输入框自动生成 ---------- */
+  $$('[data-poly]').forEach(el=>{
+    const prefix=el.dataset.poly, deg=+el.dataset.deg;
+    const defs=(el.dataset.def||'').split(',').map(Number);
+    let html='<span class="lab">'+(el.dataset.label||'')+'</span>';
+    for(let k=deg;k>=0;k--){
+      const d=defs[deg-k]!==undefined?defs[deg-k]:0;
+      const tag=(k===0?'常数':(k===1?'x':'x'+sup(k)));
+      html+='<span class="grp"><input type="number" id="'+prefix+'-'+k+'" value="'+d+'" step="1"><span class="x">'+tag+'</span></span>';
+    }
+    el.innerHTML=html;
+  });
+  function readPoly(prefix,deg){
+    const c=[];
+    for(let k=deg;k>=0;k--){
+      const el=document.getElementById(prefix+'-'+k);
+      c[k]=el?(parseFloat(el.value)||0):0;
+    }
+    return ptrim(c);
+  }
+  function bind(id,fn){
+    const el=document.getElementById(id);
+    if(!el) return;
+    el.addEventListener('input',fn);
+    el.addEventListener('change',fn);
+    fn();
+  }
+
+  /* ---------- 1 加减 ---------- */
+  bind('p-add',()=>{
+    const f=readPoly('ad-a',3), g=readPoly('ad-b',3);
+    const s=padd(f,g), d=psub(f,g);
+    $('#ad-out').innerHTML=
+      '<span class="ln">f(x) = '+polyStr(f)+'</span>'+
+      '<span class="ln">g(x) = '+polyStr(g)+'</span>'+
+      '<span class="ln">f + g = <b>'+polyStr(s)+'</b>　<em>次数 '+pdeg(s)+'</em></span>'+
+      '<span class="ln">f − g = <b>'+polyStr(d)+'</b>　<em>次数 '+pdeg(d)+'</em></span>'+
+      '<span class="ln"><em>同次项系数分别相加、相减；次数不会超过两者中较大的那个。</em></span>';
+  });
+
+  /* ---------- 2 乘法 ---------- */
+  bind('p-mul',()=>{
+    const f=readPoly('mu-a',1), g=readPoly('mu-b',2);
+    const p=pmul(f,g);
+    let rows='';
+    for(let i=0;i<f.length;i++) for(let j=0;j<g.length;j++){
+      if(f[i]===0||g[j]===0) continue;
+      rows+='<span class="ln">'+termStr(f[i],i)+' × '+termStr(g[j],j)+' = '+termStr(f[i]*g[j],i+j)+'</span>';
+    }
+    $('#mu-out').innerHTML=
+      rows+
+      '<span class="ln">合并同类项 → <b>f·g = '+polyStr(p)+'</b>　<em>次数 '+pdeg(f)+' + '+pdeg(g)+' = '+pdeg(p)+'</em></span>';
+  });
+
+  /* ---------- 3 带余除法 ---------- */
+  bind('p-div',()=>{
+    const f=readPoly('dv-f',3), g=readPoly('dv-g',2), out=$('#dv-out');
+    if(isZero(g)){ out.innerHTML='<span class="ln hl">除式不能是 0。</span>'; return; }
+    const d=pdiv(f,g);
+    const q=d.q, r=d.r;
+    let s='<span class="ln">f(x) = '+polyStr(f)+'</span><span class="ln">g(x) = '+polyStr(g)+'</span>';
+    s+='<span class="ln">商 q(x) = <b>'+polyStr(q)+'</b>　<em>次数 '+pdeg(q)+'</em></span>';
+    s+='<span class="ln">余 r(x) = <b>'+polyStr(r)+'</b>　<em>次数 '+pdeg(r)+'，低于除式次数 '+pdeg(g)+'</em></span>';
+    s+='<span class="ln">验算：'+polyStr(g)+' · ('+polyStr(q)+') + ('+polyStr(r)+') = '+polyStr(f)+'</span>';
+    s+='<span class="ln">'+(isZero(r)?'<b class="hl">余式为 0：整除，g 是 f 的因式。</b>':'<em>余式不为 0：g 不是 f 的因式。</em>')+'</span>';
+    out.innerHTML=s;
+  });
+
+  /* ---------- 4 综合除法 ---------- */
+  bind('p-synth',()=>{
+    const f=readPoly('sy-f',3);
+    const a=parseFloat($('#sy-a').value)||0;
+    const desc=f.slice().reverse(); // 降幂
+    const b=[]; b[0]=desc[0];
+    for(let i=1;i<desc.length;i++) b[i]=b[i-1]*a+desc[i];
+    let rows='', steps='';
+    rows+='<span class="ln">系数（降幂）：'+desc.map(v=>nstr(v)).join('　')+'</span>';
+    for(let i=1;i<desc.length;i++){
+      rows+='<span class="ln">乘 '+rat(a)+' 得 '+nstr(b[i-1]*a)+'，加 '+nstr(desc[i])+' → <b>'+nstr(b[i])+'</b></span>';
+      steps+='<span class="ln">b'+sup(i)+' = '+nstr(b[i-1])+' × '+rat(a)+' + ('+nstr(desc[i])+') = '+nstr(b[i])+'</span>';
+    }
+    const qc=b.slice(0,b.length-1).reverse();
+    const rem=b[b.length-1];
+    $('#sy-out').innerHTML=
+      rows+
+      '<span class="ln">商 = <b>'+polyStr(qc)+'</b>，余数 = <b class="hl">'+nstr(rem)+'</b></span>'+
+      '<span class="ln">余数定理：f('+rat(a)+') = '+nstr(peval(f,a))+' —— 与余数一致</span>'+
+      '<span class="ln"><em>'+(Math.abs(rem)<1e-9?'余数为 0，说明 (x '+MINUS+' '+rat(a)+') 是 f 的因式，'+rat(a)+' 是一个根。':'余数不为 0，(x '+MINUS+' '+rat(a)+') 不是 f 的因式。')+'</em></span>';
+  });
+
+  /* ---------- 5 幂与复合 ---------- */
+  bind('p-pow',()=>{
+    const f=readPoly('pc-a',2), g=readPoly('pc-b',1);
+    const n=+$('#pc-n').value; $('#pc-nv').textContent=n;
+    const fn=ppow(f,n), fg=pcompose(f,g);
+    $('#pc-out').innerHTML=
+      '<span class="ln">f(x) = '+polyStr(f)+'　<em>次数 '+pdeg(f)+'</em></span>'+
+      '<span class="ln">g(x) = '+polyStr(g)+'　<em>次数 '+pdeg(g)+'</em></span>'+
+      '<span class="ln">f'+sup(n)+' = <b>'+polyStr(fn)+'</b>　<em>次数 '+pdeg(f)+' × '+n+' = '+pdeg(fn)+'</em></span>'+
+      '<span class="ln">f(g(x)) = <b>'+polyStr(fg)+'</b>　<em>次数 '+pdeg(f)+' × '+pdeg(g)+' = '+pdeg(fg)+'</em></span>'+
+      '<span class="ln"><em>注意 f(x)² 与 f(x²) 不同：前者平方整个结果，后者只平方输入。</em></span>';
+  });
+
+  /* ---------- 6 求值 ---------- */
+  bind('p-eval',()=>{
+    const f=readPoly('ev-f',4);
+    const x=parseFloat($('#ev-x').value)||0;
+    const desc=f.slice().reverse();
+    let b=desc[0], rows='<span class="ln">从最高次系数开始：b = '+nstr(b)+'</span>';
+    for(let i=1;i<desc.length;i++){
+      const nb=b*x+desc[i];
+      rows+='<span class="ln">b = '+nstr(b)+' × '+rat(x)+' + ('+nstr(desc[i])+') = <b>'+nstr(nb)+'</b></span>';
+      b=nb;
+    }
+    $('#ev-out').innerHTML=
+      '<span class="ln">f(x) = '+polyStr(f)+'，代入 x = '+rat(x)+'</span>'+
+      rows+
+      '<span class="ln">所以 f('+rat(x)+') = <b class="hl">'+nstr(b)+'</b>　<em>共 '+(desc.length-1)+' 次乘法、'+(desc.length-1)+' 次加法</em></span>';
+  });
+
+  /* ---------- 7 展开化简 ---------- */
+  bind('p-expand',()=>{
+    const a=parseFloat($('#ex-a').value)||0, b=parseFloat($('#ex-b').value)||0;
+    const n=+$('#ex-n').value; $('#ex-nv').textContent=n;
+    const C=[]; for(let k=0;k<=n;k++){ let v=1; for(let i=0;i<k;i++) v=v*(n-i)/(i+1); C[k]=Math.round(v); }
+    const co={}; for(let k=0;k<=n;k++) co[k]=C[k]*Math.pow(a,k)*Math.pow(b,n-k);
+    const poly=[]; for(let k=0;k<=n;k++) poly[k]=co[k];
+    // 约分演示：x³ − x 与 x² − 1
+    const num=[0,-1,0,1], den=[-1,0,1];
+    const g0=pgcd(num,den);
+    const qn=pdiv(num,g0).q, qd=pdiv(den,g0).q;
+    $('#ex-out').innerHTML=
+      '<span class="ln">杨辉三角第 '+(n+1)+' 行：'+C.join('　')+'</span>'+
+      '<span class="ln">('+linearStr(a,b)+')'+sup(n)+' = <b>'+polyStr(poly)+'</b></span>'+
+      '<span class="ln"><em>第 k+1 项系数 = C(n,k)·aᵏ·bⁿ⁻ᵏ</em></span>'+
+      '<span class="ln" style="margin-top:8px">约分：('+polyStr(num)+') / ('+polyStr(den)+')</span>'+
+      '<span class="ln">分子分母的 GCD = '+polyStr(g0)+'，同除后 → <b>'+polyStr(qn)+' / '+polyStr(qd)+'</b></span>'+
+      '<span class="ln"><em>约掉的因式让 x = ±1 失效，答案要注明 x ≠ ±1。</em></span>';
+  });
+
+  /* ---------- 8 求导与积分 ---------- */
+  bind('p-calc',()=>{
+    const f=readPoly('cd-f',4);
+    const d=pderiv(f), I=pinteg(f);
+    $('#cd-out').innerHTML=
+      '<span class="ln">f(x) = '+polyStr(f)+'</span>'+
+      '<span class="ln">f′(x) = <b>'+polyStr(d)+'</b>　<em>逐项 n·aₙxⁿ⁻¹，常数项消失</em></span>'+
+      '<span class="ln">∫f(x)dx = <b>'+polyStr(I)+' + C</b>　<em>逐项 aₙxⁿ⁺¹/(n+1)</em></span>';
+  });
+
+  /* ---------- 9 GCD / LCM ---------- */
+  bind('p-gcd',()=>{
+    const f=readPoly('gc-f',3), g=readPoly('gc-g',2), out=$('#gc-out');
+    if(isZero(g)||isZero(f)){ out.innerHTML='<span class="ln hl">两个式子都不能是 0。</span>'; return; }
+    const steps=[]; const G=pgcd(f,g,steps);
+    let s='';
+    steps.forEach((st,i)=>{
+      s+='<span class="ln">第 '+(i+1)+' 轮：('+polyStr(st.x)+') ÷ ('+polyStr(st.y)+') = '+polyStr(st.q)+' … 余 '+polyStr(st.r)+'</span>';
+    });
+    const L=pdiv(pmul(f,g),G).q;
+    s+='<span class="ln">GCD = <b>'+polyStr(G)+'</b>　<em>次数 '+pdeg(G)+'</em></span>';
+    s+='<span class="ln">LCM = f·g ÷ GCD = <b>'+polyStr(L)+'</b></span>';
+    s+='<span class="ln"><em>'+(pdeg(G)>=1?'GCD 次数 ≥ 1，说明两式有公共因式，也就有公共根。':'GCD 是常数，两式互素（没有公共根）。')+'</em></span>';
+    out.innerHTML=s;
+  });
+
+  /* ---------- 10 模运算 ---------- */
+  bind('p-mod',()=>{
+    const f=readPoly('mo-f',4);
+    const k=+$('#mo-k').value, p=+$('#mo-p').value;
+    $('#mo-kv').textContent=k; $('#mo-pv').textContent=p;
+    const gm=[k,0,1];
+    const r=pdiv(f,gm).r;
+    const rm=r.map(v=>{ let m=Math.round(v)%p; if(m<0) m+=p; return m; });
+    const fm=f.map(v=>{ let m=Math.round(v)%p; if(m<0) m+=p; return m; });
+    let s='<span class="ln">f(x) = '+polyStr(f)+'</span>';
+    const modName='x² '+(k>=0?'+ '+nstr(k):MINUS+' '+nstr(-k));
+    s+='<span class="ln">f(x) mod ('+modName+') = <b>'+polyStr(r)+'</b></span>';
+    s+='<span class="ln"><em>因为 x² ≡ '+nstr(-k)+'，所有高次都被折叠成一次式。</em></span>';
+    s+='<span class="ln">系数再模 '+p+'：f ≡ '+polyStr(fm)+'，余式 ≡ '+polyStr(rm)+'</span>';
+    if(k===1) s+='<span class="ln hl">k = 1 时 x² ≡ −1，余式 a + bx 就是复数 a + bi —— 复数是"模 x²+1 的多项式"。</span>';
+    $('#mo-out').innerHTML=s;
+  });
+
+  /* ---------- 11 插值 ---------- */
+  function niceStep(range){
+    const raw=range/6, mag=Math.pow(10,Math.floor(Math.log10(raw)));
+    const n=raw/mag;
+    return (n<1.5?1:n<3?2:n<7?5:10)*mag;
+  }
+  function drawInterp(poly,pts){
+    const cv=$('#cv-interp'); if(!cv) return;
+    if(cv.width!==960){ cv.width=960; cv.height=600; }
+    const ctx=cv.getContext('2d');
+    ctx.setTransform(2,0,0,2,0,0);
+    const W=480,H=300;
+    ctx.clearRect(0,0,W,H);
+    const xs=pts.map(p=>p[0]);
+    let xmin=Math.min.apply(null,xs)-1, xmax=Math.max.apply(null,xs)+1;
+    if(xmax-xmin<4){ xmin=Math.min(-2,xmin); xmax=Math.max(2,xmax); }
+    const samples=[];
+    for(let i=0;i<=240;i++){
+      const x=xmin+(xmax-xmin)*i/240, y=peval(poly,x);
+      samples.push([x,y]);
+    }
+    const ys=pts.map(p=>p[1]).concat(samples.filter(s=>isFinite(s[1])&&Math.abs(s[1])<1e4).map(s=>s[1]));
+    let ymin=Math.min.apply(null,ys), ymax=Math.max.apply(null,ys);
+    if(ymax-ymin<2){ const m=(ymax+ymin)/2; ymin=m-1.5; ymax=m+1.5; }
+    const pad=12; ymin-= (ymax-ymin)*0.18; ymax+= (ymax-ymin)*0.18;
+    const L=46,R=W-16,T=16,B=H-30;
+    const X=x=>L+(x-xmin)/(xmax-xmin)*(R-L);
+    const Y=y=>B-(y-ymin)/(ymax-ymin)*(B-T);
+    // 网格
+    ctx.strokeStyle='#e6eef1'; ctx.lineWidth=1;
+    const stepX=Math.max(1,Math.round((xmax-xmin)/8));
+    for(let x=Math.ceil(xmin);x<=xmax;x+=stepX){
+      ctx.beginPath(); ctx.moveTo(X(x),T); ctx.lineTo(X(x),B); ctx.stroke();
+    }
+    const stepY=niceStep(ymax-ymin);
+    for(let y=Math.ceil(ymin/stepY)*stepY;y<=ymax;y+=stepY){
+      ctx.beginPath(); ctx.moveTo(L,Y(y)); ctx.lineTo(R,Y(y)); ctx.stroke();
+    }
+    // 坐标轴
+    ctx.strokeStyle='#9fb3bb'; ctx.lineWidth=1.4;
+    if(ymin<0&&ymax>0){ ctx.beginPath(); ctx.moveTo(L,Y(0)); ctx.lineTo(R,Y(0)); ctx.stroke(); }
+    if(xmin<0&&xmax>0){ ctx.beginPath(); ctx.moveTo(X(0),T); ctx.lineTo(X(0),B); ctx.stroke(); }
+    // 曲线
+    ctx.strokeStyle='#7a5cc4'; ctx.lineWidth=2.4; ctx.beginPath();
+    let started=false;
+    samples.forEach(s=>{
+      if(!isFinite(s[1])||Math.abs(s[1])>1e4){ started=false; return; }
+      const px=X(s[0]), py=Y(s[1]);
+      if(!started){ ctx.moveTo(px,py); started=true; } else ctx.lineTo(px,py);
+    });
+    ctx.stroke();
+    // 点
+    pts.forEach((p,i)=>{
+      ctx.beginPath(); ctx.arc(X(p[0]),Y(p[1]),5,0,Math.PI*2);
+      ctx.fillStyle='#d6497c'; ctx.fill();
+      ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.stroke();
+      ctx.fillStyle='#24313f'; ctx.font='12px Consolas';
+      ctx.fillText('P'+(i+1), X(p[0])+8, Y(p[1])-8);
+    });
+    // 刻度
+    ctx.fillStyle='#5a6b7c'; ctx.font='11px Consolas'; ctx.textAlign='center';
+    for(let x=Math.ceil(xmin);x<=xmax;x+=stepX) ctx.fillText(String(x), X(x), B+14);
+    ctx.textAlign='right';
+    for(let y=Math.ceil(ymin/stepY)*stepY;y<=ymax;y+=stepY) ctx.fillText(nstr(Math.round(y*1000)/1000), L-6, Y(y)+4);
+    ctx.textAlign='left';
+  }
+  bind('p-interp',()=>{
+    const pts=[
+      [parseFloat($('#ip-x1').value)||0, parseFloat($('#ip-y1').value)||0],
+      [parseFloat($('#ip-x2').value)||0, parseFloat($('#ip-y2').value)||0],
+      [parseFloat($('#ip-x3').value)||0, parseFloat($('#ip-y3').value)||0]
+    ];
+    const out=$('#ip-out');
+    if(pts[0][0]===pts[1][0]||pts[0][0]===pts[2][0]||pts[1][0]===pts[2][0]){
+      out.innerHTML='<span class="ln hl">三个点的 x 必须互不相同，否则无法唯一确定曲线。</span>';
+      drawInterp([0],pts); return;
+    }
+    let poly=[0], basisStr='';
+    pts.forEach((p,i)=>{
+      // l_i = Π (x − x_j)/(x_i − x_j)
+      let l=[1];
+      pts.forEach((q,j)=>{
+        if(i===j) return;
+        l=pmul(l,[-q[0],1]);
+        const d=p[0]-q[0];
+        l=l.map(v=>v/d);
+      });
+      basisStr+='<span class="ln">ℓ'+(i+1)+'(x) = '+polyStr(l)+'</span>';
+      poly=padd(poly,l.map(v=>v*p[1]));
+    });
+    const check=pts.map(p=>'P'+(pts.indexOf(p)+1)+'('+rat(p[0])+','+rat(p[1])+')').join('　');
+    out.innerHTML=
+      basisStr+
+      '<span class="ln">P(x) = <b>'+polyStr(poly)+'</b>　<em>次数 '+pdeg(poly)+'</em></span>'+
+      '<span class="ln"><em>'+check+' 都满足 P(x) = y；三个点唯一确定一条不超过二次的抛物线。</em></span>';
+    drawInterp(poly,pts);
+  });
+
+  /* ---------- 12 求根 ---------- */
+  function divisorsOf(n){
+    n=Math.abs(Math.round(n)); if(n===0) return [1];
+    const d=[];
+    for(let i=1;i<=n;i++) if(n%i===0) d.push(i);
+    return d;
+  }
+  function toIntPoly(c){
+    let den=1;
+    c.forEach(v=>{
+      if(Math.abs(v-Math.round(v))<1e-9) return;
+      for(let q=2;q<=60;q++){ if(Math.abs(v*q-Math.round(v*q))<1e-7){ den=lcmInt(den,q); break; } }
+    });
+    return c.map(v=>Math.round(v*den));
+  }
+  function rationalRoots(cin){
+    let c=ptrim(toIntPoly(cin)).slice();
+    const roots=[], steps=[]; let cands=[], cands0=null;
+    let guard=0;
+    while(pdeg(c)>=1 && guard++<12){
+      // 0 是根？
+      if(c[0]===0){ roots.push(0); steps.push({r:0,c:c.slice()}); c=pdiv(c,[0,1]).q; continue; }
+      const ps=divisorsOf(c[0]), qs=divisorsOf(c[c.length-1]);
+      cands=[];
+      ps.forEach(p=>qs.forEach(q=>{
+        [1,-1].forEach(s=>{
+          const v=s*p/q;
+          if(!cands.some(u=>Math.abs(u-v)<1e-9)) cands.push(v);
+        });
+      }));
+      cands.sort((a,b)=>Math.abs(a)-Math.abs(b));
+      if(!cands0) cands0=cands.slice(0,16);
+      let found=null;
+      for(let i=0;i<cands.length;i++){ if(Math.abs(peval(c,cands[i]))<1e-8){ found=cands[i]; break; } }
+      if(found===null) break;
+      roots.push(found); steps.push({r:found,c:c.slice()});
+      c=pdiv(c,[-found,1]).q;
+    }
+    return {roots, rest:ptrim(c), cands, cands0:cands0||cands, steps};
+  }
+  function factorStr(roots,rest){
+    let s='';
+    roots.forEach(r=>{ s+=linFactor(r); });
+    if(pdeg(rest)>=1) s+='('+polyStr(rest)+')';
+    if(pdeg(rest)===0 && Math.abs(rest[0]-1)>1e-9) s=nstr(rest[0])+'·'+s;
+    return s||'1';
+  }
+  bind('p-roots',()=>{
+    const f=readPoly('rt-f',4), out=$('#rt-out');
+    if(pdeg(f)<1){ out.innerHTML='<span class="ln hl">请至少输入一个二次以上的多项式。</span>'; return; }
+    const res=rationalRoots(f);
+    let s='<span class="ln">f(x) = '+polyStr(f)+'</span>';
+    s+='<span class="ln">候选有理根（±p/q，p | 常数项，q | 首项）：'+res.cands0.map(v=>rat(v)).join('、')+'</span>';
+    if(res.roots.length){
+      s+='<span class="ln">试中的根：<b class="hl">'+res.roots.map(v=>rat(v)).join('、')+'</b></span>';
+      let chain='';
+      res.roots.forEach(r=>{ chain+=' ÷ '+linFactor(r); });
+      s+='<span class="ln">逐次降次：'+polyStr(f)+chain+' → '+polyStr(res.rest)+'</span>';
+      s+='<span class="ln">分解式：f(x) = <b>'+factorStr(res.roots,res.rest)+'</b></span>';
+    } else {
+      s+='<span class="ln"><em>没有找到有理根：可能根是无理数或复数，需要配方/求根公式或数值方法。</em></span>';
+    }
+    if(pdeg(res.rest)===2){
+      const A=res.rest[2],B=res.rest[1],C=res.rest[0],D=B*B-4*A*C;
+      s+='<span class="ln">剩下二次式 '+polyStr(res.rest)+'：判别式 Δ = '+nstr(D)+'</span>';
+      if(D>=0){
+        const r1=(-B+Math.sqrt(D))/(2*A), r2=(-B-Math.sqrt(D))/(2*A);
+        s+='<span class="ln">另外两个根：'+rat(r1)+'、'+rat(r2)+'（可能为无理数）</span>';
+      } else {
+        s+='<span class="ln">Δ &lt; 0，剩下一对共轭复根。</span>';
+      }
+    }
+    out.innerHTML=s;
+  });
+
+  /* ---------- 13 消元 ---------- */
+  bind('p-elim',()=>{
+    const f=readPoly('el-f',3), g=readPoly('el-g',2), out=$('#el-out');
+    if(isZero(f)||isZero(g)){ out.innerHTML='<span class="ln hl">两个式子都不能是 0。</span>'; return; }
+    const steps=[]; const G=pgcd(f,g,steps);
+    let s='';
+    steps.forEach((st,i)=>{
+      s+='<span class="ln">第 '+(i+1)+' 轮：('+polyStr(st.x)+') ÷ ('+polyStr(st.y)+') 余 '+polyStr(st.r)+'</span>';
+    });
+    s+='<span class="ln">GCD = <b>'+polyStr(G)+'</b>　<em>次数 '+pdeg(G)+'</em></span>';
+    if(pdeg(G)>=1){
+      const res=rationalRoots(G);
+      if(res.roots.length){
+        s+='<span class="ln">公共根：<b class="hl">'+res.roots.map(v=>rat(v)).join('、')+'</b></span>';
+      } else {
+        s+='<span class="ln"><em>公共因式存在，但它的根不是有理数。</em></span>';
+      }
+      s+='<span class="ln"><em>结式观点：两式有公根 ⇔ 结式 R(f,g) = 0。GCD 次数 ≥ 1 就等价于这件事。</em></span>';
+    } else {
+      s+='<span class="ln"><b>GCD 是常数 → 两式互素，没有公共根。</b></span>';
+      s+='<span class="ln"><em>换一组系数试试，让它们共享一个因式（比如都含 x − 1）。</em></span>';
+    }
+    out.innerHTML=s;
+  });
+
+  /* ---------- 14 部分分式 ---------- */
+  bind('p-partial',()=>{
+    const n2=parseFloat($('#pf-n2').value)||0, n1=parseFloat($('#pf-n1').value)||0, n0=parseFloat($('#pf-n0').value)||0;
+    const a=parseFloat($('#pf-a').value)||0, b=parseFloat($('#pf-b').value)||0, c=parseFloat($('#pf-c').value)||0;
+    const out=$('#pf-out');
+    if(a===b||b===c||a===c){
+      out.innerHTML='<span class="ln hl">三个根必须互不相同（有重根时形式是 A/(x−a) + B/(x−a)²，另当别论）。</span>';
+      return;
+    }
+    const N=[n0,n1,n2];
+    const A=peval(N,a)/((a-b)*(a-c));
+    const B=peval(N,b)/((b-a)*(b-c));
+    const C=peval(N,c)/((c-a)*(c-b));
+    const den=pmul(pmul([-a,1],[-b,1]),[-c,1]);
+    const denF=linFactor(a)+linFactor(b)+linFactor(c);
+    const mk=(v,r)=>{
+      const mag=nstr(Math.abs(v));
+      return {v, body:(mag.indexOf('/')>=0?'('+mag+')':mag)+'/'+linFactor(r)};
+    };
+    const ts=[mk(A,a),mk(B,b),mk(C,c)].filter(t=>Math.abs(t.v)>1e-9);
+    let dec='';
+    ts.forEach((t,i)=>{
+      if(i===0) dec+=(t.v<0?MINUS:'')+t.body;
+      else dec+=' '+(t.v<0?MINUS:'+')+' '+t.body;
+    });
+    if(!dec) dec='0';
+    out.innerHTML=
+      '<span class="ln">N(x) = '+polyStr(N)+'，分母 = '+denF+'</span>'+
+      '<span class="ln">A = N('+rat(a)+') / (('+rat(a)+MINUS+rat(b)+')('+rat(a)+MINUS+rat(c)+')) = <b>'+rat(A)+'</b></span>'+
+      '<span class="ln">B = N('+rat(b)+') / (('+rat(b)+MINUS+rat(a)+')('+rat(b)+MINUS+rat(c)+')) = <b>'+rat(B)+'</b></span>'+
+      '<span class="ln">C = N('+rat(c)+') / (('+rat(c)+MINUS+rat(a)+')('+rat(c)+MINUS+rat(b)+')) = <b>'+rat(C)+'</b></span>'+
+      '<span class="ln">拆开：'+(N.filter(v=>Math.abs(v)>1e-9).length>1?'('+polyStr(N)+')':polyStr(N))+' / '+denF+' = <b>'+dec+'</b></span>';
+  });
+
+  /* ---------- 15 因式分解 ---------- */
+  bind('p-factor',()=>{
+    const f=readPoly('fa-f',4), out=$('#fa-out');
+    if(pdeg(f)<1){ out.innerHTML='<span class="ln hl">请输入次数 ≥ 1 的多项式。</span>'; return; }
+    const res=rationalRoots(f);
+    let s='<span class="ln">f(x) = '+polyStr(f)+'</span>';
+    if(res.roots.length){
+      s+='<span class="ln">找到的根：<b class="hl">'+res.roots.map(v=>rat(v)).join('、')+'</b></span>';
+    } else {
+      s+='<span class="ln"><em>没有有理根：先看能不能提公因式、套公式或分组。</em></span>';
+    }
+    s+='<span class="ln">分解：f(x) = <b>'+factorStr(res.roots,res.rest)+'</b></span>';
+    if(pdeg(res.rest)>0){
+      s+='<span class="ln"><em>剩下的 '+polyStr(res.rest)+' 仍是 ' + pdeg(res.rest) + ' 次，可用公式（平方差/完全平方）或求根公式继续拆。</em></span>';
+    } else {
+      s+='<span class="ln"><em>已经拆成一次因式之积——说明所有根都是有理数。</em></span>';
+    }
+    out.innerHTML=s;
+  });
+
+  /* ---------- 16 小测 ---------- */
+  $$('#quiz .panel').forEach(p=>{
+    const opts=$$('.quiz-opt',p), fb=$('.fb',p);
+    opts.forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        const ok=btn.dataset.ok==='1';
+        opts.forEach(b=>{ if(b.dataset.ok==='1') b.classList.add('right'); });
+        if(!ok) btn.classList.add('wrong');
+        fb.innerHTML = ok ? '<span style="color:#256b3c">✅ 对了！</span>' : '<span style="color:#8f2f2f">❌ 再想想，绿色是正确的那个。</span>';
+      });
+    });
+  });
+
+  /* ---------- 滚动显现 ---------- */
+  const io=new IntersectionObserver(es=>{
+    es.forEach(e=>{ if(e.isIntersecting) e.target.classList.add('vis'); });
+  },{threshold:.08});
+  $$('.reveal').forEach(el=>io.observe(el));
+})();
+</script>
+
+</body>
+</html>

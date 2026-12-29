@@ -89,7 +89,7 @@ int main() {
 <article class="card"><h3>3 · 至少一个</h3><p>1 到 30 中有多少个数能被 2 或 3 整除？</p><details><summary>查看思路</summary><p>15+10−5=20，减去重复计算的 6 的倍数。</p></details></article>
 <article class="card"><h3>4 · 信奥路径</h3><p>从方格起点走到右上角，要向右 4 步、向上 3 步，无障碍，共多少条路径？</p><details><summary>查看思路</summary><p>从 7 个位置选 3 个放向上，C(7,3)=35。</p></details></article>
 </div><p>这张地图覆盖常见基础与进阶专题。更专门的领域还包括拟阵、偏序集、极值图论与代数组合，可在掌握基础后继续学习。</p></div></section>
-</main><footer class="foot"><div class="wrap"><a href="计算力.html">返回《计算力》</a> · 组合数学学习地图</div></footer>
+</main><footer class="foot"><div class="wrap"> </div></footer>
 <script>
 const slider=document.getElementById('n'), triangle=document.getElementById('pascal');
 function render(){const n=Number(slider.value);document.getElementById('nv').textContent=n;triangle.replaceChildren();let row=[1];for(let i=0;i<=n;i++){const line=document.createElement('div');line.className='row';row.forEach(v=>{const cell=document.createElement('span');cell.className='num';cell.textContent=v;line.append(cell)});triangle.append(line);if(i===n){document.getElementById('expand').textContent='(a+b)^'+n+' 的系数：'+row.join('，');break}row=Array.from({length:row.length+1},(_,j)=>(row[j-1]||0)+(row[j]||0))}}

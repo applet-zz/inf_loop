@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>初中数学 · 函数与方程探究乐园</title>
+<title>数学 · 函数与方程探究乐园（小学到高中）</title>
 <style>
   :root{
     --teal:#1f8a8a; --teal-dark:#136363; --teal-light:#e3f4f4;
@@ -76,19 +76,44 @@
   .card-mini.purple h4{color:var(--purple);} .card-mini.pink h4{color:var(--pink);}
   .formula{
     font-family:"Cambria Math",Georgia,serif; font-size:1.15rem; text-align:center;
-    background:#f2f7f8; border:1px dashed var(--teal); border-radius:10px; padding:10px; margin:10px 0;
+    background:#f2f7f8; border:1px dashed var(--teal); border-radius:10px;
+    padding:12px 14px; margin:10px 0; line-height:2.1; white-space:normal;
+    display:block; overflow-wrap:anywhere;
   }
+  /* 多行公式：逐行左对齐、等号对齐 */
+  .formula.lines{text-align:left; line-height:2.2; padding-left:18px;}
+  .formula.lines span.row{display:block; font-family:"Cambria Math",Georgia,serif;}
+  .formula.lines span.row i{font-style:normal; display:inline-block; min-width:2.6em; color:var(--teal-dark);}
   /* ---------- 交互控件 ---------- */
   .panel{
     border:1px solid var(--line); border-radius:14px; padding:16px; background:#fbfdfe;
   }
   .ctrl{display:flex; align-items:center; gap:10px; margin:8px 0; font-size:.95rem;}
-  .ctrl label{width:150px; flex:none; color:var(--ink-soft);}
-  .ctrl input[type=range]{flex:1; accent-color:var(--teal);}
+  .ctrl label{flex:none; min-width:118px; color:var(--ink-soft);}
+  .ctrl input[type=range]{flex:1; min-width:0; accent-color:var(--teal);}
   .ctrl .val{
-    width:64px; text-align:center; font-family:Consolas,monospace; background:var(--teal-light);
+    width:64px; flex:none; text-align:center; font-family:Consolas,monospace; background:var(--teal-light);
     border-radius:8px; color:var(--teal-dark); font-weight:bold;
   }
+  /* 系数输入行：与滑块行保持同一基线 */
+  .coefs{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin:10px 0;}
+  .coefs span.lab{color:var(--ink-soft); font-size:.92rem;}
+  .coefs input[type=number]{
+    width:64px; padding:5px 6px; text-align:center; font-family:Consolas,monospace; font-size:.95rem;
+    border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink);
+  }
+  .coefs input[type=number]:focus{outline:none; border-color:var(--teal); box-shadow:0 0 0 3px var(--teal-light);}
+  /* 结果框 */
+  .out{
+    margin-top:10px; padding:12px 14px; border-radius:10px; background:#f4f9f9;
+    border:1px solid var(--line); font-family:Consolas,"Microsoft YaHei",monospace;
+    font-size:.98rem; line-height:1.95; overflow-wrap:anywhere;
+  }
+  .out b{color:var(--teal-dark);}
+  .out .hl{color:var(--pink); font-weight:bold;}
+  .out em{font-style:normal; color:var(--ink-soft); font-size:.9em;}
+  .out .ln{display:block; padding:2px 0; border-bottom:1px dashed rgba(31,138,138,.22);}
+  .out .ln:last-child{border-bottom:none;}
   canvas{display:block; width:100%; border-radius:12px; background:#fff; touch-action:none;}
   .tag{
     display:inline-block; padding:2px 10px; border-radius:999px; font-size:.8rem; margin:2px 3px;
@@ -121,6 +146,10 @@
   .quiz-opt:hover{border-color:var(--teal); background:var(--teal-light);}
   .quiz-opt.right{background:#e2f6e6; border-color:#3aa65c; color:#256b3c;}
   .quiz-opt.wrong{background:#fdeaea; border-color:#d05555; color:#8f2f2f;}
+  /* 挑战区：每张小卡底部对齐，反馈文字固定贴底 */
+  #quiz .panel{display:flex; flex-direction:column; gap:2px;}
+  #quiz .panel > p:first-child{min-height:3.2em;}
+  #quiz .fb{margin-top:auto;}
   /* 知识图谱 */
   .map-wrap{background:linear-gradient(160deg,#f7fbfb,#eef5f9); border-radius:14px; padding:10px;}
   footer{text-align:center; color:var(--ink-soft); font-size:.85rem; padding:30px 0 10px;}
@@ -128,17 +157,42 @@
   .reveal.vis{opacity:1; transform:none;}
   .keypoint{font-weight:bold; color:var(--teal-dark);}
   ul.tight{padding-left:20px;} ul.tight li{margin:4px 0;}
+  /* 根号横线与分式：统一按数学轴对齐，避免与文字基线错位 */
+  .rd{
+    border-top:1.5px solid currentColor; padding:.06em .2em 0 .1em; margin-left:.05em;
+    display:inline; line-height:1.32;
+  }
+  .frac{
+    display:inline-flex; flex-direction:column; align-items:center;
+    vertical-align:middle; position:relative; top:-.06em;
+    line-height:1.16; margin:0 .2em; font-size:.92em;
+  }
+  .frac>span:first-child{padding:0 .24em .12em; border-bottom:1.4px solid currentColor;}
+  .frac>span:last-child{padding:.12em .24em 0;}
+  /* 多项式运算拓展链接 */
+  .poly-link{display:block; margin-top:14px; padding:14px 18px; border-radius:12px; text-decoration:none; color:var(--ink);
+    background:linear-gradient(135deg,#f2fbfb,#eef6fb); border:1px solid #b9dade; transition:.25s;}
+  .poly-link:hover{border-color:var(--teal); box-shadow:0 10px 22px rgba(31,138,138,.13); transform:translateY(-1px);}
+  .poly-link .pl-top{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+  .poly-link .pl-kicker{font-size:.76rem; letter-spacing:.12em; color:#fff; background:var(--teal); padding:2px 8px; border-radius:999px;}
+  .poly-link .pl-title{font-size:1.04rem; font-weight:bold; color:var(--teal-dark); text-decoration:underline; text-decoration-color:rgba(31,138,138,.4); text-underline-offset:4px;}
+  .poly-link .pl-arrow{color:var(--teal); font-weight:bold; transition:transform .25s;}
+  .poly-link:hover .pl-arrow{transform:translateX(4px);}
+  .poly-link .pl-desc{display:block; margin-top:7px; font-size:.92rem; line-height:1.75; color:var(--ink-soft); text-align:justify;}
+  .poly-link .pl-desc b{color:var(--ink); font-weight:bold;}
 </style>
 </head>
 <body>
 
 <header class="hero">
-  <h1>🧭 初中数学 · 函数与方程探究乐园</h1>
-  <p>从坐标系到对数函数 —— 一页看懂数学知识如何环环相扣</p>
+  <h1>🧭 数学 · 函数与方程探究乐园</h1>
+  <p>从坐标系到零点与导数 —— 小学看到图像，初中会解方程，高中能用导数把函数"看透"</p>
   <div class="badges">
     <span>📍 平面直角坐标系</span><span>⚖️ 一元一次方程</span><span>🔗 方程组</span>
     <span>🌈 一元二次方程</span><span>📈 一次函数</span><span>🎯 二次函数</span>
     <span>📐 反比例函数</span><span>⛰️ 一元三次函数</span><span>⚡ 幂函数</span><span>🚀 指数函数</span><span>🔁 对数函数</span>
+    <span>🕳️ 函数的零点</span><span>🎯 二分法</span><span>🌊 三角函数</span>
+    <span>🔁 三角方程</span><span>🔀 图象变换</span><span>📉 导数与极值</span><span>📊 不等式与建模</span>
   </div>
 </header>
 
@@ -148,6 +202,9 @@
   <a href="#lin-func">一次函数</a><a href="#quad-func">二次函数</a>
   <a href="#inv-func">反比例函数</a><a href="#cubic-func">三次函数</a>
   <a href="#power-func">幂函数</a><a href="#exp-func">指数函数</a><a href="#log-func">对数函数</a>
+  <a href="#zero">零点</a><a href="#bisect">二分法</a><a href="#trig">三角函数</a>
+  <a href="#trig-eq">三角方程</a><a href="#transform">图象变换</a><a href="#derivative">导数</a>
+  <a href="#inequality">不等式</a><a href="#model">函数模型</a><a href="#quiz">挑战</a>
 </nav>
 
 <main>
@@ -155,15 +212,16 @@
 <!-- ============ 0. 知识地图 ============ -->
 <section id="map" class="reveal">
   <h2><span class="num" style="background:var(--teal)">0</span>知识地图：它们是怎么连起来的？</h2>
-  <p class="lead">就像你给的那张思维导图：数学概念不是孤岛，而是一张会"生长"的网。拖动下方节点感受一下它们的联系！</p>
+  <p class="lead">数学概念不是孤岛，而是一张会"生长"的网。图中每个节点都可以点击，直接跳到下方对应章节；线条上的小字是这条线的"变化规则"。</p>
   <div class="map-wrap">
-    <svg id="kg" viewBox="0 0 1220 430" style="width:100%;display:block">
+    <svg id="kg" viewBox="0 0 1180 620" role="img" aria-label="函数与方程知识地图" style="width:100%;display:block">
       <defs>
-        <marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-          <path d="M0,0 L8,4 L0,8 z" fill="#9db8c4"/>
+        <marker id="arr" markerWidth="9" markerHeight="9" refX="7.5" refY="4.5" orient="auto">
+          <path d="M0,0 L9,4.5 L0,9 z" fill="#9db8c4"/>
         </marker>
       </defs>
-      <g id="kg-edges" stroke="#a9c3ce" stroke-width="1.6" marker-end="url(#arr)"></g>
+      <g id="kg-edges" fill="none" stroke="#a9c3ce" stroke-width="1.6"></g>
+      <g id="kg-labels"></g>
       <g id="kg-nodes"></g>
     </svg>
   </div>
@@ -175,6 +233,14 @@
       <li><span class="keypoint">图像 → 方程的解</span>：函数图像与 x 轴的交点，正是方程的根！</li>
     </ul>
   </div>
+  <a class="poly-link" href="多项式运算探究.html">
+    <span class="pl-top">
+      <span class="pl-kicker">拓展链接 · 独立一页</span>
+      <span class="pl-title">多项式运算全景</span>
+      <span class="pl-arrow">→</span>
+    </span>
+    <span class="pl-desc"><b>多项式运算</b>：除了因式分解，还包括加减乘除、带余除法、幂、复合、求值、求导 / 积分、展开化简、GCD / LCM、模运算、插值、求根、消元、部分分式等。这 14 个动作单独成一页，每个动作都能动手算。</span>
+  </a>
 </section>
 
 <!-- ============ 1. 坐标系 ============ -->
@@ -295,11 +361,11 @@
           <li><b>Δ &gt; 0</b>：两个不相等的实数根（抛物线穿过 x 轴两次）；</li>
           <li><b>Δ = 0</b>：两个相等的实数根（抛物线恰好碰到 x 轴）；</li>
           <li><b>Δ &lt; 0</b>：没有实数根（抛物线悬在空中够不着 x 轴）；</li>
-          <li>求根公式：x = (−b ± √Δ) / 2a；</li>
+          <li>求根公式：x = <span class="frac"><span>−b ± √<span class="rd">Δ</span></span><span>2a</span></span>；</li>
           <li>根与系数（韦达定理）：x₁+x₂ = −b/a，x₁·x₂ = c/a。</li>
         </ul>
       </div>
-      <div class="formula">x = ( −b ± √(b²−4ac) ) / 2a</div>
+      <div class="formula">x = <span class="frac"><span>−b ± √<span class="rd">b² − 4ac</span></span><span>2a</span></span></div>
       <p style="font-size:.92rem;color:var(--ink-soft)">👉 拖动 a、b、c，看抛物线与 x 轴的交点个数如何变化，Δ 的值会实时告诉你答案！</p>
     </div>
     <div class="panel">
@@ -386,7 +452,7 @@
         <h4>🏀 性质速记</h4>
         <ul class="tight">
           <li><b>a &gt; 0</b> 开口向上（有最低点）；<b>a &lt; 0</b> 开口向下（有最高点）；</li>
-          <li>对称轴：x = −b / 2a；顶点：( −b/2a , (4ac−b²)/4a )；</li>
+          <li>对称轴：x = <span class="frac"><span>−b</span><span>2a</span></span>；顶点：( <span class="frac"><span>−b</span><span>2a</span></span> , <span class="frac"><span>4ac − b²</span><span>4a</span></span> )；</li>
           <li>与 x 轴交点 = 一元二次方程 ax²+bx+c=0 的根（Δ 决定个数）；</li>
           <li>c &gt; 0 交 y 轴正半轴，c &lt; 0 交负半轴；</li>
           <li>最值：a&gt;0 时顶点处取最小值，a&lt;0 时取最大值。</li>
@@ -421,7 +487,7 @@
           <li>k&gt;0 时，在<b>每个象限内</b> y 随 x 增大而减小（注意不能说整个定义域单调）。</li>
         </ul>
       </div>
-      <div class="formula">y = k/x　(k ≠ 0)　⇔　xy = k</div>
+      <div class="formula">y = <span class="frac"><span>k</span><span>x</span></span>　(k ≠ 0)　⇔　xy = k</div>
       <p style="font-size:.92rem;color:var(--ink-soft)">👉 拖动 k，看双曲线换象限；橙色矩形面积始终是 |k|，这就是"乘积不变"。</p>
     </div>
     <div class="panel">
@@ -465,7 +531,7 @@
 <!-- ============ 10. 幂函数 ============ -->
 <section id="power-func" class="reveal">
   <h2><span class="num" style="background:var(--blue)">10</span>幂函数：一族曲线看懂指数 α</h2>
-  <p class="lead">正方形面积 x²、立方体体积 x³、反比例 x⁻¹、平方根 √x —— 把自变量固定在底数、指数固定为常数，就得到幂函数 y = x<sup>α</sup>。前面学过的一次、二次、反比例函数，原来都是它的特例。</p>
+  <p class="lead">正方形面积 x²、立方体体积 x³、反比例 x⁻¹、平方根 √<span class="rd">x</span> —— 把自变量固定在底数、指数固定为常数，就得到幂函数 y = x<sup>α</sup>。前面学过的一次、二次、反比例函数，原来都是它的特例。</p>
   <div class="cols">
     <div>
       <div class="card-mini blue">
@@ -475,7 +541,7 @@
           <li><b>α &gt; 0</b>：过原点，在 x&gt;0 上递增；α 越大，x&gt;1 时增长越快；</li>
           <li><b>α &lt; 0</b>：不过原点，x=0 无定义，在 x&gt;0 上递减，以两轴为渐近线；</li>
           <li>奇偶性：α = −2、2 是偶函数（关于 y 轴对称）；α = −1、1、3 是奇函数（关于原点对称）；</li>
-          <li>α = 1/2 即 y = √x，只在 x ≥ 0 有定义，增长越来越慢。</li>
+          <li>α = ½ 即 y = √<span class="rd">x</span>，只在 x ≥ 0 有定义，增长越来越慢。</li>
         </ul>
       </div>
       <div class="formula">y = x<sup>α</sup>　（α 为常数）</div>
@@ -550,9 +616,224 @@
   </div>
 </section>
 
-<!-- ============ 13. 综合挑战 ============ -->
+<!-- ============ 13. 函数的零点（高中） ============ -->
+<section id="zero" class="reveal">
+  <h2><span class="num" style="background:var(--teal)">13</span>函数的零点：方程的根就是图像的"落脚点"<span class="tag">高中</span></h2>
+  <p class="lead">高中换了个说法：<b>使 f(x)=0 的那个 x，叫函数 f 的零点</b>。于是"解方程"和"看图像与 x 轴的交点"变成同一件事——零点个数 = 方程实根个数 = 图像与 x 轴交点个数。再补一条<b>零点存在定理</b>：连续函数在区间两端异号，中间一定留下一个零点。</p>
+  <div class="cols">
+    <div>
+      <div class="card-mini">
+        <h4>🕳️ 三句话记住</h4>
+        <ul class="tight">
+          <li>零点是一个<b>数</b>，不是点；写成"f 的零点是 x₀"，不能说"零点是 (x₀,0)"；</li>
+          <li>f(x₀)=0 ⇔ 图像过 (x₀, 0) ⇔ 方程 f(x)=0 有根 x₀ ⇔ f 有零点 x₀；</li>
+          <li><b>零点存在定理</b>：f 在 [a,b] 上连续，且 f(a)·f(b) &lt; 0，则 (a,b) 内至少存在一个零点（"从轴下穿到轴上，必留脚印"）；它只保证"有"，不保证"只有一个"。</li>
+        </ul>
+      </div>
+      <div class="formula">f(x) = x³ − 3x + c　→　零点个数 1 / 2 / 3 随 c 变化</div>
+      <p style="font-size:.92rem;color:var(--ink-soft)">👉 拖动常数项 c：<b>红点</b>是零点，<b>绿点</b>是极值点。当极值点恰好落在 x 轴上时，两个零点"合并"成一个（重根）。</p>
+    </div>
+    <div class="panel">
+      <canvas id="cv-zero" width="480" height="400"></canvas>
+      <div class="ctrl"><label>常数项 c：</label><input type="range" id="zr-c" min="-4" max="4" step="0.1" value="1"><span class="val" id="zr-cv">1.0</span></div>
+      <p id="zr-read" style="text-align:center;font-weight:bold;color:var(--teal-dark);line-height:1.8"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 14. 二分法（高中） ============ -->
+<section id="bisect" class="reveal">
+  <h2><span class="num" style="background:var(--blue)">14</span>二分法：把根"夹"出来<span class="tag">高中</span></h2>
+  <p class="lead">知道"这区间里一定有零点"，就可以不停地取中点、扔掉"不含零点的那一半"。每步区间长度减半，20 步就能精确到百万分之一——这是计算机求方程近似解最朴素也最可靠的算法。</p>
+  <div class="cols">
+    <div>
+      <div class="card-mini blue">
+        <h4>🎯 操作口诀</h4>
+        <ul class="tight">
+          <li>① 找区间 [a, b]，要求 f(a)、f(b) <b>异号</b>；</li>
+          <li>② 取中点 m = (a+b)/2，算 f(m)；</li>
+          <li>③ f(m) 与 f(a) 同号 → 零点在 (m, b)，令 a = m；异号 → 零点在 (a, m)，令 b = m；</li>
+          <li>④ 重复，直到 |b − a| 小于要求的精度。</li>
+        </ul>
+      </div>
+      <div class="formula">f(x) = x³ − x − 1　在 [1, 2] 内唯一零点 ≈ 1.324718</div>
+      <ol class="steps" id="bi-steps"></ol>
+      <div style="text-align:center;margin-top:6px">
+        <button class="btn" id="bi-step">迭代一次</button>
+        <button class="btn orange" id="bi-reset">↺ 重置</button>
+      </div>
+    </div>
+    <div class="panel">
+      <canvas id="cv-bisect" width="480" height="400"></canvas>
+      <p id="bi-read" style="text-align:center;font-weight:bold;color:var(--blue);line-height:1.8"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 15. 三角函数（高中） ============ -->
+<section id="trig" class="reveal">
+  <h2><span class="num" style="background:var(--pink)">15</span>三角函数：把"转圈"画成波浪<span class="tag">高中</span></h2>
+  <p class="lead">单位圆上一点转一圈，纵坐标的高低就画出一条波浪——这就是 y = sin x。三个旋钮决定波浪的样子：<b>A 管高矮（振幅）</b>、<b>ω 管疏密（周期）</b>、<b>φ 管左右平移（初相）</b>。</p>
+  <div class="cols">
+    <div>
+      <div class="card-mini pink">
+        <h4>🌊 三个参数</h4>
+        <ul class="tight">
+          <li>振幅 <b>A</b>：值域 [−|A|, |A|]，波浪最高处离轴多远；</li>
+          <li>角频率 <b>ω</b>：周期 <b>T = 2π/ω</b>，ω 越大，波越密；</li>
+          <li>初相 <b>φ</b>：整条曲线左右平移，向右平移量 = −φ/ω；</li>
+          <li>五个关键点（五点法）：零点 → 最高 → 零点 → 最低 → 零点。</li>
+        </ul>
+      </div>
+      <div class="formula">y = A sin(ωx + φ)　（A &gt; 0，ω &gt; 0）</div>
+      <p style="font-size:.92rem;color:var(--ink-soft)">👉 把 ω 从 1 拖到 3，看周期从 2π 缩到 2π/3；拖动 φ 看曲线整体左右滑。</p>
+    </div>
+    <div class="panel">
+      <canvas id="cv-trig" width="480" height="400"></canvas>
+      <div class="ctrl"><label>振幅 A：</label><input type="range" id="tg-a" min="0.5" max="3" step="0.1" value="1"><span class="val" id="tg-av">1.0</span></div>
+      <div class="ctrl"><label>角频率 ω：</label><input type="range" id="tg-w" min="0.5" max="3" step="0.1" value="1"><span class="val" id="tg-wv">1.0</span></div>
+      <div class="ctrl"><label>初相 φ：</label><input type="range" id="tg-p" min="-3.1" max="3.1" step="0.1" value="0"><span class="val" id="tg-pv">0.0</span></div>
+      <p id="tg-read" style="text-align:center;font-weight:bold;color:var(--pink);line-height:1.8"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 16. 三角方程（高中） ============ -->
+<section id="trig-eq" class="reveal">
+  <h2><span class="num" style="background:var(--orange)">16</span>三角方程：sin x = k 为什么有无穷多个解<span class="tag">高中</span></h2>
+  <p class="lead">函数有周期性，方程就"一解生出一串"。把 y = sin x 和水平线 y = k 画在一起：每个交点都是解，而且每隔一个周期 2π 就再来一个。所以答案不写成一个数，而是写成<b>通解</b>。</p>
+  <div class="cols">
+    <div>
+      <div class="card-mini orange">
+        <h4>🔁 通解的写法</h4>
+        <ul class="tight">
+          <li>sin x = k（|k| ≤ 1）：<b>x = arcsin k + 2nπ</b> 或 <b>x = π − arcsin k + 2nπ</b>，n ∈ ℤ；</li>
+          <li>cos x = k：x = ±arccos k + 2nπ；</li>
+          <li>tan x = k：x = arctan k + nπ（周期是 π，不是 2π）；</li>
+          <li>若题目限定 x ∈ [0, 2π)，就把通解里的 n 逐个代入，筛出落在区间内的那些。</li>
+        </ul>
+      </div>
+      <div class="formula">sin x = 0.5　→　x = <span class="frac"><span>π</span><span>6</span></span> + 2nπ　或　x = <span class="frac"><span>5π</span><span>6</span></span> + 2nπ</div>
+      <p style="font-size:.92rem;color:var(--ink-soft)">👉 拖动 k：水平线上下移动，<b>橙点</b>是 [−2π, 2π] 内的所有解；k 超出 ±1 时无解。</p>
+    </div>
+    <div class="panel">
+      <canvas id="cv-trigeq" width="480" height="400"></canvas>
+      <div class="ctrl"><label>k 的值：</label><input type="range" id="te-k" min="-1.4" max="1.4" step="0.05" value="0.5"><span class="val" id="te-kv">0.50</span></div>
+      <p id="te-read" style="text-align:center;font-weight:bold;color:#c26222;line-height:1.8"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 17. 图象变换（高中） ============ -->
+<section id="transform" class="reveal">
+  <h2><span class="num" style="background:var(--purple)">17</span>图象变换：一条抛物线能变出多少条<span class="tag">高中</span></h2>
+  <p class="lead">把 y = f(x) 变成 y = a·f(b(x − h)) + k，四个字母各管一个动作：<b>a 上下伸缩（并翻折）</b>、<b>b 左右压缩</b>、<b>h 左右平移</b>、<b>k 上下平移</b>。顺序错了图像就错——先伸缩、再平移，是唯一不出错的走法。</p>
+  <div class="cols">
+    <div>
+      <div class="card-mini purple">
+        <h4>🔀 四个旋钮</h4>
+        <ul class="tight">
+          <li><b>a &lt; 0</b>：图像关于 x 轴翻折（开口掉头）；|a| 变大 → 更"瘦"；</li>
+          <li><b>b</b>：横向压缩 b 倍（b&gt;1 变窄）；注意它是"先乘后减"，所以平移量要除以 b；</li>
+          <li><b>h</b>：把顶点从原点搬到 (h, k)——"左加右减"；</li>
+          <li><b>k</b>：整体上下搬，"上加下减"。</li>
+        </ul>
+      </div>
+      <div class="formula">y = a(x − h)² + k　（灰色虚线为 y = x²）</div>
+      <p style="font-size:.92rem;color:var(--ink-soft)">👉 四组滑块任意组合：<b>红点</b>是新顶点，<b>灰线</b>是原抛物线，方便比对变形。</p>
+    </div>
+    <div class="panel">
+      <canvas id="cv-tf" width="480" height="400"></canvas>
+      <div class="ctrl"><label>纵向伸缩 a：</label><input type="range" id="tf-a" min="-2" max="2" step="0.1" value="1"><span class="val" id="tf-av">1.0</span></div>
+      <div class="ctrl"><label>左右平移 h：</label><input type="range" id="tf-h" min="-3" max="3" step="0.1" value="0"><span class="val" id="tf-hv">0.0</span></div>
+      <div class="ctrl"><label>上下平移 k：</label><input type="range" id="tf-k" min="-3" max="3" step="0.1" value="0"><span class="val" id="tf-kv">0.0</span></div>
+      <p id="tf-read" style="text-align:center;font-weight:bold;color:var(--purple);line-height:1.8"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 18. 导数（高中） ============ -->
+<section id="derivative" class="reveal">
+  <h2><span class="num" style="background:var(--teal)">18</span>导数：一条切线读懂升降与极值<span class="tag">高中</span></h2>
+  <p class="lead">导数是"瞬时变化率"，几何上就是<b>切线的斜率</b>。斜率正 → 曲线在升；斜率负 → 在降；斜率恰好为 0 → 到了山顶或谷底（极值点）。把 f′(x) 的符号排成表，单调区间和极值就一目了然。</p>
+  <div class="cols">
+    <div>
+      <div class="card-mini">
+        <h4>📉 三步判断法</h4>
+        <ul class="tight">
+          <li>① 求 f′(x)；② 解 f′(x)=0 找"可疑点"；</li>
+          <li>③ 看 f′(x) 在可疑点两侧的<b>符号</b>：正→负是极大值，负→正是极小值，不变号就不是极值；</li>
+          <li>f′(x) &gt; 0 的区间 → 单调递增；f′(x) &lt; 0 的区间 → 单调递减；</li>
+          <li>极值是"局部最高/最低"，最值还要和区间端点比一比。</li>
+        </ul>
+      </div>
+      <div class="formula">f(x) = <span class="frac"><span>1</span><span>3</span></span>x³ − x　→　f′(x) = x² − 1</div>
+      <p style="font-size:.92rem;color:var(--ink-soft)">👉 拖动切点 x₀：切线跟着走，看斜率（f′）什么时候变号，<b>绿点</b>就是极值点。</p>
+    </div>
+    <div class="panel">
+      <canvas id="cv-der" width="480" height="400"></canvas>
+      <div class="ctrl"><label>切点 x₀：</label><input type="range" id="dr-x" min="-2.2" max="2.2" step="0.05" value="1.6"><span class="val" id="dr-xv">1.60</span></div>
+      <p id="dr-read" style="text-align:center;font-weight:bold;color:var(--teal-dark);line-height:1.8"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 19. 不等式（高中） ============ -->
+<section id="inequality" class="reveal">
+  <h2><span class="num" style="background:var(--orange)">19</span>不等式：把"大于 0"看成"图像在轴上方"<span class="tag">高中</span></h2>
+  <p class="lead">一元二次不等式不用背口诀：画出抛物线，<b>看它在 x 轴上方的部分对应的 x 范围</b>就行。分式不等式则先移项、通分，化成"分子 × 分母 &gt; 0"，再回到二次不等式的图像法——注意分母不能为 0。</p>
+  <div class="cols">
+    <div>
+      <div class="card-mini orange">
+        <h4>📊 三种结局</h4>
+        <ul class="tight">
+          <li>Δ &gt; 0：两根 x₁ &lt; x₂，ax²+bx+c &gt; 0（a&gt;0）的解是 <b>x &lt; x₁ 或 x &gt; x₂</b>；</li>
+          <li>Δ = 0：抛物线刚好擦着轴，&gt; 0 的解是 <b>x ≠ x₀</b>（全体实数去掉一点）；</li>
+          <li>Δ &lt; 0：抛物线整体在轴上方，&gt; 0 的解是<b>全体实数</b>（&lt; 0 则无解）；</li>
+          <li>分式：<span class="frac"><span>f(x)</span><span>g(x)</span></span> &gt; 0 ⇔ f(x)·g(x) &gt; 0 且 g(x) ≠ 0。</li>
+        </ul>
+      </div>
+      <div class="formula">x² + bx + c &gt; 0　→　解集随 b、c 变化</div>
+      <p style="font-size:.92rem;color:var(--ink-soft)">👉 拖动 b、c：<b>阴影</b>是满足"图像在轴上方"的 x 区间；Δ 变号时，解集会突然从"两段"变成"全体"。</p>
+    </div>
+    <div class="panel">
+      <canvas id="cv-ineq" width="480" height="400"></canvas>
+      <div class="ctrl"><label>b（一次项）：</label><input type="range" id="iq-b" min="-6" max="6" step="0.5" value="-2"><span class="val" id="iq-bv">-2.0</span></div>
+      <div class="ctrl"><label>c（常数项）：</label><input type="range" id="iq-c" min="-6" max="6" step="0.5" value="-3"><span class="val" id="iq-cv">-3.0</span></div>
+      <p id="iq-read" style="text-align:center;font-weight:bold;color:#c26222;line-height:1.8"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 20. 函数模型（高中） ============ -->
+<section id="model" class="reveal">
+  <h2><span class="num" style="background:var(--blue)">20</span>函数模型：三种增长，谁最后跑赢<span class="tag">高中</span></h2>
+  <p class="lead">同样"一直变大"，速度却完全不同：<b>一次函数匀速</b>、<b>指数函数越跑越快</b>、<b>对数函数越跑越慢</b>。选错模型，预测会错得离谱——这就是"用函数描述现实"的第一课。</p>
+  <div class="cols">
+    <div>
+      <div class="card-mini blue">
+        <h4>📈 三种模型对照</h4>
+        <ul class="tight">
+          <li><b>y = kx + b</b>（线性）：每单位增加固定量，存款不计息、匀速走路；</li>
+          <li><b>y = aˣ</b>（指数）：每单位按固定<b>比例</b>增长，复利、细菌繁殖、病毒传播；</li>
+          <li><b>y = logₐx</b>（对数）：增长越来越慢，声音分贝、地震震级、信息量；</li>
+          <li>x 足够大之后：指数 &gt; 幂函数 &gt; 一次 &gt; 对数——"长期看，指数赢"。 </li>
+        </ul>
+      </div>
+      <div class="formula">y = x　｜　y = 2<sup>x</sup>　｜　y = log₂ x</div>
+      <p style="font-size:.92rem;color:var(--ink-soft)">👉 三条曲线同时画在一张图上：早期对数领先，中期直线反超，最后指数一骑绝尘。</p>
+    </div>
+    <div class="panel">
+      <canvas id="cv-model" width="480" height="400"></canvas>
+      <div class="ctrl"><label>横轴放大倍数：</label><input type="range" id="md-z" min="1" max="3" step="0.1" value="1"><span class="val" id="md-zv">1.0</span></div>
+      <p id="md-read" style="text-align:center;font-weight:bold;color:var(--blue);line-height:1.8"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 21. 综合挑战 ============ -->
 <section id="quiz" class="reveal">
-  <h2><span class="num" style="background:var(--pink)">13</span>综合挑战：六道小题检验收获</h2>
+  <h2><span class="num" style="background:var(--pink)">21</span>综合挑战：八道小题检验收获</h2>
   <div class="cols" style="grid-template-columns:repeat(3,1fr);gap:16px">
     <div class="panel">
       <p><b>Q1.</b> 点 P(−3, 2) 在第几象限？</p>
@@ -602,10 +883,26 @@
       <button class="quiz-opt" data-ok="0">(2, 2)</button>
       <p class="fb" style="font-size:.88rem;min-height:1.4em"></p>
     </div>
+    <div class="panel">
+      <p><b>Q7.</b> f(x) 在 [1,3] 上连续，f(1)=−2，f(3)=5，则 (1,3) 内？</p>
+      <button class="quiz-opt" data-ok="1">至少有一个零点</button>
+      <button class="quiz-opt" data-ok="0">恰有一个零点</button>
+      <button class="quiz-opt" data-ok="0">一定没有零点</button>
+      <button class="quiz-opt" data-ok="0">无法判断（与连续性无关）</button>
+      <p class="fb" style="font-size:.88rem;min-height:1.4em"></p>
+    </div>
+    <div class="panel">
+      <p><b>Q8.</b> 若 f′(x₀)=0 且 f′ 在 x₀ 左侧为正、右侧为负，则 x₀ 是？</p>
+      <button class="quiz-opt" data-ok="0">极小值点</button>
+      <button class="quiz-opt" data-ok="1">极大值点</button>
+      <button class="quiz-opt" data-ok="0">不是极值点</button>
+      <button class="quiz-opt" data-ok="0">最小值点</button>
+      <p class="fb" style="font-size:.88rem;min-height:1.4em"></p>
+    </div>
   </div>
 </section>
 
-<footer>初中数学 · 函数与方程探究页面 ｜ 所有图形均为实时绘制，欢迎动手拖动每个滑块 🔧</footer>
+<footer>数学 · 函数与方程探究页面（小学 → 初中 → 高中） ｜ 所有图形均为实时绘制，欢迎动手拖动每个滑块 🔧</footer>
 </main>
 
 <script>
@@ -646,60 +943,142 @@ function drawGrid(ctx, w, h, ox, oy, unit){
   ctx.fillText("x", w-12, oy-8); ctx.fillText("y", ox+12, 12);
 }
 function fmt(n){ return Math.round(n*100)/100; }
+/* 带白底的小标签：文字不会和坐标轴刻度、曲线糊在一起 */
+function tag(ctx, text, x, y, color, align){
+  ctx.save();
+  ctx.font = "bold 11.5px Consolas,'Microsoft YaHei',monospace";
+  const tw = ctx.measureText(text).width, pad = 5, bh = 16;
+  let bx = x;
+  if(align === "center") bx = x - tw/2;
+  else if(align === "right") bx = x - tw;
+  bx = Math.max(4, Math.min(bx, ctx.canvas.width/ (window.devicePixelRatio||1) - tw - 4));
+  const by = y - bh + 4;
+  ctx.fillStyle = "rgba(255,255,255,.92)";
+  ctx.strokeStyle = "rgba(0,0,0,.06)"; ctx.lineWidth = 1;
+  ctx.beginPath();
+  if(ctx.roundRect){ ctx.roundRect(bx - pad, by, tw + pad*2, bh, 5); }
+  else { ctx.rect(bx - pad, by, tw + pad*2, bh); }
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.textAlign = "left";
+  ctx.fillText(text, bx, y);
+  ctx.restore();
+}
 
 /* ================= 0. 知识图谱 ================= */
 (function(){
+  const NS = "http://www.w3.org/2000/svg";
   const nodes = [
-    {id:"坐标", x:120, y:60,  c:"#2b6cb0", t:"坐标系"},
-    {id:"函数", x:470, y:60,  c:"#d6497c", t:"函数初步"},
-    {id:"一次方程", x:120, y:200, c:"#1f8a8a", t:"一元一次方程"},
-    {id:"方程组", x:300, y:200, c:"#7a5cc4", t:"二元一次方程组"},
-    {id:"二次方程", x:120, y:340, c:"#e8843c", t:"一元二次方程"},
-    {id:"一次函数", x:470, y:200, c:"#2b6cb0", t:"一次函数"},
-    {id:"二次函数", x:470, y:340, c:"#1f8a8a", t:"二次函数"},
-    {id:"图像", x:700, y:200, c:"#5a6b7c", t:"函数图像"},
-    {id:"反比例", x:880, y:70, c:"#e8843c", t:"反比例函数"},
-    {id:"三次", x:880, y:340, c:"#7a5cc4", t:"三次函数"},
-    {id:"幂函数", x:1100, y:70, c:"#1f8a8a", t:"幂函数"},
-    {id:"指数", x:1100, y:200, c:"#e8843c", t:"指数函数"},
-    {id:"对数", x:1100, y:340, c:"#d6497c", t:"对数函数"},
+    {id:"coord",  t:"平面直角坐标系", x:140,  y:90,  c:"#2b6cb0", go:"coord"},
+    {id:"func",   t:"函数概念",       x:430,  y:90,  c:"#d6497c", go:"func"},
+    {id:"graph",  t:"函数的图像",     x:720,  y:90,  c:"#5a6b7c", go:"func"},
+    {id:"zero",   t:"零点与二分法",   x:1030, y:90,  c:"#1f8a8a", go:"zero"},
+    {id:"leq",    t:"一元一次方程",   x:140,  y:240, c:"#1f8a8a", go:"linear-eq"},
+    {id:"lin",    t:"一次函数",       x:430,  y:240, c:"#2b6cb0", go:"lin-func"},
+    {id:"inv",    t:"反比例函数",     x:720,  y:240, c:"#e8843c", go:"inv-func"},
+    {id:"der",    t:"导数与极值",     x:1030, y:240, c:"#7a5cc4", go:"derivative"},
+    {id:"qeq",    t:"一元二次方程",   x:140,  y:390, c:"#e8843c", go:"quad-eq"},
+    {id:"quad",   t:"二次函数",       x:430,  y:390, c:"#1f8a8a", go:"quad-func"},
+    {id:"pow",    t:"幂函数",         x:720,  y:390, c:"#1f8a8a", go:"power-func"},
+    {id:"trig",   t:"三角函数",       x:1030, y:390, c:"#d6497c", go:"trig"},
+    {id:"ceq",    t:"一元三次方程",   x:140,  y:540, c:"#7a5cc4", go:"cubic-func"},
+    {id:"cub",    t:"三次函数",       x:430,  y:540, c:"#7a5cc4", go:"cubic-func"},
+    {id:"explog", t:"指数与对数函数", x:720,  y:540, c:"#e8843c", go:"exp-func"},
+    {id:"ineq",   t:"不等式与建模",   x:1030, y:540, c:"#2b6cb0", go:"inequality"}
   ];
   const edges = [
-    ["坐标","函数","点→(x,y)"],["函数","一次函数"],["函数","二次函数"],
-    ["一次方程","方程组","消元"],["一次方程","一次函数","右边换成y"],["二次方程","二次函数","右边换成y"],
-    ["一次函数","图像"],["二次函数","图像"],["方程组","图像","交点=解"],["坐标","图像"],
-    ["函数","反比例","y=k/x"],["函数","三次","升到三次"],
-    ["二次函数","幂函数","x²是特例"],["三次","幂函数","x³是特例"],["反比例","幂函数","x⁻¹是特例"],
-    ["幂函数","指数","底数↔指数"],
-    ["指数","对数","互为逆运算"],
-    ["反比例","图像"],["三次","图像"],["指数","图像"],["对数","图像"],
+    ["coord","func","点 (x, y)"],
+    ["func","graph","描点连线"],
+    ["graph","zero","与 x 轴交点"],
+    ["coord","leq","两点定直线"],
+    ["leq","qeq","次数 +1"],
+    ["qeq","ceq","次数 +1"],
+    ["func","lin","具体化"],
+    ["lin","quad","平方"],
+    ["quad","cub","三次"],
+    ["leq","lin","右边换成 y"],
+    ["qeq","quad","右边换成 y"],
+    ["ceq","cub","右边换成 y"],
+    ["lin","inv","积为定值"],
+    ["inv","pow","x⁻¹ 是特例"],
+    ["quad","pow","x² 是特例"],
+    ["cub","pow","x³ 是特例"],
+    ["pow","explog","底数 ↔ 指数"],
+    ["graph","trig","周期起伏"],
+    ["der","zero","极值定零点个数"],
+    ["quad","ineq","图像在上 / 下方"]
   ];
-  const svgN = $("kg-nodes"), svgE = $("kg-edges");
+
+  const FS = 13, PAD = 14, BH = 34;
+  nodes.forEach(n=>{ n.w = n.t.length * FS + PAD * 2; });
   const pos = {};
-  nodes.forEach(n=>pos[n.id]={x:n.x,y:n.y});
-  edges.forEach(([a,b,lab])=>{
-    const A=pos[a], B=pos[b];
-    const line = document.createElementNS("http://www.w3.org/2000/svg","line");
-    line.setAttribute("x1",A.x); line.setAttribute("y1",A.y);
-    line.setAttribute("x2",B.x); line.setAttribute("y2",B.y);
+  nodes.forEach(n=>pos[n.id] = n);
+
+  const svgE = $("kg-edges"), svgL = $("kg-labels"), svgN = $("kg-nodes");
+
+  function trimEnd(A, B, extra){
+    const dx = B.x - A.x, dy = B.y - A.y;
+    const L = Math.hypot(dx, dy) || 1;
+    const ux = dx / L, uy = dy / L;
+    const padA = Math.abs(ux) * (A.w / 2) + Math.abs(uy) * (BH / 2) + extra;
+    const padB = Math.abs(ux) * (B.w / 2) + Math.abs(uy) * (BH / 2) + extra + 6;
+    return {
+      x1: A.x + ux * padA, y1: A.y + uy * padA,
+      x2: B.x - ux * padB, y2: B.y - uy * padB
+    };
+  }
+
+  edges.forEach(([a, b, lab])=>{
+    const A = pos[a], B = pos[b];
+    const s = trimEnd(A, B, 2);
+    const line = document.createElementNS(NS, "line");
+    line.setAttribute("x1", s.x1); line.setAttribute("y1", s.y1);
+    line.setAttribute("x2", s.x2); line.setAttribute("y2", s.y2);
+    line.setAttribute("marker-end", "url(#arr)");
     svgE.appendChild(line);
-    if(lab){
-      const t = document.createElementNS("http://www.w3.org/2000/svg","text");
-      t.setAttribute("x",(A.x+B.x)/2); t.setAttribute("y",(A.y+B.y)/2 - 6);
-      t.setAttribute("text-anchor","middle"); t.setAttribute("font-size","11");
-      t.setAttribute("fill","#7d95a3"); t.textContent = lab;
-      svgE.appendChild(t);
+    if(!lab) return;
+
+    const dx = B.x - A.x, dy = B.y - A.y;
+    let lx, ly, anchor;
+    if(Math.abs(dx) < 12){                       // 竖线：标签放右侧
+      lx = A.x + 13; ly = (A.y + B.y) / 2 + 4; anchor = "start";
+    }else if(Math.abs(dy) < 12){                 // 横线：标签放上方居中
+      lx = (A.x + B.x) / 2; ly = A.y - 11; anchor = "middle";
+    }else{                                       // 斜线：长斜线标签靠近终点，避免挤在中部
+      const nx = -dy, ny = dx, nl = Math.hypot(nx, ny) || 1;
+      const L = Math.hypot(dx, dy);
+      const t = L > 420 ? 0.70 : 0.5;
+      lx = A.x + dx * t + nx / nl * 14;
+      ly = A.y + dy * t + ny / nl * 14 + 4;
+      anchor = "middle";
     }
+    const t = document.createElementNS(NS, "text");
+    t.setAttribute("x", lx); t.setAttribute("y", ly);
+    t.setAttribute("text-anchor", anchor);
+    t.setAttribute("font-size", "11");
+    t.setAttribute("fill", "#7d95a3");
+    t.setAttribute("stroke", "#f6f9fa");
+    t.setAttribute("stroke-width", "4.5");
+    t.setAttribute("paint-order", "stroke");
+    t.textContent = lab;
+    svgL.appendChild(t);
   });
+
   nodes.forEach(n=>{
-    const g = document.createElementNS("http://www.w3.org/2000/svg","g");
-    g.innerHTML = `<circle cx="${n.x}" cy="${n.y}" r="30" fill="${n.c}" opacity="0.9" style="cursor:grab">
-        <animate attributeName="r" values="30;32;30" dur="3s" repeatCount="indefinite"/></circle>
-      <text x="${n.x}" y="${n.y+4}" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold" style="pointer-events:none">${n.t}</text>`;
+    const g = document.createElementNS(NS, "g");
+    g.setAttribute("style", "cursor:pointer");
+    g.innerHTML = `<rect x="${n.x - n.w/2}" y="${n.y - BH/2}" width="${n.w}" height="${BH}"
+        rx="${BH/2}" fill="${n.c}" opacity="0.92" stroke="#fff" stroke-width="1"/>
+      <text x="${n.x}" y="${n.y + 4.6}" text-anchor="middle" fill="#fff"
+        font-size="${FS}" font-weight="bold" style="pointer-events:none">${n.t}</text>`;
+    const r = g.querySelector("rect");
+    g.addEventListener("mouseenter", ()=>{ r.setAttribute("opacity","1"); r.setAttribute("stroke-width","3"); });
+    g.addEventListener("mouseleave", ()=>{ r.setAttribute("opacity","0.92"); r.setAttribute("stroke-width","1"); });
+    g.addEventListener("click", ()=>{
+      const el = document.getElementById(n.go);
+      if(el) el.scrollIntoView({behavior:"smooth", block:"start"});
+    });
     svgN.appendChild(g);
-    const c = g.querySelector("circle");
-    c.addEventListener("mouseenter",()=>{c.setAttribute("opacity","1");c.setAttribute("r","34");});
-    c.addEventListener("mouseleave",()=>{c.setAttribute("opacity","0.9");c.setAttribute("r","30");});
   });
 })();
 
@@ -859,7 +1238,7 @@ function fmt(n){ return Math.round(n*100)/100; }
         ctx.beginPath(); ctx.arc(px,oy,7,0,7); ctx.fillStyle="#d0552f"; ctx.fill();
         ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.stroke();
         ctx.fillStyle="#d0552f"; ctx.font="bold 12px Consolas";
-        ctx.fillText(fmt(r), px, oy+20);
+        tag(ctx, `x = ${fmt(r)}`, px, oy-12, "#d0552f", "center");
       }
     });
     let info;
@@ -891,7 +1270,7 @@ function fmt(n){ return Math.round(n*100)/100; }
     ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(px,oy); ctx.moveTo(px,py); ctx.lineTo(ox,py); ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle="#e8843c"; ctx.font="bold 13px Consolas";
-    ctx.fillText(`(${x}, ${y})`, px+13, py-11);
+    tag(ctx, `(${x}, ${y})`, px + 14, py - 12, "#e8843c", "left");
   }
   $("fx-in").addEventListener("input", render);
   render();
@@ -913,7 +1292,7 @@ function fmt(n){ return Math.round(n*100)/100; }
     ctx.beginPath(); ctx.arc(ox,py,7,0,7); ctx.fillStyle="#d6497c"; ctx.fill();
     ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.stroke();
     ctx.fillStyle="#d6497c"; ctx.font="bold 12px Consolas";
-    ctx.fillText(`(0, ${fmt(b)})`, ox+12, py-8);
+    tag(ctx, `(0, ${fmt(b)})`, ox + 12, py - 10, "#d6497c", "left");
     // x 轴交点
     if(Math.abs(k)>1e-9){
       const x0=-b/k, px=ox+x0*unit;
@@ -921,7 +1300,7 @@ function fmt(n){ return Math.round(n*100)/100; }
         ctx.beginPath(); ctx.arc(px,oy,7,0,7); ctx.fillStyle="#3aa65c"; ctx.fill();
         ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.stroke();
         ctx.fillStyle="#3aa65c";
-        ctx.fillText(`(${fmt(x0)}, 0)`, px+12, oy+18);
+        tag(ctx, `(${fmt(x0)}, 0)`, px, oy + 34, "#3aa65c", "center");
       }
     }
     const trend = k>0 ? "y 随 x 增大而增大 ↗" : k<0 ? "y 随 x 增大而减小 ↘" : "k=0：水平线（常数函数）";
@@ -961,14 +1340,14 @@ function fmt(n){ return Math.round(n*100)/100; }
       ctx.beginPath(); ctx.arc(pxv,vy2,7,0,7); ctx.fillStyle="#d6497c"; ctx.fill();
       ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.stroke();
       ctx.fillStyle="#d6497c"; ctx.font="bold 12px Consolas";
-      ctx.fillText(`顶点(${fmt(vx)}, ${fmt(vy)})`, pxv+12, vy2-10);
+      tag(ctx, `顶点 (${fmt(vx)}, ${fmt(vy)})`, pxv + 14, vy2 - 14, "#d6497c", "left");
     }
     // y 轴交点
     const py0 = oy-c*unit;
     if(py0>0 && py0<h){
       ctx.beginPath(); ctx.arc(ox,py0,6,0,7); ctx.fillStyle="#3aa65c"; ctx.fill();
       ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.stroke();
-      ctx.fillStyle="#3aa65c"; ctx.fillText(`(0, ${fmt(c)})`, ox+12, py0+16);
+      ctx.fillStyle="#3aa65c"; tag(ctx, `(0, ${fmt(c)})`, ox - 12, py0 + 20, "#3aa65c", "right");
     }
     const dir = a>0 ? "开口向上 ⌣（有最小值）" : "开口向下 ⌢（有最大值）";
     $("qf-read").textContent = `y = ${fmt(a)}x² ${b>=0?"+":"−"} ${Math.abs(b)}x ${c>=0?"+":"−"} ${Math.abs(c)} ｜ ${dir} ｜ 对称轴 x=${fmt(vx)}`;
@@ -1009,12 +1388,12 @@ function fmt(n){ return Math.round(n*100)/100; }
       ctx.beginPath(); ctx.arc(px,py,7,0,7); ctx.fillStyle="#d6497c"; ctx.fill();
       ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.stroke();
       ctx.fillStyle="#d6497c"; ctx.font="bold 12px Consolas";
-      ctx.fillText(`(${fmt(x)}, ${fmt(y)})`, px+10, py-8);
-      ctx.fillStyle="#c26222"; ctx.fillText(`|k|=${fmt(Math.abs(k))}`, (ox+px)/2-18, (oy+py)/2+4);
+      tag(ctx, `(${fmt(x)}, ${fmt(y)})`, px + 11, py - 10, "#d6497c", "left");
+      tag(ctx, `面积 |k| = ${fmt(Math.abs(k))}`, (ox+px)/2, (oy+py)/2 - 6, "#c26222", "center");
     }
     const quad = k>0 ? "第一、三象限" : "第二、四象限";
     const trend = k>0 ? "每个象限内递减" : "每个象限内递增";
-    $("inv-read").textContent = `y = ${k.toFixed(1)}/x ｜ 图像在${quad} ｜ ${trend} ｜ 矩形面积恒为 |k|`;
+    $("inv-read").innerHTML = `y = ${k.toFixed(1)} / x ｜ 图像在${quad} ｜ ${trend} ｜ 矩形面积恒为 |k|`;
   }
   $("inv-k").addEventListener("input", render);
   render();
@@ -1068,7 +1447,7 @@ function fmt(n){ return Math.round(n*100)/100; }
           ctx.beginPath(); ctx.arc(px,py,7,0,7); ctx.fillStyle="#d6497c"; ctx.fill();
           ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.stroke();
           ctx.fillStyle="#d6497c"; ctx.font="bold 11px Consolas";
-          ctx.fillText(`(${fmt(x)}, ${fmt(y)})`, px+9, py-8);
+          tag(ctx, `(${fmt(x)}, ${fmt(y)})`, px + 10, py - 10, "#d6497c", "left");
           exCount++;
         }
       });
@@ -1081,7 +1460,7 @@ function fmt(n){ return Math.round(n*100)/100; }
         ctx.beginPath(); ctx.arc(px,oy,7,0,7); ctx.fillStyle="#3aa65c"; ctx.fill();
         ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.stroke();
         ctx.fillStyle="#3aa65c"; ctx.font="bold 11px Consolas";
-        ctx.fillText(fmt(r), px-8, oy+20);
+        tag(ctx, `x = ${fmt(r)}`, px, oy - 12, "#3aa65c", "center");
       }
     });
     $("cu-read").textContent = `y = ${a.toFixed(1)}x³ ${b>=0?"+":"−"} ${Math.abs(b).toFixed(1)}x² ${c>=0?"+":"−"} ${Math.abs(c).toFixed(1)}x ${d>=0?"+":"−"} ${Math.abs(d).toFixed(1)} ｜ 极值点 ${exCount} 个 ｜ 实根 ${rs.length} 个`;
@@ -1127,8 +1506,9 @@ function fmt(n){ return Math.round(n*100)/100; }
     const px=ox+unit, py=oy-unit;
     ctx.beginPath(); ctx.arc(px,py,7,0,7); ctx.fillStyle="#d6497c"; ctx.fill();
     ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.stroke();
-    ctx.fillStyle="#d6497c"; ctx.font="bold 12px Consolas"; ctx.fillText("(1, 1)", px+10, py-8);
-    $("pow-read").textContent = `y = x^${alpha} ｜ ${describe(alpha)} ｜ 恒过 (1,1)`;
+    ctx.fillStyle="#d6497c"; ctx.font="bold 12px Consolas"; tag(ctx, "(1, 1)", px + 11, py - 10, "#d6497c", "left");
+    const alphaHtml = ({"-2":"x<sup>−2</sup>","-1":"x<sup>−1</sup>","0.5":"x<sup>1/2</sup> = √<span class=\"rd\">x</span>","1":"x","2":"x<sup>2</sup>","3":"x<sup>3</sup>"})[String(alpha)] || `x<sup>${alpha}</sup>`;
+    $("pow-read").innerHTML = `y = ${alphaHtml} ｜ ${describe(alpha)} ｜ 恒过 (1,1)`;
   }
   document.querySelectorAll(".pow-btn").forEach(b=>{
     b.addEventListener("click",()=>{
@@ -1163,15 +1543,15 @@ function fmt(n){ return Math.round(n*100)/100; }
     // 定点 (0,1)
     ctx.beginPath(); ctx.arc(ox,oy-unit,7,0,7); ctx.fillStyle="#d6497c"; ctx.fill();
     ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.stroke();
-    ctx.fillStyle="#d6497c"; ctx.font="bold 12px Consolas"; ctx.fillText("(0, 1)", ox+10, oy-unit-8);
+    ctx.fillStyle="#d6497c"; ctx.font="bold 12px Consolas"; tag(ctx, "(0, 1)", ox + 11, oy - unit - 10, "#d6497c", "left");
     // 定点 (1,a)
     const p1x=ox+unit, p1y=oy-a*unit;
     if(p1y>-10 && p1y<h+10){
       ctx.beginPath(); ctx.arc(p1x,p1y,6,0,7); ctx.fillStyle="#3aa65c"; ctx.fill();
       ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.stroke();
-      ctx.fillStyle="#3aa65c"; ctx.font="bold 11px Consolas"; ctx.fillText(`(1, ${fmt(a)})`, p1x+8, p1y-8);
+      ctx.fillStyle="#3aa65c"; ctx.font="bold 11px Consolas"; tag(ctx, `(1, ${fmt(a)})`, p1x + 9, p1y - 10, "#3aa65c", "left");
     }
-    $("exp-read").textContent = `y = ${a.toFixed(1)}^x ｜ 定义域 ℝ，值域 y>0 ｜ 过 (0,1)、(1,${a.toFixed(1)}) ｜ ${a>1?"递增 ↗ 爆炸增长":"递减 ↘ 指数衰变"} ｜ x 轴是渐近线`;
+    $("exp-read").innerHTML = `y = ${a.toFixed(1)}<sup>x</sup> ｜ 定义域 ℝ，值域 y>0 ｜ 过 (0,1)、(1,${a.toFixed(1)}) ｜ ${a>1?"递增 ↗ 爆炸增长":"递减 ↘ 指数衰变"} ｜ x 轴是渐近线`;
   }
   $("exp-a").addEventListener("input", render);
   render();
@@ -1213,10 +1593,444 @@ function fmt(n){ return Math.round(n*100)/100; }
     const p1x=ox+unit;
     ctx.beginPath(); ctx.arc(p1x,oy,7,0,7); ctx.fillStyle="#e8843c"; ctx.fill();
     ctx.strokeStyle="#fff"; ctx.lineWidth=2; ctx.stroke();
-    ctx.fillStyle="#e8843c"; ctx.font="bold 12px Consolas"; ctx.fillText("(1, 0)", p1x+10, oy+18);
-    $("log-read").textContent = `y = log_${a.toFixed(1)} x ｜ 定义域 x>0 ｜ 过 (1,0)、(${a.toFixed(1)},1) ｜ ${a>1?"递增 ↗":"递减 ↘"} ｜ 与 y=${a.toFixed(1)}^x 关于 y=x 对称`;
+    ctx.fillStyle="#e8843c"; ctx.font="bold 12px Consolas"; tag(ctx, "(1, 0)", p1x + 11, oy + 26, "#e8843c", "left");
+    $("log-read").innerHTML = `y = log<sub>${a.toFixed(1)}</sub> x ｜ 定义域 x&gt;0 ｜ 过 (1,0)、(${a.toFixed(1)},1) ｜ ${a>1?"递增 ↗":"递减 ↘"} ｜ 与 y = ${a.toFixed(1)}<sup>x</sup> 关于 y = x 对称`;
   }
   $("log-a").addEventListener("input", render);
+  render();
+})();
+
+/* ================= 13. 函数的零点 ================= */
+(function(){
+  const cv = $("cv-zero"), {ctx,w,h} = setupCanvas(cv);
+  const ox = w/2, oy = h/2, unit = 55;
+  const f = (x,c)=> x*x*x - 3*x + c;
+  function rootsOf(c){
+    const out = [];
+    let prevX = -3.2, prevY = f(prevX, c);
+    for(let i=1;i<=640;i++){
+      const x = -3.2 + i*0.01;
+      const y = f(x, c);
+      if(Math.abs(y) < 1e-9){ out.push(+x.toFixed(2)); }
+      else if(prevY * y < 0){
+        let a = prevX, b = x;
+        for(let k=0;k<40;k++){
+          const m = (a+b)/2;
+          if(f(a,c)*f(m,c) <= 0) b = m; else a = m;
+        }
+        out.push(+((a+b)/2).toFixed(2));
+      }
+      prevX = x; prevY = y;
+    }
+    // 去重（重根会被两侧各算一次）
+    return out.filter((v,i)=> i===0 || Math.abs(v-out[i-1]) > 0.05);
+  }
+  function render(){
+    const c = +$("zr-c").value;
+    $("zr-cv").textContent = c.toFixed(1);
+    drawGrid(ctx, w, h, ox, oy, unit);
+    ctx.strokeStyle = "#1f8a8a"; ctx.lineWidth = 3; ctx.beginPath();
+    let started = false;
+    for(let px=0; px<=w; px++){
+      const x = (px-ox)/unit, py = oy - f(x,c)*unit;
+      if(py < -200 || py > h+200){ started = false; continue; }
+      if(!started){ ctx.moveTo(px,py); started = true; } else ctx.lineTo(px,py);
+    }
+    ctx.stroke();
+    // 极值点
+    [[-1, c+2],[1, c-2]].forEach(([x,y])=>{
+      const px = ox+x*unit, py = oy-y*unit;
+      ctx.beginPath(); ctx.arc(px,py,6,0,7); ctx.fillStyle = "#3aa65c"; ctx.fill();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+    });
+    const rs = rootsOf(c);
+    rs.forEach(x=>{
+      const px = ox+x*unit;
+      ctx.beginPath(); ctx.arc(px, oy, 7, 0, 7); ctx.fillStyle = "#d6497c"; ctx.fill();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = "#d6497c"; ctx.font = "bold 11px Consolas"; ctx.textAlign = "center";
+      tag(ctx, x.toFixed(2), px, oy + 34, "#d6497c", "center");
+    });
+    const tip = rs.length===3 ? "图像三次穿过 x 轴 → 三个零点"
+              : rs.length===2 ? "有零点与极值点重合 → 出现重根（两个零点 / 三根含重根）"
+              : "曲线只穿过一次 x 轴 → 一个零点";
+    $("zr-read").innerHTML = `f(x) = x³ − 3x + ${c.toFixed(1)} ｜ 零点 <b>${rs.length}</b> 个 ｜ ${tip}<br><span style="font-weight:normal;color:#5a6b7c">极值点 (−1, ${(c+2).toFixed(1)})、(${1}, ${(c-2).toFixed(1)})</span>`;
+  }
+  $("zr-c").addEventListener("input", render);
+  render();
+})();
+
+/* ================= 14. 二分法 ================= */
+(function(){
+  const cv = $("cv-bisect"), {ctx,w,h} = setupCanvas(cv);
+  const f = x => x*x*x - x - 1;
+  const sx = 280, x0px = 100, sy = 46, y0px = 290;   // x=1 → 100px，y=0 → 290px
+  const X = x => x0px + (x-1)*sx;
+  const Y = y => y0px - y*sy;
+  let lo = 1, hi = 2, iter = 0, mid = 1.5;
+
+  function frame(){
+    ctx.clearRect(0,0,w,h);
+    ctx.strokeStyle = "#eef3f5"; ctx.lineWidth = 1;
+    for(let x=1; x<=2.001; x+=0.25){ ctx.beginPath(); ctx.moveTo(X(x),0); ctx.lineTo(X(x),h); ctx.stroke(); }
+    for(let y=-1; y<=5.001; y+=1){ ctx.beginPath(); ctx.moveTo(0,Y(y)); ctx.lineTo(w,Y(y)); ctx.stroke(); }
+    ctx.strokeStyle = "#7d8f9c"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(0,Y(0)); ctx.lineTo(w,Y(0)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(X(1),0); ctx.lineTo(X(1),h); ctx.stroke();
+    ctx.fillStyle = "#9aa9b4"; ctx.font = "11px Consolas"; ctx.textAlign = "center";
+    [1,1.5,2].forEach(x=>ctx.fillText(x, X(x), Y(0)+16));
+    [2,4].forEach(y=>ctx.fillText(y, X(1)-10, Y(y)+4));
+    ctx.strokeStyle = "#2b6cb0"; ctx.lineWidth = 3; ctx.beginPath();
+    let started = false;
+    for(let px=0; px<=w; px++){
+      const x = 1 + (px-x0px)/sx, py = Y(f(x));
+      if(py<-200||py>h+200){ started=false; continue; }
+      if(!started){ ctx.moveTo(px,py); started=true; } else ctx.lineTo(px,py);
+    }
+    ctx.stroke();
+    // 夹逼区间
+    ctx.fillStyle = "rgba(43,108,176,.10)";
+    ctx.fillRect(X(lo), 0, X(hi)-X(lo), h);
+    [["lo",lo,"#2b6cb0"],["hi",hi,"#7a5cc4"]].forEach(([,x,c])=>{
+      ctx.beginPath(); ctx.arc(X(x), Y(f(x)), 6, 0, 7); ctx.fillStyle = c; ctx.fill();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+    });
+    ctx.beginPath(); ctx.arc(X(mid), Y(f(mid)), 5, 0, 7); ctx.fillStyle = "#e8843c"; ctx.fill();
+    ctx.setLineDash([4,4]); ctx.strokeStyle = "#e8843c"; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(X(mid), Y(0)); ctx.lineTo(X(mid), Y(f(mid))); ctx.stroke(); ctx.setLineDash([]);
+  }
+  function report(){
+    $("bi-read").innerHTML = `当前区间 [${lo.toFixed(6)}, ${hi.toFixed(6)}] ｜ 宽度 ${(hi-lo).toFixed(6)}<br>中点 ≈ <b>${mid.toFixed(6)}</b>，已迭代 <b>${iter}</b> 次`;
+  }
+  function push(html){
+    const li = document.createElement("li");
+    li.innerHTML = html;
+    $("bi-steps").appendChild(li);
+    requestAnimationFrame(()=>li.classList.add("show"));
+  }
+  function reset(){
+    lo = 1; hi = 2; iter = 0; mid = 1.5;
+    $("bi-steps").innerHTML = "";
+    push(`起点：f(1) = −1 &lt; 0，f(2) = 5 &gt; 0 → 端点异号，[1, 2] 内必有零点`);
+    frame(); report();
+    $("bi-read").innerHTML += "";
+  }
+  $("bi-step").addEventListener("click", ()=>{
+    if(iter >= 12) return;
+    iter++;
+    const fa = f(lo), fm = f(mid);
+    const right = fa * fm > 0;     // 同号 → 零点在右侧
+    push(`第 ${iter} 步：m = ${mid.toFixed(6)}，f(m) = ${fm.toFixed(6)} → 与 f(${right?lo.toFixed(3):hi.toFixed(3)}) 同号，零点落在 ${right?`(${mid.toFixed(6)}, ${hi.toFixed(6)})`:`(${lo.toFixed(6)}, ${mid.toFixed(6)})`}`);
+    if(right) lo = mid; else hi = mid;
+    mid = (lo+hi)/2;
+    frame(); report();
+  });
+  $("bi-reset").addEventListener("click", reset);
+  reset();
+})();
+
+/* ================= 15. 三角函数 ================= */
+(function(){
+  const cv = $("cv-trig"), {ctx,w,h} = setupCanvas(cv);
+  const ox = w/2, oy = h/2, ux = (w-52)/(4*Math.PI), uy = 50;
+  const P = (x,y)=>[ox + x*ux, oy - y*uy];
+  function axes(){
+    ctx.clearRect(0,0,w,h);
+    ctx.strokeStyle = "#eef3f5"; ctx.lineWidth = 1;
+    for(let k=-4;k<=4;k++){
+      const px = ox + k*Math.PI/2*ux;
+      ctx.beginPath(); ctx.moveTo(px,0); ctx.lineTo(px,h); ctx.stroke();
+    }
+    for(let y=-3;y<=3;y++){
+      ctx.beginPath(); ctx.moveTo(0,oy-y*uy); ctx.lineTo(w,oy-y*uy); ctx.stroke();
+    }
+    ctx.strokeStyle = "#7d8f9c"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(0,oy); ctx.lineTo(w,oy); ctx.moveTo(ox,0); ctx.lineTo(ox,h); ctx.stroke();
+    ctx.fillStyle = "#9aa9b4"; ctx.font = "11px Consolas"; ctx.textAlign = "center";
+    [["−2π",-2],["−π",-1],["π",1],["2π",2]].forEach(([lab,k])=>{
+      ctx.fillText(lab, ox+k*Math.PI*ux, oy+16);
+    });
+    ctx.fillText("O", ox-12, oy+16);
+  }
+  function render(){
+    const A = +$("tg-a").value, om = +$("tg-w").value;
+    let ph = +$("tg-p").value;
+    if(Math.abs(ph) < 0.05) ph = 0;
+    $("tg-av").textContent = A.toFixed(1);
+    $("tg-wv").textContent = om.toFixed(1);
+    $("tg-pv").textContent = ph.toFixed(1);
+    axes();
+    // 振幅参考线
+    ctx.setLineDash([5,5]); ctx.strokeStyle = "#f3c9a8"; ctx.lineWidth = 1.2;
+    [A,-A].forEach(v=>{ ctx.beginPath(); ctx.moveTo(0,oy-v*uy); ctx.lineTo(w,oy-v*uy); ctx.stroke(); });
+    ctx.setLineDash([]);
+    ctx.strokeStyle = "#d6497c"; ctx.lineWidth = 3; ctx.beginPath();
+    let started = false;
+    for(let px=0; px<=w; px++){
+      const x = (px-ox)/ux, py = oy - A*Math.sin(om*x+ph)*uy;
+      if(py<-200||py>h+200){ started=false; continue; }
+      if(!started){ ctx.moveTo(px,py); started=true; } else ctx.lineTo(px,py);
+    }
+    ctx.stroke();
+    // 五点法：相位从 −φ/ω 起，每 T/4 一个关键点
+    const T = 2*Math.PI/om, start = -ph/om;
+    ctx.fillStyle = "#7a5cc4";
+    for(let i=0;i<9;i++){
+      const x = start + i*T/4;
+      const [px,py] = P(x, A*Math.sin(om*x+ph));
+      if(px>-10 && px<w+10){
+        ctx.beginPath(); ctx.arc(px,py,4,0,7); ctx.fill();
+      }
+    }
+    const phTxt = Math.abs(ph) < 0.05 ? "" : ` ${ph>0?"+":"−"} ${Math.abs(ph).toFixed(1)}`;
+    $("tg-read").innerHTML = `y = ${A.toFixed(1)}·sin(${om.toFixed(1)}x${phTxt}) ｜ 振幅 <b>${A.toFixed(1)}</b> ｜ 周期 T = 2π/${om.toFixed(1)} ≈ <b>${T.toFixed(2)}</b> ｜ 值域 [−${A.toFixed(1)}, ${A.toFixed(1)}]`;
+  }
+  ["tg-a","tg-w","tg-p"].forEach(id=>$(id).addEventListener("input", render));
+  render();
+})();
+
+/* ================= 16. 三角方程 ================= */
+(function(){
+  const cv = $("cv-trigeq"), {ctx,w,h} = setupCanvas(cv);
+  const ox = w/2, oy = h/2, ux = (w-52)/(4*Math.PI), uy = 90;
+  function render(){
+    const k = +$("te-k").value;
+    $("te-kv").textContent = k.toFixed(2);
+    ctx.clearRect(0,0,w,h);
+    ctx.strokeStyle = "#eef3f5"; ctx.lineWidth = 1;
+    for(let m=-4;m<=4;m++){
+      const px = ox + m*Math.PI/2*ux;
+      ctx.beginPath(); ctx.moveTo(px,0); ctx.lineTo(px,h); ctx.stroke();
+    }
+    ctx.strokeStyle = "#7d8f9c"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(0,oy); ctx.lineTo(w,oy); ctx.moveTo(ox,0); ctx.lineTo(ox,h); ctx.stroke();
+    ctx.fillStyle = "#9aa9b4"; ctx.font = "11px Consolas"; ctx.textAlign = "center";
+    [["−2π",-2],["−π",-1],["π",1],["2π",2]].forEach(([lab,m])=>{
+      ctx.fillText(lab, ox+m*Math.PI*ux, oy+16);
+    });
+    ctx.fillText("O", ox-12, oy+16);
+    // sin 曲线
+    ctx.strokeStyle = "#d6497c"; ctx.lineWidth = 2.6; ctx.beginPath();
+    let started = false;
+    for(let px=0; px<=w; px++){
+      const x = (px-ox)/ux, py = oy - Math.sin(x)*uy;
+      if(py<-60||py>h+60){ started=false; continue; }
+      if(!started){ ctx.moveTo(px,py); started=true; } else ctx.lineTo(px,py);
+    }
+    ctx.stroke();
+    // y = k
+    const ky = oy - k*uy;
+    ctx.setLineDash([6,5]); ctx.strokeStyle = "#e8843c"; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(0,ky); ctx.lineTo(w,ky); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = "#e8843c"; ctx.font = "bold 12px Consolas"; ctx.textAlign = "left";
+    tag(ctx, "y = " + k.toFixed(2), w - 8, ky - 10, "#e8843c", "right");
+
+    let sols = [];
+    if(Math.abs(k) <= 1){
+      const base = Math.asin(k);
+      for(let n=-2; n<=2; n++){
+        [base+2*n*Math.PI, Math.PI-base+2*n*Math.PI].forEach(x=>{
+          if(x >= -2*Math.PI-0.001 && x <= 2*Math.PI+0.001) sols.push(x);
+        });
+      }
+      sols.sort((a,b)=>a-b);
+      ctx.fillStyle = "#e8843c";
+      sols.forEach(x=>{
+        const px = ox + x*ux, py = ky;
+        ctx.beginPath(); ctx.arc(px,py,5.5,0,7); ctx.fill();
+        ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+      });
+      const deg = (base*180/Math.PI).toFixed(1);
+      $("te-read").innerHTML = (k===0 || Math.abs(Math.abs(k)-1)<1e-9)
+        ? `k = ${k.toFixed(2)} → 这是特殊值，解可以写成整齐的角：在 [−2π, 2π] 内共 <b>${sols.length}</b> 个解`
+        : `sin x = ${k.toFixed(2)} → 参考角 arcsin k ≈ ${base.toFixed(3)} 弧度（${deg}°）<br>[−2π, 2π] 内共 <b>${sols.length}</b> 个解 ｜ 通解 x = arcsin k + 2nπ 或 π − arcsin k + 2nπ`;
+    }else{
+      $("te-read").innerHTML = `|k| = ${Math.abs(k).toFixed(2)} &gt; 1 → 水平线在波纹之外，<b>无解</b>（正弦值永远越不过 ±1）`;
+    }
+  }
+  $("te-k").addEventListener("input", render);
+  render();
+})();
+
+/* ================= 17. 图象变换 ================= */
+(function(){
+  const cv = $("cv-tf"), {ctx,w,h} = setupCanvas(cv);
+  const ox = w/2, oy = h/2, unit = 42;
+  function curve(fn, color, width, dash){
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash||[]);
+    ctx.beginPath(); let started = false;
+    for(let px=0; px<=w; px++){
+      const x = (px-ox)/unit, y = fn(x), py = oy - y*unit;
+      if(py < -150 || py > h+150){ started = false; continue; }
+      if(!started){ ctx.moveTo(px,py); started = true; } else ctx.lineTo(px,py);
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+  function render(){
+    const a = +$("tf-a").value, hh = +$("tf-h").value, kk = +$("tf-k").value;
+    $("tf-av").textContent = a.toFixed(1);
+    $("tf-hv").textContent = hh.toFixed(1);
+    $("tf-kv").textContent = kk.toFixed(1);
+    drawGrid(ctx, w, h, ox, oy, unit);
+    curve(x=>x*x, "rgba(120,150,170,.55)", 1.8, [6,5]);
+    curve(x=>a*Math.pow(x-hh,2)+kk, "#7a5cc4", 3);
+    const vx = ox + hh*unit, vy = oy - kk*unit;
+    ctx.beginPath(); ctx.arc(vx,vy,7,0,7); ctx.fillStyle = "#d6497c"; ctx.fill();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = "#d6497c"; ctx.font = "bold 11px Consolas"; ctx.textAlign = "left";
+    tag(ctx, `顶点 (${hh.toFixed(1)}, ${kk.toFixed(1)})`, vx + 12, vy - 12, "#d6497c", "left");
+    const hUnit = Math.abs(hh) < 0.05 ? "" : ` ${hh>0?"−":"+"} ${Math.abs(hh).toFixed(1)}`;
+    const kUnit = Math.abs(kk) < 0.05 ? "" : ` ${kk>0?"+":"−"} ${Math.abs(kk).toFixed(1)}`;
+    $("tf-read").innerHTML = `y = ${a.toFixed(1)}(x${hUnit})²${kUnit} ｜ 顶点 (${hh.toFixed(1)}, ${kk.toFixed(1)}) ｜ ${a>0?"开口向上":a<0?"开口向下":"退化成一条直线"} ｜ 对称轴 x = ${hh.toFixed(1)}`;
+  }
+  ["tf-a","tf-h","tf-k"].forEach(id=>$(id).addEventListener("input", render));
+  render();
+})();
+
+/* ================= 18. 导数 ================= */
+(function(){
+  const cv = $("cv-der"), {ctx,w,h} = setupCanvas(cv);
+  const ox = w/2, oy = h/2, unit = 60;
+  const f  = x => x*x*x/3 - x;
+  const df = x => x*x - 1;
+  function curve(fn, color, width, dash){
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash||[]);
+    ctx.beginPath(); let started = false;
+    for(let px=0; px<=w; px++){
+      const x = (px-ox)/unit, py = oy - fn(x)*unit;
+      if(py < -200 || py > h+200){ started = false; continue; }
+      if(!started){ ctx.moveTo(px,py); started = true; } else ctx.lineTo(px,py);
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+  function render(){
+    const x0 = +$("dr-x").value;
+    $("dr-xv").textContent = x0.toFixed(2);
+    drawGrid(ctx, w, h, ox, oy, unit);
+    curve(f, "#1f8a8a", 3);
+    // 极值点
+    [[-1, f(-1)],[1, f(1)]].forEach(([x,y])=>{
+      const px = ox+x*unit, py = oy-y*unit;
+      ctx.beginPath(); ctx.arc(px,py,6,0,7); ctx.fillStyle = "#3aa65c"; ctx.fill();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+    });
+    // 切线
+    const y0 = f(x0), m = df(x0);
+    const xa = x0-1.9, xb = x0+1.9;
+    ctx.setLineDash([7,5]); ctx.strokeStyle = "#e8843c"; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(ox+xa*unit, oy-(y0+m*(xa-x0))*unit);
+    ctx.lineTo(ox+xb*unit, oy-(y0+m*(xb-x0))*unit);
+    ctx.stroke(); ctx.setLineDash([]);
+    // 切点
+    ctx.beginPath(); ctx.arc(ox+x0*unit, oy-y0*unit, 7, 0, 7); ctx.fillStyle = "#d6497c"; ctx.fill();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+    const dir = Math.abs(m) < 0.08 ? "切线水平 → 极值点或驻点" : m > 0 ? "切线向上 → 函数在此递增 ↗" : "切线向下 → 函数在此递减 ↘";
+    $("dr-read").innerHTML = `x₀ = ${x0.toFixed(2)} ｜ f(x₀) = ${y0.toFixed(3)} ｜ <b>f′(x₀) = ${m.toFixed(3)}</b><br>${dir}<br><span style="font-weight:normal;color:#5a6b7c">f′(x) = x² − 1：x &lt; −1 递增，−1 &lt; x &lt; 1 递减，x &gt; 1 递增；极大值 f(−1) = ${f(-1).toFixed(2)}，极小值 f(1) = ${f(1).toFixed(2)}</span>`;
+  }
+  $("dr-x").addEventListener("input", render);
+  render();
+})();
+
+/* ================= 19. 不等式 ================= */
+(function(){
+  const cv = $("cv-ineq"), {ctx,w,h} = setupCanvas(cv);
+  const ox = w/2, oy = h/2, unit = 46;
+  const f = (x,b,c)=> x*x + b*x + c;
+  function render(){
+    const b = +$("iq-b").value, c = +$("iq-c").value;
+    $("iq-bv").textContent = b.toFixed(1);
+    $("iq-cv").textContent = c.toFixed(1);
+    ctx.clearRect(0,0,w,h);
+    drawGrid(ctx, w, h, ox, oy, unit);
+    // 图像在 x 轴上方的部分：整列淡绿，表示满足 f(x) > 0
+    ctx.fillStyle = "rgba(58,166,92,.16)";
+    for(let px=0; px<w; px++){
+      const x = (px-ox)/unit;
+      if(f(x,b,c) > 0) ctx.fillRect(px, 0, 1, h);
+    }
+    ctx.strokeStyle = "#e8843c"; ctx.lineWidth = 3; ctx.beginPath();
+    let started = false;
+    for(let px=0; px<=w; px++){
+      const x = (px-ox)/unit, py = oy - f(x,b,c)*unit;
+      if(py < -200 || py > h+200){ started = false; continue; }
+      if(!started){ ctx.moveTo(px,py); started = true; } else ctx.lineTo(px,py);
+    }
+    ctx.stroke();
+    const D = b*b - 4*c;
+    let txt = "";
+    if(D > 0){
+      const r1 = (-b - Math.sqrt(D))/2, r2 = (-b + Math.sqrt(D))/2;
+      [[r1],[r2]].forEach(([r])=>{
+        const px = ox+r*unit;
+        ctx.beginPath(); ctx.arc(px, oy, 6, 0, 7); ctx.fillStyle = "#7a5cc4"; ctx.fill();
+        ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+      });
+      txt = `Δ = ${D.toFixed(1)} &gt; 0，两根 x₁ ≈ ${r1.toFixed(2)}、x₂ ≈ ${r2.toFixed(2)} → 解集 <b>x &lt; ${r1.toFixed(2)} 或 x &gt; ${r2.toFixed(2)}</b>`;
+    }else if(Math.abs(D) < 1e-9){
+      const r = -b/2;
+      txt = `Δ = 0，重根 x₀ = ${r.toFixed(2)} → 解集 <b>x ≠ ${r.toFixed(2)}</b>（除这一点外全都大于 0）`;
+    }else{
+      txt = `Δ = ${D.toFixed(1)} &lt; 0，抛物线整体在 x 轴上方 → 解集是<b>全体实数 ℝ</b>`;
+    }
+    $("iq-read").innerHTML = `x² ${b>=0?"+":"−"} ${Math.abs(b).toFixed(1)}x ${c>=0?"+":"−"} ${Math.abs(c).toFixed(1)} &gt; 0 ｜ ${txt}`;
+  }
+  ["iq-b","iq-c"].forEach(id=>$(id).addEventListener("input", render));
+  render();
+})();
+
+/* ================= 20. 函数模型 ================= */
+(function(){
+  const cv = $("cv-model"), {ctx,w,h} = setupCanvas(cv);
+  const ox = 54, oy = 330, ux = 62, uy = 34;
+  function render(){
+    const zoom = +$("md-z").value;
+    $("md-zv").textContent = zoom.toFixed(1);
+    const maxX = 4 + zoom;                 // 4 ~ 7
+    ctx.clearRect(0,0,w,h);
+    ctx.strokeStyle = "#eef3f5"; ctx.lineWidth = 1;
+    for(let x=0; x<=maxX; x++){ ctx.beginPath(); ctx.moveTo(ox+x*ux, 0); ctx.lineTo(ox+x*ux, h); ctx.stroke(); }
+    for(let y=0; y<=9; y++){ ctx.beginPath(); ctx.moveTo(0,oy-y*uy); ctx.lineTo(w,oy-y*uy); ctx.stroke(); }
+    ctx.strokeStyle = "#7d8f9c"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(ox,0); ctx.lineTo(ox,h); ctx.moveTo(0,oy); ctx.lineTo(w,oy); ctx.stroke();
+    ctx.fillStyle = "#9aa9b4"; ctx.font = "11px Consolas"; ctx.textAlign = "center";
+    for(let x=0; x<=maxX; x+=1) ctx.fillText(x, ox+x*ux, oy+16);
+    for(let y=0; y<=8; y+=2) ctx.fillText(y, ox-14, oy-y*uy+4);
+
+    function line(fn, color, width){
+      ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath();
+      let started = false;
+      for(let px=ox; px<=w; px++){
+        const x = (px-ox)/ux;
+        const v = fn(x);
+        const py = oy - v*uy;
+        if(!isFinite(v) || py < 6){ started = false; continue; }   // 超出上边界就断开，避免画成假平台
+        if(!started){ ctx.moveTo(px,py); started = true; } else ctx.lineTo(px,py);
+      }
+      ctx.stroke();
+    }
+    line(x=>x, "#2b6cb0", 2.6);            // 一次
+    line(x=>Math.pow(2,x), "#e8843c", 2.6); // 指数
+    line(x=>Math.log(x)/Math.LN2, "#1f8a8a", 2.6); // 对数
+    // 图例：横向排一行，贴在画布顶部，不压 y 轴刻度
+    const items = [["y = x（线性）","#2b6cb0"],["y = 2^x（指数）","#e8843c"],["y = log₂x（对数）","#1f8a8a"]];
+    ctx.fillStyle = "rgba(255,255,255,.94)";
+    ctx.strokeStyle = "rgba(31,138,138,.22)"; ctx.lineWidth = 1;
+    ctx.beginPath();
+    if(ctx.roundRect) ctx.roundRect(8, 6, 452, 26, 7); else ctx.rect(8, 6, 452, 26);
+    ctx.fill(); ctx.stroke();
+    ctx.textAlign = "left"; ctx.font = "11.5px Consolas,'Microsoft YaHei'";
+    items.forEach(([t,c],i)=>{
+      const lx = 22 + i*148;
+      ctx.fillStyle = c; ctx.fillRect(lx, 17, 14, 4);
+      ctx.fillStyle = "#5a6b7c"; ctx.fillText(t, lx + 20, 22);
+    });
+    // 交点提示
+    const cmp = x => ({ lin:x, exp:Math.pow(2,x), log:Math.log(x)/Math.LN2 });
+    const at = cmp(maxX);
+    $("md-read").innerHTML = `在 x = ${maxX.toFixed(1)} 处：指数 ${at.exp.toFixed(1)} ｜ 线性 ${at.lin.toFixed(1)} ｜ 对数 ${at.log.toFixed(1)} → 当前<b>${at.exp>at.lin?"指数最大":"线性最大"}</b><br><span style="font-weight:normal;color:#5a6b7c">x 越大差距越夸张：x=6 时就差了 64 : 6 : 2.6</span>`;
+  }
+  $("md-z").addEventListener("input", render);
   render();
 })();
 
